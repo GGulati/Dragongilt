@@ -76,6 +76,7 @@ export class Interface extends Control {
         },
         (port) => {
           if (travel(this.game, port)) {
+            this.destination = null;
             this.play("depart");
             this.change();
             this.open("Harbor");
@@ -95,6 +96,10 @@ export class Interface extends Control {
           }
         },
         () => this.open("Market"),
+      );
+    } else if (this.view === "Market" || this.view === "Cargo") {
+      this.market.draw(p, this.view === "Market", this.destination, () =>
+        this.open("Harbor"),
       );
     } else {
       this.harbor(p);
@@ -310,12 +315,11 @@ export class Interface extends Control {
       p.text("Asha", ax, ay + 1, 16, cream, "center", "Cinzel", 1, 600);
     }
   }
-  private panel(p: Paint, name: Panel) {
+  private panel(p: Paint, name: Exclude<Panel, "Cargo" | "Market">) {
     const { w, h, c } = p,
       g = this.game;
-    const trading = name === "Cargo" || name === "Market";
     const pw = Math.min(525, w - 24),
-      ph = Math.min(trading ? 542 : 466, h - 18),
+      ph = Math.min(466, h - 18),
       x = (w - pw) / 2,
       y = (h - ph) / 2;
     const left = x + 21,
@@ -331,20 +335,18 @@ export class Interface extends Control {
     bg.addColorStop(1, "#0a121f");
     p.frame(x, y, pw, ph, bg, gold, 14);
     p.frame(x + 6, y + 6, pw - 12, ph - 12, "transparent", "#ad8f5c77", 10);
-    const head = trading && ph < 414 ? 49 : 63;
+    const head = 63;
     p.text(
       name === "Dragon" ? "Asha" : name,
       mid,
       y + head / 2 + 3,
-      pw < 370 || head < 55 ? 26 : 32,
+      pw < 370 ? 26 : 32,
     );
     p.icon("close", right - 11, y + head / 2, 23);
     p.hit("Close", right - 36, y + head / 2 - 23, 48, 46, close);
     p.line(left, y + head, right, y + head, "#b18c54a8");
     p.diamond(mid, y + head, 7);
-    if (trading) {
-      this.market.draw(p, name === "Market", left, right, y, ph);
-    } else if (name === "Settings") {
+    if (name === "Settings") {
       p.button(
         "Sound  ·  " + (g.muted ? "off" : "on"),
         left,

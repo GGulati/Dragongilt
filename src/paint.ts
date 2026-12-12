@@ -42,7 +42,7 @@ export type Hit = {
   w: number;
   h: number;
   run: () => void;
-  drag?: (dx: number, dy: number) => void;
+  hold?: (elapsed: number) => void;
   cancel?: () => void;
 };
 export class Paint {
@@ -202,9 +202,8 @@ export class Paint {
     run: (() => void) | null,
     primary = false,
     id = label,
-    gesture?: Pick<Hit, "drag" | "cancel">,
   ) {
-    if (run) this.hits.push({ id, x, y, w, h, run, ...gesture });
+    if (run) this.hits.push({ id, x, y, w, h, run });
     const hot = run && this.hover === id;
     const c = this.c,
       g = c.createLinearGradient(0, y, 0, y + h);

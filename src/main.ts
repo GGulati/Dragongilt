@@ -111,12 +111,7 @@ async function start() {
       );
   }
   let pressed: Hit | undefined;
-  let origin = { px: 0, py: 0 };
-  function slide(e: PointerEvent) {
-    const { px, py } = point(e);
-    pressed?.drag?.(px - origin.px, py - origin.py);
-    dirty = true;
-  }
+  let pressedAt = 0;
   function cancelPress() {
     pressed?.cancel?.();
     pressed = undefined;
@@ -124,8 +119,8 @@ async function start() {
   }
   canvas.onpointermove = (e) => {
     if (!e.isPrimary || fade) return;
-    if (pressed?.drag) {
-      slide(e);
+    if (pressed?.hold) {
+      if (target(e)?.id !== pressed.id) cancelPress();
       return;
     }
     if (e.pointerType !== "mouse") return;
@@ -137,14 +132,18 @@ async function start() {
       dirty = true;
     }
   };
+  // A long touch over a price is a game gesture, including on mobile Safari.
+  canvas.oncontextmenu = (e) => e.preventDefault();
   canvas.onpointerdown = (e) => {
     if (fade || !e.isPrimary || e.button !== 0) return;
-    origin = point(e);
+    if (pressed) cancelPress();
     pressed = target(e);
     if (!game.muted) sound.toggle(true);
-    if (pressed?.drag) {
+    if (pressed?.hold) {
       canvas.setPointerCapture(e.pointerId);
-      slide(e);
+      pressedAt = performance.now();
+      pressed.hold(0);
+      dirty = true;
     }
   };
   canvas.onpointercancel = (e) => {
@@ -153,21 +152,25 @@ async function start() {
   canvas.onpointerup = (e) => {
     if (!e.isPrimary) return;
     const hit = target(e);
-    if (pressed?.drag && !fade) {
-      slide(e);
-      pressed.run();
-    } else if (!fade && hit && hit.id === pressed?.id) {
-      hit.run();
-      dirty = true;
+    if (fade || !hit || hit.id !== pressed?.id) {
+      cancelPress();
+      return;
     }
     pressed = undefined;
+    hit.run();
+    dirty = true;
   };
   canvas.onlostpointercapture = cancelPress;
   window.addEventListener("blur", cancelPress);
+  document.addEventListener("visibilitychange", cancelPress);
+  window.addEventListener("resize", cancelPress);
   window.onkeydown = (e) => {
     if (fade) return;
     if (!game.muted) sound.toggle(true);
-    if (pressed?.drag) cancelPress();
+    if (pressed?.hold) {
+      cancelPress();
+      if (e.key === "Escape") return;
+    }
     if (e.repeat) return;
     const view = (
       {
@@ -187,8 +190,10 @@ async function start() {
   let last = performance.now();
   engine.runRenderLoop(() => {
     const now = performance.now();
+    pressed?.hold?.(now - pressedAt);
     if (
       !dirty &&
+      !pressed?.hold &&
       !fade &&
       now - last < (game.still || ui.view === "Atlas" ? 200 : 30)
     )

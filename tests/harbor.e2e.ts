@@ -44,34 +44,42 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
   await tap(48, 790);
   await view("Market");
   const touch = await context.newCDPSession(page);
-  const drag = async (x: number, endX: number, endY = 291) => {
-    await touch.send("Input.dispatchTouchEvent", {
+  const press = (x: number, y: number) =>
+    touch.send("Input.dispatchTouchEvent", {
       type: "touchStart",
-      touchPoints: [{ x, y: 291 }],
+      touchPoints: [{ x, y }],
     });
-    await touch.send("Input.dispatchTouchEvent", {
-      type: "touchMove",
-      touchPoints: [{ x: endX, y: endY }],
-    });
-    await touch.send("Input.dispatchTouchEvent", {
+  const release = () =>
+    touch.send("Input.dispatchTouchEvent", {
       type: "touchEnd",
       touchPoints: [],
     });
+  const holdToLimit = async (x: number, balance: string) => {
+    await press(x, 366);
+    // The 10th lot is previewed at 1.76s. Holding longer must respect the limit.
+    await page.waitForTimeout(2300);
+    await expect(canvas).toHaveAttribute("data-balance", balance);
+    await release();
   };
-  await tap(192, 291);
+  await tap(55, 366);
   await expect(canvas).toHaveAttribute("data-balance", "1358");
   await view("Market");
-  await tap(325, 668);
+  await tap(337, 814);
   await expect(canvas).toHaveAttribute("data-balance", "1400");
-  await drag(192, 70, 365);
+  await press(55, 366);
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchMove",
+    touchPoints: [{ x: 55, y: 270 }],
+  });
+  await release();
   await expect(canvas).toHaveAttribute("data-balance", "1400");
   await tones();
-  await drag(192, 125);
-  await expect(canvas).toHaveAttribute("data-balance", "1190");
+  await holdToLimit(55, "1400");
+  await expect(canvas).toHaveAttribute("data-balance", "980");
   expect((await tones()).filter((f) => f === 1175 || f === 880)).toEqual([
     1175, 880,
   ]);
-  await tap(347, 182);
+  await tap(363, 29);
   await view("Harbor");
   await tap(285, 800);
   await view("Atlas");
@@ -80,7 +88,19 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
   await tap(290, 547); // Colombo
   await tap(360, 38);
   await view("Harbor");
-  await expect(canvas).toHaveAttribute("data-balance", "1190");
+  await expect(canvas).toHaveAttribute("data-balance", "980");
+  await tap(48, 790);
+  await view("Market");
+  await tap(313, 128); // Too little space for the missing provisions.
+  await expect(canvas).toHaveAttribute("data-balance", "980");
+  for (let i = 0; i < 3; i++) await tap(141, 366);
+  await tap(313, 128); // Buy missing supplies for the selected route.
+  await expect(canvas).toHaveAttribute("data-balance", "1073");
+  await tap(337, 814);
+  await expect(canvas).toHaveAttribute("data-balance", "1097");
+  for (let i = 0; i < 3; i++) await tap(55, 366);
+  await expect(canvas).toHaveAttribute("data-balance", "971");
+  await tap(363, 29);
   await tap(285, 800);
   await view("Atlas");
   await tap(192, 812);
@@ -90,26 +110,31 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
   await expect(canvas).toHaveAttribute("data-port", "Goa");
   await tap(111, 792);
   await view("Cargo");
-  await tap(304, 291);
-  await tap(306, 480);
-  await tap(251, 644);
+  await tap(141, 366); // An occupied Cargo card cannot sell.
+  await tap(55, 366);
+  await tap(313, 128);
   await view("Cargo");
-  await expect(canvas).toHaveAttribute("data-balance", "1190");
-  await tap(347, 182);
+  await expect(canvas).toHaveAttribute("data-balance", "971");
+  await tap(363, 29);
   await view("Harbor");
   await tap(48, 790);
   await view("Market");
   await tones();
-  await drag(305, 145);
+  await holdToLimit(141, "971");
   expect(
     (await tones()).filter((f) => f === 1175 || f === 880 || f === 1760),
   ).toEqual([880, 1175, 1760]);
-  await expect(canvas).toHaveAttribute("data-balance", "1495");
+  await expect(canvas).toHaveAttribute("data-balance", "1581");
   await context.setOffline(true);
   await page.reload();
   await view("Harbor");
   await expect(canvas).toHaveAttribute("data-port", "Goa");
-  await expect(canvas).toHaveAttribute("data-balance", "1495");
+  await expect(canvas).toHaveAttribute("data-balance", "1581");
+  await tap(48, 790);
+  await view("Market");
+  expect(
+    await page.evaluate(async () => (await fetch("./goods.webp")).ok),
+  ).toBe(true);
   await context.setOffline(false);
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto("/Dragongilt/pr/42/");

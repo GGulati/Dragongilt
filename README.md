@@ -4,7 +4,9 @@ A single-player trading game for mobile and desktop browsers. Start with £1,400
 
 ## Play
 
-Tap a control or use **M** for Market, **C** for Cargo, **J** for Journal, **D** for Asha, **A** for Atlas and **Escape** to return. Cargo lists only items aboard and is read-only. In Market, tap a price to buy or sell one lot. For bulk trading, press a price and drag left, then release to trade the displayed quantity. Move vertically off the row to cancel. Undo reverses the last trade while the Market stays open.
+Tap a control or use **M** for Market, **C** for Cargo, **J** for Journal, **D** for Asha, **A** for Atlas and **Escape** to return. Cargo shows illustrated cards for the lots aboard and is read-only. In Market, tap a price to buy or sell one lot. Hold a price to increase the quantity, then release to trade the displayed total. Slide off the button to cancel. Undo reverses the last order while the Market stays open.
+
+Market and Cargo show how many days of food the crew and Asha have separately. Select a destination in the Atlas to compare both supplies with that flight. The Market’s **Stock up** button buys just the missing provisions. Opening the Atlas again clears the route, as does arriving at a new port.
 
 Pack one lot of rations for the crew and one goat for Asha per flight day. Both take up space and can be traded. New captains start with two days of each. Older saves receive up to two days of food if space permits. At the atlas, select a port to check the hold. You can buy missing supplies at local market prices or sell cargo to free space. If you cannot afford supplies, a day of work at the roost earns £12. Departing uses food without charging cash.
 
