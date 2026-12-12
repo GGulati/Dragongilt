@@ -1,0 +1,10 @@
+{
+ "name":"Dragongilt",
+ "short_name":"Dragongilt",
+ "display":"standalone",
+ "start_url":"./",
+ "scope":"./",
+ "background_color":"#0b101c",
+ "theme_color":"#101522",
+ "icons":[{"src":"small.png","type":"image/png","sizes":"192x192"},{"src":"icon.png","type":"image/png","sizes":"512x512"}]
+}
