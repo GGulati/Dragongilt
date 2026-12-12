@@ -1,0 +1,218 @@
+import { crest } from "./crest";
+export const gold = "#edca83",
+  cream = "#fff3d9",
+  ink = "#111925";
+const paths = {
+  market:
+    "M3 11v10h18V11M2 9l3-6h14l3 6q-2 5-5 1-2 4-5 0-3 4-5 0-3 4-5-1ZM9 3 7 10M15 3l2 7M12 3v7M8 21v-6h5v6M16 15h2v2h-2z",
+  cargo:
+    "M2 7l10-5 10 5v11l-10 5-10-5zM2 7l10 5 10-5M12 12v11M7 4.5l10 5v5l2-1v-5l-10-5",
+  journal: "M6 3h15v17H6q-5 0-3 3V6q0-3 3-3ZM7 3v17M11 8h6M11 12h4M5 23h15",
+  atlas: "M2 5l6-3 8 3 6-3v17l-6 3-8-3-6 3ZM8 2v17M16 5v17",
+  mute: "M2 9h4l5-5v16l-5-5H2ZM16 9l6 6M16 15l6-6",
+  sound: "M2 9h4l5-5v16l-5-5H2ZM15 8q4 4 0 8M18 5q7 7 0 14",
+  settings:
+    "M10 2h4l.6 2.6 2 .9 2.5-1.2 2.6 3.2-1.6 2.1.4 2.4 2 1.7-1.5 3.8-2.7-.3-1.6 1.7-.1 2.6-4 .8-1.4-2.2-2.3-.6-2.4 1.1-2.8-3 1.1-2.4-.7-2.2L2 11.5l1-4 2.7-.1L7.4 5l.2-1.5ZM16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0",
+  close: "M5 5l14 14M19 5 5 19",
+  sun: "M1 16h22M5 16a7 7 0 0 1 14 0M12 2v4M4 6l2 2M18 8l2-2M1 11l2 1M23 11l-2 1M5 20h14",
+  moon: "M18 17A10 10 0 0 1 8 3a10 10 0 1 0 13 13Z",
+  coin: "M21 8a9 5 0 1 1-18 0 9 5 0 1 1 18 0ZM3 8v8a9 5 0 0 0 18 0V8M3 12a9 5 0 0 0 18 0M8 13v7M13 13v8M18 12v7",
+  arrow: "M3 12h18M15 6l6 6-6 6",
+};
+export type Icon = keyof typeof paths | "dragon" | "compass";
+const icons = new Map(
+  Object.entries(paths).map(([key, d]) => [key, new Path2D(d)]),
+);
+export type Hit = {
+  id: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  run: () => void;
+};
+export class Paint {
+  hits: Hit[] = [];
+  constructor(
+    public c: CanvasRenderingContext2D,
+    public w: number,
+    public h: number,
+    public hover: string,
+  ) {}
+  hit(id: string, x: number, y: number, w: number, h: number, run: () => void) {
+    this.hits.push({ id, x, y, w, h, run });
+    return id === this.hover;
+  }
+  text(
+    value: string,
+    x: number,
+    y: number,
+    size: number,
+    color = cream,
+    align: CanvasTextAlign = "center",
+    font = "EB Garamond",
+    spacing = 0,
+    bold = 400,
+  ) {
+    const c = this.c;
+    c.font = bold + " " + size + 'px "' + font + '"';
+    c.letterSpacing = spacing + "px";
+    c.fillStyle = color;
+    c.textAlign = align;
+    c.textBaseline = "middle";
+    c.fillText(value, x, y);
+    c.letterSpacing = "0px";
+  }
+  small(
+    s: string,
+    x: number,
+    y: number,
+    size = 13,
+    color = gold,
+    align: CanvasTextAlign = "center",
+    space = 2,
+  ) {
+    this.text(
+      s.toUpperCase(),
+      x,
+      y,
+      size,
+      color,
+      align,
+      "Assistant",
+      space,
+      600,
+    );
+  }
+  line(x: number, y: number, a: number, b: number, color = gold, width = 1) {
+    const c = this.c;
+    c.strokeStyle = color;
+    c.lineWidth = width;
+    c.beginPath();
+    c.moveTo(x, y);
+    c.lineTo(a, b);
+    c.stroke();
+  }
+  diamond(x: number, y: number, s: number, color = gold) {
+    const c = this.c;
+    c.save();
+    c.translate(x, y);
+    c.rotate(Math.PI / 4);
+    c.fillStyle = color;
+    c.fillRect(-s / 2, -s / 2, s, s);
+    c.restore();
+  }
+  ring(x: number, y: number, r: number, stroke: string, bg?: string) {
+    const c = this.c;
+    c.beginPath();
+    c.arc(x, y, r, 0, Math.PI * 2);
+    if (bg) {
+      c.fillStyle = bg;
+      c.fill();
+    }
+    c.lineWidth = 1;
+    c.strokeStyle = stroke;
+    c.stroke();
+  }
+  icon(key: Icon, x: number, y: number, size: number, color = gold) {
+    const c = this.c;
+    c.save();
+    c.translate(x, y);
+    if (key === "dragon") {
+      c.scale(size / 512, size / 512);
+      c.translate(-256, -256);
+      c.fillStyle = color;
+      c.fill(crest);
+    } else if (key === "compass") {
+      this.ring(0, 0, size * 0.36, color);
+      for (let i = 0; i < 8; i++) {
+        const l = size * (i % 2 ? 0.29 : 0.52),
+          b = size * 0.078;
+        c.rotate(Math.PI / 4);
+        c.beginPath();
+        c.moveTo(-b, 0);
+        c.lineTo(0, -l);
+        c.lineTo(b, 0);
+        c.lineTo(0, -l * 0.18);
+        c.closePath();
+        c.strokeStyle = color;
+        c.lineWidth = 0.9;
+        c.stroke();
+        c.lineTo(0, -l);
+        c.fillStyle = color;
+        c.fill();
+      }
+    } else {
+      c.scale(size / 24, size / 24);
+      c.translate(-12, -12);
+      c.strokeStyle = color;
+      c.lineJoin = "round";
+      c.lineCap = "round";
+      c.lineWidth = 1.45;
+      c.stroke(icons.get(key)!);
+    }
+    c.restore();
+  }
+  frame(
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    fill: string | CanvasGradient,
+    stroke: string,
+    cut = 7,
+  ) {
+    const c = this.c;
+    c.beginPath();
+    c.moveTo(x + cut, y);
+    c.lineTo(x + w - cut, y);
+    c.lineTo(x + w, y + cut);
+    c.lineTo(x + w, y + h - cut);
+    c.lineTo(x + w - cut, y + h);
+    c.lineTo(x + cut, y + h);
+    c.lineTo(x, y + h - cut);
+    c.lineTo(x, y + cut);
+    c.closePath();
+    c.fillStyle = fill;
+    c.fill();
+    c.strokeStyle = stroke;
+    c.lineWidth = 1;
+    c.stroke();
+  }
+  button(
+    label: string,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    run: (() => void) | null,
+    primary = false,
+    id = label,
+  ) {
+    const hot = run && this.hit(id, x, y, w, h, run);
+    const c = this.c,
+      g = c.createLinearGradient(0, y, 0, y + h);
+    g.addColorStop(0, hot ? "#ffedbd" : "#f6d797");
+    g.addColorStop(1, hot ? "#edc779" : "#ce994b");
+    this.frame(
+      x,
+      y,
+      w,
+      h,
+      primary && run ? g : hot ? "#39404b" : "#161f2e",
+      run ? gold : "#554d45",
+      5,
+    );
+    if (primary && run)
+      this.frame(x + 4, y + 4, w - 8, h - 8, "transparent", "#8e6029", 3);
+    this.small(
+      label,
+      x + w / 2,
+      y + h / 2,
+      14,
+      !run ? "#998e7b" : primary ? ink : cream,
+      "center",
+      1,
+    );
+  }
+}

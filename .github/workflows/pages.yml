@@ -1,0 +1,39 @@
+name: Publish Pages
+on:
+  workflow_run:
+    workflows: [Build]
+    types: [completed]
+  workflow_dispatch:
+
+# Each deployment reads the latest complete snapshot, so pending deploys can coalesce.
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  publish:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: pages-content
+          persist-credentials: false
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: .
+      - name: Deploy game and previews
+        id: deployment
+        uses: actions/deploy-pages@v5
