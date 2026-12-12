@@ -26,6 +26,16 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
   await view("Harbor");
   await tap(285, 800);
   await view("Atlas");
+  // The departure area must be inert both on first open and after cancelling a route.
+  await tap(192, 812);
+  await tap(290, 560); // Colombo
+  await tap(360, 38);
+  await view("Harbor");
+  await expect(canvas).toHaveAttribute("data-balance", "1358");
+  await tap(285, 800);
+  await view("Atlas");
+  await tap(192, 812);
+  await tap(136, 339); // Goa
   await tap(192, 812);
   await view("Harbor");
   await expect(canvas).toHaveAttribute("data-port", "Goa");
@@ -51,6 +61,13 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
   await view("Atlas");
   await tap(800, 573);
   await tap(912, 710);
+  await view("Harbor");
+  await expect(canvas).toHaveAttribute("data-port", "Colombo");
+  // Arriving at a new port must not preselect the return journey.
+  await tap(1200, 696);
+  await view("Atlas");
+  await tap(912, 710);
+  await tap(1336, 40);
   await view("Harbor");
   await expect(canvas).toHaveAttribute("data-port", "Colombo");
   expect(errors).toEqual([]);

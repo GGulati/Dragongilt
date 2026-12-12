@@ -10,9 +10,9 @@ const coords = {
 export function atlas(
   p: Paint,
   g: Game,
-  selected: Port,
+  selected: Port | null,
   choose: (port: Port) => void,
-  depart: () => void,
+  depart: (port: Port) => void,
   close: () => void,
   work: () => void,
 ) {
@@ -98,16 +98,18 @@ export function atlas(
     );
   if (w > 640)
     p.icon("compass", w * 0.12, h * 0.47, Math.min(118, h * 0.21), "#dfca8aaf");
-  const [a, b] = pos(g.port),
-    [d, e] = pos(selected);
-  c.strokeStyle = "#ffe19a";
-  c.lineWidth = 2.5;
-  c.setLineDash([6, 6]);
-  c.beginPath();
-  c.moveTo(a, b);
-  c.quadraticCurveTo((a + d) / 2 - s * 1.6, (b + e) / 2, d, e);
-  c.stroke();
-  c.setLineDash([]);
+  if (selected) {
+    const [a, b] = pos(g.port),
+      [d, e] = pos(selected);
+    c.strokeStyle = "#ffe19a";
+    c.lineWidth = 2.5;
+    c.setLineDash([6, 6]);
+    c.beginPath();
+    c.moveTo(a, b);
+    c.quadraticCurveTo((a + d) / 2 - s * 1.6, (b + e) / 2, d, e);
+    c.stroke();
+    c.setLineDash([]);
+  }
   for (const port of ports) {
     const [px, py] = pos(port);
     const current = port === g.port,
@@ -127,8 +129,18 @@ export function atlas(
   p.text("Trade Atlas", w / 2, top / 2, short ? 25 : 34);
   p.icon("close", w - 30, top / 2 - 2, 23);
   p.hit("Back", w - 59, 0, 59, top, close);
-  const { days, cost } = route(g, selected);
   p.frame(-2, h - bar, w + 4, bar + 2, ink, gold, 0);
+  if (!selected) {
+    p.small("Current port · " + g.port, w / 2, h - bar / 2 - 14);
+    p.text(
+      "Select a destination on the map",
+      w / 2,
+      h - bar / 2 + 14,
+      w < 580 ? 22 : 26,
+    );
+    return;
+  }
+  const { days, cost } = route(g, selected);
   const narrow = w < 580,
     left = narrow ? 18 : Math.max(25, w / 2 - 312);
   const details =
@@ -161,7 +173,7 @@ export function atlas(
           forage(g);
           work();
         }
-      : depart,
+      : () => depart(selected),
     true,
   );
 }

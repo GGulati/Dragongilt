@@ -21,7 +21,7 @@ export type View = Panel | "Harbor" | "Atlas";
 
 export class Interface extends Control {
   view: View = "Harbor";
-  destination: Port = "Goa";
+  private destination: Port | null = null;
   hover = "";
   hits: Hit[] = [];
   lostSave = false;
@@ -41,6 +41,7 @@ export class Interface extends Control {
   open(view: View) {
     this.hover = "";
     this.page = 0;
+    if (view === "Atlas") this.destination = null;
     this.navigate(view);
   }
   override _draw(context: Parameters<Control["_draw"]>[0]) {
@@ -65,10 +66,8 @@ export class Interface extends Control {
           this.destination = d;
           this.redraw();
         },
-        () => {
-          const from = this.game.port;
-          if (travel(this.game, this.destination)) {
-            this.destination = from;
+        (port) => {
+          if (travel(this.game, port)) {
             this.change();
             this.open("Harbor");
           }
