@@ -10,6 +10,7 @@ import {
   goats,
   holdLabel,
   money,
+  rupees,
   date,
   sky,
   provision,
@@ -179,7 +180,7 @@ export class Interface extends Control {
     const lw = narrow ? 104 : mobile ? 116 : 121;
     p.icon("coin", start, ry, 22);
     p.text(
-      money(g.cash),
+      rupees.format(g.cash),
       start + 18,
       ry + 2,
       narrow ? 17 : mobile ? 19 : 22,

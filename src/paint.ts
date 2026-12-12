@@ -29,10 +29,13 @@ const paths = {
   close: "M5 5l14 14M19 5 5 19",
   sun: "M1 16h22M5 16a7 7 0 0 1 14 0M12 2v4M4 6l2 2M18 8l2-2M1 11l2 1M23 11l-2 1M5 20h14",
   moon: "M18 17A10 10 0 0 1 8 3a10 10 0 1 0 13 13Z",
-  coin: "M21 8a9 5 0 1 1-18 0 9 5 0 1 1 18 0ZM3 8v8a9 5 0 0 0 18 0V8M3 12a9 5 0 0 0 18 0M8 13v7M13 13v8M18 12v7",
   arrow: "M3 12h18M15 6l6 6-6 6",
 };
-export type Icon = keyof typeof paths | "dragon" | "compass";
+// A cut serif R that stays legible on the smallest market buttons.
+const stamp = new Path2D(
+  "M-6-7H0.5C7-7 7-0.6 2 0.2L5.7 5.7L7 6V7H2.8L-1 0.8H-2V5.6L-0.3 6V7H-6V6L-5 5.6V-5.6L-6-6ZM-2-5.6V-0.6H-0.7C3-0.6 3-5.6-0.7-5.6Z",
+);
+export type Icon = keyof typeof paths | "coin" | "dragon" | "compass";
 const icons = new Map(
   Object.entries(paths).map(([key, d]) => [key, new Path2D(d)]),
 );
@@ -76,7 +79,26 @@ export class Paint {
     c.fillStyle = color;
     c.textAlign = align;
     c.textBaseline = "middle";
-    c.fillText(value, x, y, maxWidth);
+    // Keep saved receipts readable as plain text. Atlas buttons uppercase the prefix.
+    const match = /\bRs (?=\d)/i.exec(value);
+    if (match) {
+      const before = value.slice(0, match.index);
+      const after = value.slice(match.index + match[0].length);
+      const diameter = Math.round(size * 1.1);
+      const gap = Math.round(size * 0.18);
+      const offset = c.measureText(before).width;
+      const width = offset + diameter + gap + c.measureText(after).width;
+      const start =
+        align === "center" ? -width / 2 : align === "right" ? -width : 0;
+      c.save();
+      c.translate(x, y);
+      c.scale(Math.min(1, maxWidth / width), 1);
+      c.textAlign = "left";
+      if (before) c.fillText(before, start, 0);
+      this.icon("coin", start + offset + diameter / 2, 0, diameter);
+      c.fillText(after, start + offset + diameter + gap, 0);
+      c.restore();
+    } else c.fillText(value, x, y, maxWidth);
     c.letterSpacing = "0px";
   }
   small(
@@ -130,17 +152,30 @@ export class Paint {
     c.strokeStyle = stroke;
     c.stroke();
   }
-  icon(
-    key: Icon,
-    x: number,
-    y: number,
-    size: number,
-    color = key === "coin" ? silver : gold,
-  ) {
+  icon(key: Icon, x: number, y: number, size: number, color = gold) {
     const c = this.c;
     c.save();
     c.translate(x, y);
-    if (key === "dragon") {
+    if (key === "coin") {
+      c.scale(size / 24, size / 24);
+      c.shadowColor = "transparent";
+      const metal = c.createLinearGradient(-6, -10, 6, 10);
+      metal.addColorStop(0, "#ffffff");
+      metal.addColorStop(0.33, silver);
+      metal.addColorStop(0.65, "#a4b1bf");
+      metal.addColorStop(0.88, "#edf6ff");
+      metal.addColorStop(1, "#93a1b0");
+      c.beginPath();
+      c.arc(0, 0, 11.4, 0, Math.PI * 2);
+      c.fillStyle = metal;
+      c.fill();
+      c.strokeStyle = "#394554";
+      c.lineWidth = 1.2;
+      c.stroke();
+      this.ring(0, 0, 9.5, "#536273");
+      c.fillStyle = "#202a39";
+      c.fill(stamp, "evenodd");
+    } else if (key === "dragon") {
       c.scale(size / 512, size / 512);
       c.translate(-256, -256);
       c.fillStyle = color;

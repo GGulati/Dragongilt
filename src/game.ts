@@ -23,7 +23,7 @@ export const capacity = 650;
 export const weight = [50, 25, 25, 10, 10, 60];
 
 export const roostWage = 12;
-const rupees = new Intl.NumberFormat("en-IN");
+export const rupees = new Intl.NumberFormat("en-IN");
 export function money(amount: number, full = false) {
   const value = rupees.format(amount);
   return full

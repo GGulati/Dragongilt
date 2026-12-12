@@ -1,6 +1,7 @@
 import {
   goods,
   money,
+  rupees,
   holdLabel,
   date,
   quote,
@@ -143,6 +144,10 @@ export class Market {
       selected ? "#bbffdb" : max ? "#a17748" : "#c8aa7f",
       4,
     );
+    if (!max) {
+      p.c.save();
+      p.c.globalAlpha *= 0.6;
+    }
     const text = selected
       ? "× " + this.order!.quantity
       : action + " " + money(unit);
@@ -152,8 +157,9 @@ export class Market {
       x + w / 2,
       y + h / 2,
       w < 77 ? 13 : w < 95 ? 15 : 17,
-      !max ? "#806746" : selected || !sell ? cream : "#683621",
+      !max ? dark : selected || !sell ? cream : "#683621",
     );
+    if (!max) p.c.restore();
   }
 
   private illustration(p: Paint, i: number, x: number, y: number, r: number) {
@@ -375,7 +381,7 @@ export class Market {
         right - textX - 6,
       );
     };
-    stat("coin", money(g.cash), x + w * 0.056);
+    stat("coin", rupees.format(g.cash), x + w * 0.056);
     stat("cargo", cargo, x + w * 0.34);
     if (to && trip && market && trip.cost) {
       const bw = Math.min(w * 0.32, 155),
