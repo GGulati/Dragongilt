@@ -43,3 +43,23 @@ jobs:
         uses: actions/deploy-pages@v5
         with:
           artifact_name: ${{ env.PAGES_ARTIFACT }}
+      - name: Verify the live game against the staged files
+        env:
+          SITE: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          for file in index.html assets/index-*.js bombay.webp; do
+            path=${file#index.html}
+            for attempt in {1..6}; do
+              url="${SITE%/}/$path?check=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$attempt"
+              if curl -fsSL --max-time 15 "$url" -o "$RUNNER_TEMP/live" &&
+                 cmp -s "$file" "$RUNNER_TEMP/live"; then
+                echo "Verified $file"
+                break
+              fi
+              if [[ $attempt == 6 ]]; then
+                echo "::error::Live $file did not match the Pages snapshot"
+                exit 1
+              fi
+              sleep 5
+            done
+          done
