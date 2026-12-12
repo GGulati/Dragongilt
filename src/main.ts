@@ -4,9 +4,10 @@ import "@fontsource/assistant/latin-600.css";
 import { Engine } from "@babylonjs/core/Engines/engine";
 import { AdvancedDynamicTexture } from "@babylonjs/gui/2D/advancedDynamicTexture";
 import { openDB } from "idb";
-import { begin, type Game } from "./game";
+import { restore } from "./game";
 import { harbor } from "./harbor";
 import { Interface, type View } from "./ui";
+import type { Hit } from "./paint";
 import { Sound } from "./audio";
 
 async function start() {
@@ -26,7 +27,7 @@ async function start() {
       },
     },
   ).catch(() => null);
-  const game: Game = (await db?.get("saves", "v1")) ?? begin();
+  const game = restore(await db?.get("saves", "v1"));
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) game.still = true;
   world.location(game.port);
   const gui = AdvancedDynamicTexture.CreateFullscreenUI(
@@ -48,6 +49,9 @@ async function start() {
           ui.redraw();
         });
       ui.redraw();
+    },
+    (cue) => {
+      if (!game.muted) sound.play(cue);
     },
     (view) => {
       if (view === "Atlas" || ui.view === "Atlas") {
@@ -84,7 +88,7 @@ async function start() {
       (f) => document.fonts.load(f),
     ),
   );
-  function target(e: PointerEvent) {
+  function point(e: PointerEvent) {
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
     const s = Math.min(
@@ -96,14 +100,31 @@ async function start() {
       css = getComputedStyle(canvas);
     const px = (e.clientX - bounds.left - parseFloat(css.paddingLeft)) / s,
       py = (e.clientY - bounds.top - parseFloat(css.paddingTop)) / s;
+    return { px, py };
+  }
+  function target(e: PointerEvent) {
+    const { px, py } = point(e);
     return [...ui.hits]
       .reverse()
       .find(
         ({ x, y, w, h }) => px >= x && px <= x + w && py >= y && py <= y + h,
       );
   }
+  let pressed: Hit | undefined;
+  function slide(e: PointerEvent) {
+    if (!pressed?.drag) return;
+    pressed.drag(
+      Math.max(0, Math.min(1, (point(e).px - pressed.x) / pressed.w)),
+    );
+    dirty = true;
+  }
   canvas.onpointermove = (e) => {
-    if (e.pointerType !== "mouse" || fade) return;
+    if (!e.isPrimary || fade) return;
+    if (pressed?.drag) {
+      slide(e);
+      return;
+    }
+    if (e.pointerType !== "mouse") return;
     const id = target(e)?.id ?? "";
     if (id !== ui.hover) {
       canvas.style.cursor = id && id !== "Panel" ? "pointer" : "default";
@@ -112,21 +133,37 @@ async function start() {
       dirty = true;
     }
   };
-  let pressed: string | undefined;
   canvas.onpointerdown = (e) => {
-    pressed = target(e)?.id;
+    if (fade || !e.isPrimary || e.button !== 0) return;
+    pressed = target(e);
     if (!game.muted) sound.toggle(true);
+    if (pressed?.drag) {
+      canvas.setPointerCapture(e.pointerId);
+      slide(e);
+    }
+  };
+  canvas.onpointercancel = (e) => {
+    if (e.isPrimary) pressed = undefined;
   };
   canvas.onpointerup = (e) => {
+    if (!e.isPrimary) return;
     const hit = target(e);
-    if (!fade && hit && hit.id === pressed) {
+    if (pressed?.drag) slide(e);
+    else if (!fade && hit && hit.id === pressed?.id) {
       hit.run();
       dirty = true;
     }
     pressed = undefined;
   };
   window.onkeydown = (e) => {
-    if (fade || e.repeat) return;
+    if (fade) return;
+    if (!game.muted) sound.toggle(true);
+    if (ui.ticketKey(e.key)) {
+      e.preventDefault();
+      dirty = true;
+      return;
+    }
+    if (e.repeat) return;
     const view = (
       {
         m: "Market",

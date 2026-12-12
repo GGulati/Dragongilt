@@ -1,17 +1,19 @@
+import { Market } from "./market";
+import type { Cue } from "./audio";
 import { Control } from "@babylonjs/gui/2D/controls/control";
 import { Paint, gold, cream, ink, type Hit, type Icon } from "./paint";
 import { atlas } from "./atlas";
 import {
   type Game,
   type Port,
-  quote,
-  trade,
-  goods,
+  rations,
+  livestock,
   load,
   capacity,
   date,
   sky,
-  weight,
+  provision,
+  workAtRoost,
   travel,
 } from "./game";
 
@@ -26,12 +28,18 @@ export class Interface extends Control {
   hits: Hit[] = [];
   lostSave = false;
   page = 0;
+  private market: Market;
+  ticketKey(key: string) {
+    return this.market.key(key);
+  }
   constructor(
     public game: Game,
     private change: () => void,
+    private play: (cue: Cue) => void,
     private navigate: (view: View) => void,
   ) {
     super("Harbor interface");
+    this.market = new Market(game, () => this.redraw(), change, play);
     this.isHitTestVisible = false;
     this.isPointerBlocker = false;
   }
@@ -39,9 +47,11 @@ export class Interface extends Control {
     this.markAsDirty();
   }
   open(view: View) {
+    this.market.reset();
     this.hover = "";
     this.page = 0;
     if (view === "Atlas") this.destination = null;
+    if (view !== "Harbor") this.play("open");
     this.navigate(view);
   }
   override _draw(context: Parameters<Control["_draw"]>[0]) {
@@ -64,16 +74,30 @@ export class Interface extends Control {
         this.destination,
         (d) => {
           this.destination = d;
+          this.play("tick");
           this.redraw();
         },
         (port) => {
           if (travel(this.game, port)) {
+            this.play("depart");
             this.change();
             this.open("Harbor");
           }
         },
         () => this.open("Harbor"),
-        this.change,
+        (port) => {
+          if (provision(this.game, port)) {
+            this.play("buy");
+            this.change();
+          }
+        },
+        (port) => {
+          if (workAtRoost(this.game, port)) {
+            this.play("work");
+            this.change();
+          }
+        },
+        () => this.open("Market"),
       );
     } else {
       this.harbor(p);
@@ -145,7 +169,7 @@ export class Interface extends Control {
     });
     const ry = mobile ? top + 43 : top;
     const start = mobile ? margin + 10 : w - margin - (w < 860 ? 325 : 368);
-    const lw = mobile ? 106 : 111;
+    const lw = mobile ? (w < 370 ? 94 : 106) : 111;
     p.icon("coin", start, ry, 22);
     p.text(
       "£" + g.cash.toLocaleString("en-GB"),
@@ -165,6 +189,17 @@ export class Interface extends Control {
       cream,
       "left",
     );
+    if (w >= 980 || mobile) {
+      const sx = mobile ? w - margin - 79 : start - 106;
+      p.icon("rations", sx, ry, 19);
+      p.text(String(g.cargo[rations]), sx + 14, ry + 1, 18, cream, "left");
+      p.icon("livestock", sx + 48, ry, 19);
+      p.text(String(g.cargo[livestock]), sx + 62, ry + 1, 18, cream, "left");
+      if (this.view === "Harbor")
+        p.hit("Provisions", sx - 11, ry - 19, 100, 38, () =>
+          this.open("Cargo"),
+        );
+    }
     if (this.view === "Harbor")
       p.hit("Load", start + lw - 12, ry - 18, 125, 36, () =>
         this.open("Cargo"),
@@ -281,8 +316,9 @@ export class Interface extends Control {
   private panel(p: Paint, name: Panel) {
     const { w, h, c } = p,
       g = this.game;
+    const trading = name === "Cargo" || name === "Market";
     const pw = Math.min(525, w - 24),
-      ph = Math.min(466, h - 18),
+      ph = Math.min(trading ? 542 : 466, h - 18),
       x = (w - pw) / 2,
       y = (h - ph) / 2;
     const left = x + 21,
@@ -290,76 +326,28 @@ export class Interface extends Control {
       mid = w / 2;
     c.fillStyle = "#030814a8";
     c.fillRect(0, 0, w, h);
-    p.hit("Backdrop", 0, 0, w, h, () => this.open("Harbor"));
+    const close = () =>
+      this.market.title ? this.market.cancel() : this.open("Harbor");
+    p.hit("Backdrop", 0, 0, w, h, close);
     p.hit("Panel", x, y, pw, ph, () => {});
     const bg = c.createLinearGradient(0, y, 0, y + ph);
     bg.addColorStop(0, "#202e40");
     bg.addColorStop(1, "#0a121f");
     p.frame(x, y, pw, ph, bg, gold, 14);
     p.frame(x + 6, y + 6, pw - 12, ph - 12, "transparent", "#ad8f5c77", 10);
-    p.text(name === "Dragon" ? "Asha" : name, mid, y + 36, 32);
-    p.icon("close", right - 11, y + 31, 23);
-    p.hit("Close", right - 36, y + 9, 48, 48, () => this.open("Harbor"));
-    p.line(left, y + 63, right, y + 63, "#b18c54a8");
-    p.diamond(mid, y + 63, 7);
-    if (name === "Market" || name === "Cargo") {
-      const market = name === "Market";
-      p.text(
-        g.port +
-          "    ·    £" +
-          g.cash.toLocaleString("en-GB") +
-          "    ·    " +
-          load(g) +
-          " / 650 lb",
-        mid,
-        y + 86,
-        18,
-        gold,
-      );
-      const spacing = (ph - 139) / 4;
-      goods.forEach((good, i) => {
-        const cy = y + 103 + spacing * (i + 0.5);
-        p.text(good, left, cy - 8, pw < 380 ? 18 : 21, cream, "left");
-        p.text(
-          weight[i] + " lb   ·   " + g.cargo[i] + " held",
-          left,
-          cy + 11,
-          14,
-          gold,
-          "left",
-          "Assistant",
-        );
-        const bw = Math.min((pw - 160) / 2, 101),
-          bh = Math.min(43, spacing - 4);
-        const action = (sell: boolean) => {
-          if (trade(g, i, sell)) this.change();
-        };
-        if (market)
-          p.button(
-            "Buy £" + quote(g, i),
-            right - 2 * bw - 6,
-            cy - bh / 2,
-            bw,
-            bh,
-            load(g) + weight[i] <= capacity && g.cash >= quote(g, i)
-              ? () => action(false)
-              : null,
-            true,
-            "Buy " + good,
-          );
-        else p.text("× " + g.cargo[i], right - 1.5 * bw, cy, 20);
-        p.button(
-          "Sell £" + quote(g, i, true),
-          right - bw,
-          cy - bh / 2,
-          bw,
-          bh,
-          g.cargo[i] ? () => action(true) : null,
-          false,
-          "Sell " + good,
-        );
-      });
-      p.small("Prices per lot", mid, y + ph - 23, 11);
+    const head = trading && ph < 414 ? 49 : 63;
+    p.text(
+      this.market.title ?? (name === "Dragon" ? "Asha" : name),
+      mid,
+      y + head / 2 + 3,
+      pw < 370 || head < 55 ? 26 : 32,
+    );
+    p.icon("close", right - 11, y + head / 2, 23);
+    p.hit("Close", right - 36, y + head / 2 - 23, 48, 46, close);
+    p.line(left, y + head, right, y + head, "#b18c54a8");
+    p.diamond(mid, y + head, 7);
+    if (trading) {
+      this.market.draw(p, name === "Market", left, right, y, ph);
     } else if (name === "Settings") {
       p.button(
         "Sound  ·  " + (g.muted ? "off" : "on"),
@@ -400,7 +388,7 @@ export class Interface extends Control {
             "Buy indigo in Bombay.",
             "Sell it in Goa for a profit.",
             "Bring pepper home to Bombay.",
-            "Allow £12 per day for provisions.",
+            "Pack one lot of each food per day.",
           ];
       lines.forEach((s, i) =>
         p.text(s, mid, y + 120 + (i * (ph - 151)) / 5, pw < 390 ? 17 : 21),

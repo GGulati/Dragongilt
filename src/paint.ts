@@ -3,6 +3,11 @@ export const gold = "#edca83",
   cream = "#fff3d9",
   ink = "#111925";
 const paths = {
+  rations:
+    "M4 21 19 6M8 17Q2 17 3 10Q9 11 8 17ZM12 13Q6 13 7 6Q13 7 12 13ZM16 9Q14 3 22 2Q22 9 16 9ZM8 17Q15 16 16 21Q9 23 8 17ZM12 13Q19 12 20 17Q13 19 12 13Z",
+  livestock:
+    "M8 7Q3 8 2 2Q1 10 6 11L8 19Q12 24 16 19L18 11Q23 10 22 2Q21 8 16 7Q12 5 8 7ZM9 12h1M14 12h1M8 17Q12 15 16 17M11 19h.2M13 19h.2",
+
   market:
     "M3 11v10h18V11M2 9l3-6h14l3 6q-2 5-5 1-2 4-5 0-3 4-5 0-3 4-5-1ZM9 3 7 10M15 3l2 7M12 3v7M8 21v-6h5v6M16 15h2v2h-2z",
   cargo:
@@ -30,6 +35,7 @@ export type Hit = {
   w: number;
   h: number;
   run: () => void;
+  drag?: (fraction: number) => void;
 };
 export class Paint {
   hits: Hit[] = [];
@@ -205,11 +211,19 @@ export class Paint {
     );
     if (primary && run)
       this.frame(x + 4, y + 4, w - 8, h - 8, "transparent", "#8e6029", 3);
+    if (label === "−" || label === "+") {
+      const cx = x + w / 2,
+        cy = y + h / 2,
+        color = run ? cream : "#998e7b";
+      this.line(cx - 7, cy, cx + 7, cy, color, 2);
+      if (label === "+") this.line(cx, cy - 7, cx, cy + 7, color, 2);
+      return;
+    }
     this.small(
       label,
       x + w / 2,
       y + h / 2,
-      14,
+      w < 88 ? 12 : 14,
       !run ? "#998e7b" : primary ? ink : cream,
       "center",
       1,

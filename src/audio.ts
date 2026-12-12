@@ -1,48 +1,60 @@
-// Synthesize surf, a brass bell and wing-like low gusts after a user gesture.
+export type Cue = "buy" | "sell" | "tick" | "depart" | "open" | "work";
 export class Sound {
   private ctx?: AudioContext;
   private master?: GainNode;
-  private source(
-    hz: number,
-    amp: number,
-    time: number,
-    decay: number,
-    pan: number,
-  ) {
+  private lastTick = -1;
+
+  private tone(hz: number, amp: number, delay: number, decay: number, pan = 0) {
     const ctx = this.ctx!;
     const osc = ctx.createOscillator(),
       gain = ctx.createGain(),
       stereo = ctx.createStereoPanner();
+    const time = ctx.currentTime + delay;
     osc.frequency.value = hz;
     stereo.pan.value = pan;
     gain.gain.setValueAtTime(0, time);
-    gain.gain.linearRampToValueAtTime(amp, time + 0.015);
+    gain.gain.linearRampToValueAtTime(amp, time + 0.004);
     gain.gain.exponentialRampToValueAtTime(0.00001, time + decay);
     osc.connect(gain).connect(stereo).connect(this.master!);
     osc.start(time);
     osc.stop(time + decay);
   }
-  bell(deep = false) {
+  play(cue: Cue) {
     if (!this.ctx) return;
-    for (const [i, freq] of [1, 2.01, 2.99, 4.17].entries())
-      this.source(
-        (deep ? 146 : 440) * freq,
-        0.055 / (i + 1),
-        this.ctx.currentTime,
-        deep ? 4 : 1,
-        deep ? -0.55 : 0.25,
-      );
+    if (cue === "buy" || cue === "sell") {
+      const notes = cue === "buy" ? [1175, 880] : [880, 1175, 1760];
+      notes.forEach((f, i) => {
+        this.tone(f, 0.086, i * 0.072, 0.34, i * 0.26 - 0.26);
+        this.tone(f * 2.53, 0.028, i * 0.072, 0.135, i * 0.26 - 0.26);
+        this.tone(184, 0.075, i * 0.072, 0.07);
+      });
+    } else if (cue === "depart") {
+      for (const [i, f] of [146, 293, 439, 609].entries())
+        this.tone(f, 0.09 / (i + 1), 0, 3, -0.35);
+      this.tone(220, 0.04, 0.17, 1.8, 0.35);
+    } else if (cue === "tick") {
+      if (this.ctx.currentTime - this.lastTick < 0.045) return;
+      this.lastTick = this.ctx.currentTime;
+      this.tone(610, 0.04, 0, 0.06);
+    } else {
+      this.tone(290, 0.06, 0, 0.12);
+      this.tone(cue === "work" ? 590 : 435, 0.045, 0.04, 0.14);
+    }
   }
   toggle(on: boolean) {
-    if (on && this.ctx?.state === "running") return;
-    if (on && !this.ctx) {
+    if (!on) {
+      void this.ctx?.suspend();
+      return;
+    }
+    if (this.ctx?.state === "running" || !window.AudioContext) return;
+    if (!this.ctx) {
       const ctx = (this.ctx = new AudioContext());
       this.master = ctx.createGain();
       this.master.connect(ctx.destination);
       const buffer = ctx.createBuffer(1, ctx.sampleRate * 6, ctx.sampleRate);
       const wave = buffer.getChannelData(0);
       for (let i = 0; i < wave.length; i++)
-        wave[i] = (Math.random() - 0.5) * 0.72;
+        wave[i] = (Math.random() - 0.5) * 0.32;
       const wind = ctx.createBufferSource();
       wind.buffer = buffer;
       wind.loop = true;
@@ -57,9 +69,6 @@ export class Sound {
       wind.connect(low).connect(this.master);
       wind.start();
     }
-    if (on) {
-      void this.ctx?.resume();
-      this.bell(true);
-    } else void this.ctx?.suspend();
+    void this.ctx.resume();
   }
 }

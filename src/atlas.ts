@@ -1,6 +1,6 @@
 import land from "./land.txt?raw";
 import { Paint, cream, gold, ink } from "./paint";
-import { ports, route, forage, type Game, type Port } from "./game";
+import { ports, route, rations, livestock, type Game, type Port } from "./game";
 const coast = new Path2D(land);
 const coords = {
   Bombay: [72.88, 19.08],
@@ -14,11 +14,14 @@ export function atlas(
   choose: (port: Port) => void,
   depart: (port: Port) => void,
   close: () => void,
-  work: () => void,
+  buy: (port: Port) => void,
+  work: (port: Port) => void,
+  market: () => void,
 ) {
   const { c, w, h } = p;
   const short = h < 510,
-    bar = short ? 72 : 120,
+    narrow = w < 580,
+    bar = narrow ? 148 : short ? 89 : 120,
     top = short ? 46 : 82;
   const s = Math.min((h - bar - top) / 16.5, w / 15);
   const x = (lng: number) => w * 0.49 + (lng - 76) * s,
@@ -140,40 +143,58 @@ export function atlas(
     );
     return;
   }
-  const { days, cost } = route(g, selected);
-  const narrow = w < 580,
-    left = narrow ? 18 : Math.max(25, w / 2 - 312);
-  const details =
-    days + " day" + (days === 1 ? "" : "s") + "  ·  £" + cost + " provisions";
+  const { days, cost, space, crew, dragon } = route(g, selected);
+  const left = narrow ? 18 : Math.max(25, w / 2 - 312);
+  const rowY = h - bar + (narrow ? 22 : bar / 2 - 23);
   p.text(
-    g.port + "  →  " + selected,
+    g.port +
+      "  →  " +
+      selected +
+      "   ·   " +
+      days +
+      " day" +
+      (days > 1 ? "s" : ""),
     left,
-    h - bar + (narrow ? 26 : bar / 2 - 11),
-    narrow ? 23 : 26,
+    rowY,
+    narrow ? 21 : 24,
     cream,
     "left",
   );
-  p.text(
-    details,
-    left,
-    h - bar + (narrow ? 52 : bar / 2 + 15),
-    18,
-    gold,
-    "left",
-  );
-  const poor = g.cash < cost;
+  const stock = (label: string, i: number, shortage: number, row: number) => {
+    const line = rowY + row;
+    p.text(label, left, line, 17, gold, "left");
+    p.text(
+      shortage
+        ? g.cargo[i] + " aboard  ·  " + shortage + " short"
+        : "Use " + days + " of " + g.cargo[i] + " aboard",
+      left + 124,
+      line,
+      16,
+      shortage ? "#ffb48f" : "#abe0bf",
+      "left",
+    );
+  };
+  stock("Crew rations", rations, crew, 24);
+  stock("Asha’s livestock", livestock, dragon, 46);
+  let label = "Depart",
+    act = () => depart(selected);
+  if (space) {
+    label = "Free " + space + " lb · Market";
+    act = market;
+  } else if (cost > g.cash) {
+    label = "Work a day +£12";
+    act = () => work(selected);
+  } else if (cost) {
+    label = "Buy missing · £" + cost;
+    act = () => buy(selected);
+  }
   p.button(
-    poor ? "Work a day  +£12" : "Depart",
-    narrow ? left : w - left - 172,
-    h - (narrow ? 54 : bar / 2 + 22),
-    narrow ? w - 2 * left : 172,
+    label,
+    narrow ? left : w - left - 192,
+    h - (narrow ? 56 : bar / 2 + 22),
+    narrow ? w - 2 * left : 192,
     44,
-    poor
-      ? () => {
-          forage(g);
-          work();
-        }
-      : () => depart(selected),
+    act,
     true,
   );
 }
