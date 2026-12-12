@@ -1,6 +1,6 @@
 # Dragongilt
 
-A single-player trading game for mobile and desktop browsers. Start with 1,400 silver rupees and a dragon named Asha. A silver coin stamped with an R marks rupee amounts. The Market shows the weight aboard and the 650 kg capacity. Buy indigo in Bombay, open the atlas and fly to Goa. Sell your cargo and bring back pepper. A longer voyage to Colombo opens the cinnamon trade.
+A single-player trading game for mobile and desktop browsers. Start with 1,400 silver rupees and a dragon named Asha. A silver coin stamped with an R follows each price. The Market shows the weight aboard and the 650 kg capacity. Buy indigo in Bombay, open the atlas and fly to Goa. Sell your cargo and bring back pepper. A longer voyage to Colombo opens the cinnamon trade.
 
 ## Play
 
@@ -13,6 +13,10 @@ Pack one lot of rations for the crew and one goat for Asha per flight day. Both 
 Sound starts on the first interaction for new players. Toggle sound or reduce motion in Settings.
 
 The game saves automatically in this browser using IndexedDB. Clearing site data erases that progress. Production caches the game for offline play after the service worker finishes installing. Preview builds keep separate local saves and require a connection.
+
+## Roadmap
+
+[Phase 2](ROADMAP.md) starts with flight and weather, followed by the dynamic economy.
 
 ## Develop
 

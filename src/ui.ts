@@ -10,7 +10,6 @@ import {
   goats,
   holdLabel,
   money,
-  rupees,
   date,
   sky,
   provision,
@@ -178,10 +177,9 @@ export class Interface extends Control {
         : margin + 10
       : w - margin - (w < 860 ? 325 : 368);
     const lw = narrow ? 104 : mobile ? 116 : 121;
-    p.icon("coin", start, ry, 22);
     p.text(
-      rupees.format(g.cash),
-      start + 18,
+      money(g.cash),
+      start - 10,
       ry + 2,
       narrow ? 17 : mobile ? 19 : 22,
       cream,
@@ -189,7 +187,7 @@ export class Interface extends Control {
       "EB Garamond",
       0,
       400,
-      lw - 46,
+      lw - 18,
     );
     p.line(start + lw - 21, ry - 10, start + lw - 21, ry + 10, "#eaca8688");
     p.icon("cargo", start + lw + 2, ry, 21);

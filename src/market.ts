@@ -1,7 +1,6 @@
 import {
   goods,
   money,
-  rupees,
   holdLabel,
   date,
   quote,
@@ -359,15 +358,14 @@ export class Market {
     const cargo = market ? holdLabel(g) : capacity - load(g) + " kg free";
     const days = Math.min(g.cargo[rations], g.cargo[goats]);
     const stat = (
-      icon: "coin" | "cargo" | "dragon",
+      icon: "cargo" | "dragon" | null,
       value: string,
       left: number,
       color = cream,
     ) => {
-      p.icon(icon, left, mid, small ? 18 : 21);
-      const textX = left + (small ? 14 : 17);
-      const right =
-        x + w * (icon === "coin" ? 0.297 : icon === "cargo" ? 0.654 : 1);
+      if (icon) p.icon(icon, left, mid, small ? 18 : 21);
+      const textX = icon ? left + (small ? 14 : 17) : left;
+      const right = x + w * (!icon ? 0.297 : icon === "cargo" ? 0.654 : 1);
       p.text(
         value,
         textX,
@@ -381,7 +379,7 @@ export class Market {
         right - textX - 6,
       );
     };
-    stat("coin", rupees.format(g.cash), x + w * 0.056);
+    stat(null, money(g.cash), x + 16);
     stat("cargo", cargo, x + w * 0.34);
     if (to && trip && market && trip.cost) {
       const bw = Math.min(w * 0.32, 155),

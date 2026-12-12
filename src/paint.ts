@@ -79,25 +79,23 @@ export class Paint {
     c.fillStyle = color;
     c.textAlign = align;
     c.textBaseline = "middle";
-    // Keep saved receipts readable as plain text. Atlas buttons uppercase the prefix.
-    const match = /\bRs (?=\d)/i.exec(value);
-    if (match) {
-      const before = value.slice(0, match.index);
-      const after = value.slice(match.index + match[0].length);
+    // Saved receipts use plain text. Paint one trailing coin, including on uppercase Atlas buttons.
+    const amount = /\bRs ([\d,]+)$/i.exec(value);
+    if (amount) {
+      const label = value.slice(0, amount.index) + amount[1];
       const diameter = Math.round(size * 1.1);
-      const gap = Math.round(size * 0.18);
-      const offset = c.measureText(before).width;
-      const width = offset + diameter + gap + c.measureText(after).width;
-      const start =
-        align === "center" ? -width / 2 : align === "right" ? -width : 0;
-      c.save();
-      c.translate(x, y);
-      c.scale(Math.min(1, maxWidth / width), 1);
+      const gap = Math.round(size * 0.2);
+      const textWidth = Math.min(
+        c.measureText(label).width,
+        maxWidth - diameter - gap,
+      );
+      const width = textWidth + gap + diameter;
+      const left =
+        align === "center" ? x - width / 2 : align === "right" ? x - width : x;
       c.textAlign = "left";
-      if (before) c.fillText(before, start, 0);
-      this.icon("coin", start + offset + diameter / 2, 0, diameter);
-      c.fillText(after, start + offset + diameter + gap, 0);
-      c.restore();
+      c.fillText(label, left, y, textWidth);
+      this.icon("coin", left + textWidth + gap + diameter / 2, y, diameter);
+      c.textAlign = align;
     } else c.fillText(value, x, y, maxWidth);
     c.letterSpacing = "0px";
   }
