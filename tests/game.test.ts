@@ -5,7 +5,11 @@ import {
   holdLabel,
   trade,
   load,
-  travel,
+  depart,
+  flyDay,
+  forage,
+  type Game,
+  type Port,
   workAtRoost,
   route,
   provision,
@@ -15,6 +19,12 @@ import {
   rations,
   goats,
 } from "../src/game";
+
+function travel(g: Game, port: Port) {
+  if (!depart(g, port)) return false;
+  while (g.flight) if (!flyDay(g) && !forage(g)) return false;
+  return true;
+}
 
 test("a round trip consumes the original supplies without a passage fee", () => {
   const g = begin();
@@ -78,11 +88,12 @@ test("full holds and low balances reject resupply atomically, with a way to reco
   trade(g, 0, true, 3);
   g.cash = 0;
   expect(provision(g, "Colombo")).toBe(false);
-  expect(workAtRoost(g, "Colombo")).toBe(true);
-  expect(workAtRoost(g, "Colombo")).toBe(true);
+  for (let j = 0; j < 6 && g.cash < route(g, "Colombo").cost; j++)
+    expect(workAtRoost(g, "Colombo")).toBe(true);
   expect(workAtRoost(g, "Colombo")).toBe(false);
+  const remaining = g.cash - route(g, "Colombo").cost;
   expect(provision(g, "Colombo")).toBe(true);
-  expect(g.cash).toBe(0);
+  expect(g.cash).toBe(remaining);
   expect(travel(g, "Colombo")).toBe(true);
   expect(g.cargo.slice(-2)).toEqual([0, 0]);
 });

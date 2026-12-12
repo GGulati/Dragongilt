@@ -106,6 +106,7 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
   await tap(192, 812);
   await tap(136, 325); // Goa
   await tap(192, 812);
+  await view("Flight");
   await view("Harbor");
   await expect(canvas).toHaveAttribute("data-port", "Goa");
   await tap(111, 792);
@@ -154,7 +155,23 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
   await expect(canvas).toHaveAttribute("data-port", "Bombay");
   await view("Atlas");
   await tap(912, 710);
+  await view("Flight");
+  await tap(800, 710);
+  await page.reload();
+  await view("Flight");
+  await expect(canvas).toHaveAttribute("data-flight", "1");
+  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,3,3");
+  await page.keyboard.press("m");
+  await view("Flight");
+  for (let i = 2; i <= 4; i++) {
+    await tap(800, 710);
+    await expect(canvas).toHaveAttribute("data-flight", String(i));
+  }
+  await tap(680, 710); // Forage
+  await expect(canvas).toHaveAttribute("data-day", "5");
+  await tap(800, 710);
   await view("Harbor");
+  await expect(canvas).toHaveAttribute("data-day", "6");
   await expect(canvas).toHaveAttribute("data-port", "Colombo");
   // Arriving at a new port must not preselect the return journey.
   await tap(1200, 696);

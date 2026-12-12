@@ -54,7 +54,7 @@ async function start() {
       if (!game.muted) sound.play(cue);
     },
     (view) => {
-      if (view === "Atlas" || ui.view === "Atlas") {
+      if (view === "Atlas" || ui.view === "Atlas" || ui.view === "Flight") {
         if (!game.still) {
           next = view;
           fade = 1;
@@ -214,10 +214,14 @@ async function start() {
       canvas.style.opacity = String(Math.min(1, Math.abs(fade - 200) / 200));
       if (fade >= 400) fade = 0;
     }
+    if (!fade) ui.updateFlight(dt / 1000);
     world.draw(time);
     canvas.dataset.view = ui.view;
     canvas.dataset.port = game.port;
     canvas.dataset.balance = String(game.cash);
+    canvas.dataset.day = String(game.day);
+    canvas.dataset.cargo = game.cargo.join(",");
+    canvas.dataset.flight = game.flight ? String(game.flight.flown) : "";
   });
 }
 start().catch((error) => {

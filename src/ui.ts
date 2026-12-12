@@ -1,3 +1,4 @@
+import { flightView } from "./flight";
 import { Market } from "./market";
 import type { Cue } from "./audio";
 import { Control } from "@babylonjs/gui/2D/controls/control";
@@ -14,12 +15,15 @@ import {
   sky,
   provision,
   workAtRoost,
-  travel,
+  depart,
+  flyDay,
+  grounded,
+  forage,
 } from "./game";
 
 const panels = ["Market", "Cargo", "Dragon", "Journal", "Settings"] as const;
 type Panel = (typeof panels)[number];
-export type View = Panel | "Harbor" | "Atlas";
+export type View = Panel | "Harbor" | "Atlas" | "Flight";
 
 export class Interface extends Control {
   view: View = "Harbor";
@@ -29,6 +33,36 @@ export class Interface extends Control {
   lostSave = false;
   page = 0;
   private market: Market;
+  private coast = new Image();
+  private elapsed = 0;
+  private paused = false;
+  private flightProgress = 0;
+
+  private nextDay() {
+    if (!this.game.flight) return;
+    const landed = grounded(this.game);
+    const changed = landed ? forage(this.game) : flyDay(this.game);
+    if (!changed) return;
+    this.flightProgress = 0;
+    this.play(landed ? "work" : "tick");
+    this.change();
+    if (!this.game.flight) this.open("Harbor");
+  }
+
+  updateFlight(seconds: number) {
+    if (
+      this.view !== "Flight" ||
+      !this.game.flight ||
+      this.paused ||
+      grounded(this.game) ||
+      document.hidden
+    )
+      return;
+    this.elapsed += seconds;
+    this.flightProgress += seconds / 3.2;
+    if (this.flightProgress >= 1) this.nextDay();
+    else this.redraw();
+  }
   constructor(
     public game: Game,
     private change: () => void,
@@ -36,6 +70,12 @@ export class Interface extends Control {
     private navigate: (view: View) => void,
   ) {
     super("Harbor interface");
+    this.coast.onload = () => this.redraw();
+    this.coast.src = "./coast.webp";
+    if (game.flight) {
+      this.view = "Flight";
+      this.paused = true;
+    }
     this.market = new Market(game, () => this.redraw(), change, play);
     this.isHitTestVisible = false;
     this.isPointerBlocker = false;
@@ -44,11 +84,17 @@ export class Interface extends Control {
     this.markAsDirty();
   }
   open(view: View) {
+    if (this.game.flight && view !== "Flight") return;
+    if (view === "Flight") {
+      this.paused = this.game.still;
+      this.elapsed = 0;
+      this.flightProgress = 0;
+    }
     this.market.reset();
     this.hover = "";
     this.page = 0;
     if (view === "Atlas") this.destination = null;
-    if (view !== "Harbor") this.play("open");
+    if (view !== "Harbor" && view !== "Flight") this.play("open");
     this.navigate(view);
   }
   override _draw(context: Parameters<Control["_draw"]>[0]) {
@@ -64,7 +110,21 @@ export class Interface extends Control {
     c.save();
     c.scale(ratio, ratio);
     const p = new Paint(c, w / ratio, h / ratio, this.hover);
-    if (this.view === "Atlas") {
+    if (this.view === "Flight" && this.game.flight) {
+      flightView(
+        p,
+        this.game,
+        this.coast,
+        this.elapsed,
+        this.game.still ? 0 : this.flightProgress,
+        this.paused,
+        () => {
+          this.paused = !this.paused;
+          this.redraw();
+        },
+        () => this.nextDay(),
+      );
+    } else if (this.view === "Atlas") {
       atlas(
         p,
         this.game,
@@ -75,16 +135,16 @@ export class Interface extends Control {
           this.redraw();
         },
         (port) => {
-          if (travel(this.game, port)) {
+          if (depart(this.game, port)) {
             this.destination = null;
             this.play("depart");
             this.change();
-            this.open("Harbor");
+            this.open("Flight");
           }
         },
         () => this.open("Harbor"),
-        (port) => {
-          if (provision(this.game, port)) {
+        (port, reserve) => {
+          if (provision(this.game, port, reserve)) {
             this.play("buy");
             this.change();
           }
@@ -103,7 +163,7 @@ export class Interface extends Control {
       );
     } else {
       this.harbor(p);
-      if (this.view !== "Harbor") {
+      if (this.view !== "Harbor" && this.view !== "Flight") {
         p.hits = [];
         this.panel(p, this.view);
       }

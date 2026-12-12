@@ -1,3 +1,4 @@
+import { forecast, duration, delayed, type Flight } from "./weather";
 export const ports = ["Bombay", "Goa", "Colombo"] as const;
 export type Port = (typeof ports)[number];
 // Cargo slots are persisted by position. Append new goods after existing ones.
@@ -38,6 +39,7 @@ export function begin() {
   return {
     port: "Bombay" as Port,
     day: 0,
+    flight: null as Flight | null,
     cash: 1400,
     cargo: goods.map<number>((_, i) => (i === rations || i === goats ? 2 : 0)),
     log: [] as string[],
@@ -51,6 +53,7 @@ export function load(g: Game) {
 }
 export function restore(saved?: Game): Game {
   if (!saved) return begin();
+  saved = { ...begin(), ...saved };
   // Old journals store completed trades as display strings.
   const log = saved.log.map((line) =>
     line.replace(/£([\d,]+)/g, (_, amount: string) =>
@@ -79,7 +82,7 @@ export function quote(g: Game, i: number, sell = false) {
   return sell ? Math.floor(price * 0.93) : price;
 }
 export function limit(g: Game, i: number, sell: boolean) {
-  if (!Number.isInteger(i) || !goods[i]) return 0;
+  if (g.flight || !Number.isInteger(i) || !goods[i]) return 0;
   return sell
     ? g.cargo[i]
     : Math.min(
@@ -102,46 +105,76 @@ export function trade(g: Game, i: number, sell: boolean, count = 1) {
 function record(g: Game, line: string) {
   g.log = [line, ...g.log].slice(0, 5);
 }
-export function route(g: Game, to: Port) {
-  const days =
-    g.port === to
-      ? 0
-      : [to, g.port].includes("Colombo")
-        ? [to, g.port].includes("Bombay")
-          ? 4
-          : 3
-        : 1;
-  const crew = Math.max(0, days - g.cargo[rations]),
-    dragon = Math.max(0, days - g.cargo[goats]);
+export function route(g: Game, to: Port, reserve = false) {
+  const weather = forecast(g.port, to, g.day);
+  const days = weather.days + Number(reserve && weather.risk > 0);
+  const crew = Math.max(0, days - g.cargo[rations]);
+  const dragon = Math.max(0, days - g.cargo[goats]);
   const cost = crew * quote(g, rations) + dragon * quote(g, goats);
-  const space = Math.max(
-    0,
-    load(g) + crew * weight[rations] + dragon * weight[goats] - capacity,
-  );
-  return { days, crew, dragon, cost, space };
+  const kg = crew * weight[rations] + dragon * weight[goats];
+  const space = Math.max(0, load(g) + kg - capacity);
+  return { ...weather, days, crew, dragon, cost, kg, space };
 }
-export function provision(g: Game, to: Port) {
-  const { crew, dragon, cost, space } = route(g, to);
-  if (!cost || space || cost > g.cash) return false;
+export function provision(g: Game, to: Port, reserve = false) {
+  const { crew, dragon, cost, space } = route(g, to, reserve);
+  if (g.flight || !cost || space || cost > g.cash) return false;
   g.cash -= cost;
   g.cargo[rations] += crew;
   g.cargo[goats] += dragon;
   record(g, `Stocked up for ${to} · ${money(cost)}`);
   return true;
 }
-export function travel(g: Game, to: Port) {
+export function depart(g: Game, to: Port) {
   const { days, crew, dragon } = route(g, to);
-  if (!days || crew || dragon) return false;
-  record(g, `${g.port} to ${to} · ${days} day${days === 1 ? "" : "s"}`);
-  g.day += days;
-  g.port = to;
-  g.cargo[rations] -= days;
-  g.cargo[goats] -= days;
+  if (g.flight || !days || crew || dragon) return false;
+  g.flight = {
+    from: g.port,
+    to,
+    started: g.day,
+    flown: 0,
+    stops: 0,
+    ...forecast(g.port, to, g.day),
+  };
+  return true;
+}
+export function grounded(g: Game) {
+  return !!g.flight && (!g.cargo[rations] || !g.cargo[goats]);
+}
+function advanceDay(g: Game) {
+  g.day++;
+}
+export function forage(g: Game) {
+  const f = g.flight;
+  if (!f || !grounded(g)) return false;
+  // Each missing lot has already been consumed, so there is always room to refill it.
+  for (const i of [rations, goats]) if (!g.cargo[i]) g.cargo[i] = 1;
+  f.stops++;
+  advanceDay(g);
+  record(g, "Landed to forage · 1 day ashore");
+  return true;
+}
+export function flyDay(g: Game) {
+  const f = g.flight;
+  if (!f || grounded(g)) return false;
+  g.cargo[rations]--;
+  g.cargo[goats]--;
+  f.flown++;
+  advanceDay(g);
+  if (f.flown === f.stormAt) record(g, "Storm diversion · 1 extra flight day");
+  if (f.flown === duration(f)) {
+    const elapsed = g.day - f.started;
+    record(
+      g,
+      `${f.from} to ${f.to} · ${elapsed} day${elapsed === 1 ? "" : "s"}${delayed(f) ? " · storm" : ""}`,
+    );
+    g.port = f.to;
+    g.flight = null;
+  }
   return true;
 }
 export function workAtRoost(g: Game, to: Port) {
-  if (g.cash >= route(g, to).cost) return false;
-  g.day++;
+  if (g.flight || g.cash >= route(g, to).cost) return false;
+  advanceDay(g);
   g.cash += roostWage;
   record(g, "Worked at the roost · " + money(roostWage));
   return true;

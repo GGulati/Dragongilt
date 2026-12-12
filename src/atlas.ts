@@ -23,14 +23,26 @@ export function atlas(
   choose: (port: Port) => void,
   depart: (port: Port) => void,
   close: () => void,
-  buy: (port: Port) => void,
+  buy: (port: Port, reserve?: boolean) => void,
   work: (port: Port) => void,
   market: () => void,
 ) {
   const { c, w, h } = p;
   const short = h < 510,
     narrow = w < 580,
-    bar = narrow ? 148 : short ? 89 : 120,
+    bar = selected
+      ? narrow
+        ? short
+          ? 166
+          : 212
+        : short
+          ? 132
+          : 158
+      : narrow
+        ? 148
+        : short
+          ? 89
+          : 120,
     top = short ? 46 : 82;
   const s = Math.min((h - bar - top) / 16.5, w / 15);
   const x = (lng: number) => w * 0.49 + (lng - 76) * s,
@@ -152,9 +164,16 @@ export function atlas(
     );
     return;
   }
-  const { days, cost, space, crew, dragon } = route(g, selected);
-  const left = narrow ? 18 : Math.max(25, w / 2 - 312);
-  const rowY = h - bar + (narrow ? 22 : bar / 2 - 23);
+  const trip = route(g, selected);
+  const { days, cost, space, crew, dragon, kg, wind, risk, season } = trip;
+  const extra = route(g, selected, true);
+  const left = narrow ? 16 : Math.max(14, w / 2 - 365);
+  const bw = narrow ? w - 2 * left : Math.min(224, w * 0.33);
+  const by = h - (narrow ? 56 : bar / 2 + 1);
+  const bx = narrow ? left : w - left - bw;
+  const tight = narrow && short;
+  const y0 = h - bar + (tight ? 16 : 23);
+  const col = narrow ? (w - left * 2) / 2 : (bx - left - 8) / 2;
   p.text(
     g.port +
       "  →  " +
@@ -164,27 +183,72 @@ export function atlas(
       " day" +
       (days > 1 ? "s" : ""),
     left,
-    rowY,
-    narrow ? 21 : 24,
+    y0,
+    narrow ? 22 : 24,
     cream,
     "left",
   );
-  const stock = (label: string, i: number, shortage: number, row: number) => {
-    const line = rowY + row;
-    p.text(label, left, line, 17, gold, "left");
+  const weather =
+    season +
+    "  ·  " +
+    wind +
+    "  ·  " +
+    (risk ? risk + "% storm risk" : "Fair skies");
+  p.text(
+    weather,
+    left,
+    y0 + (tight ? 21 : 27),
+    w < 380 ? 14 : 16,
+    gold,
+    "left",
+    "Assistant",
+  );
+  const sy = y0 + (tight ? 44 : 59);
+  for (const [j, i] of [rations, goats].entries()) {
+    const px = left + j * col,
+      ok = g.cargo[i] >= days;
+    p.icon(i === rations ? "Rations" : "Goats", px + 9, sy, 18);
+    p.text(i === rations ? "Crew" : "Asha", px + 25, sy, 17, cream, "left");
     p.text(
-      shortage
-        ? g.cargo[i] + " aboard  ·  " + shortage + " short"
-        : "Use " + days + " of " + g.cargo[i] + " aboard",
-      left + 124,
-      line,
-      16,
-      shortage ? "#ffb48f" : "#abe0bf",
-      "left",
+      g.cargo[i] + " / " + days + " days",
+      px + col - 8,
+      sy,
+      15,
+      ok ? "#abe0bf" : "#ffb48f",
+      "right",
+      "Assistant",
     );
-  };
-  stock("Crew rations", rations, crew, 24);
-  stock("Asha’s goats", goats, dragon, 46);
+  }
+  const reserve = !!risk && !cost && !!extra.cost;
+  const pack = cost ? trip : extra;
+  const note = cost
+    ? "Need " + crew + " rations + " + dragon + " goats · " + kg + " kg"
+    : reserve
+      ? "Storm reserve · +1 day · " + extra.kg + " kg"
+      : risk
+        ? "Packed for a one-day delay"
+        : "Provisioned for the flight";
+  p.text(
+    note,
+    left,
+    sy + (tight ? 22 : short ? 25 : 30),
+    narrow ? 15 : 16,
+    cream,
+    "left",
+    "Assistant",
+  );
+  if (!short)
+    p.text(
+      risk
+        ? "A diversion adds a day. Foraging costs a day ashore."
+        : "One ration and one goat per flight day.",
+      left,
+      sy + 54,
+      w < 380 ? 13 : 14,
+      "#c5cfd5",
+      "left",
+      "Assistant",
+    );
   let label = "Depart",
     act = () => depart(selected);
   if (space) {
@@ -197,13 +261,20 @@ export function atlas(
     label = "Buy missing · " + money(cost);
     act = () => buy(selected);
   }
-  p.button(
-    label,
-    narrow ? left : w - left - 192,
-    h - (narrow ? 56 : bar / 2 + 22),
-    narrow ? w - 2 * left : 192,
-    44,
-    act,
-    true,
-  );
+  const split = narrow && reserve;
+  const mainWidth = split ? bw * 0.43 : bw;
+  p.button(label, bx + bw - mainWidth, by, mainWidth, 44, act, true);
+  if (reserve) {
+    const blocked = pack.space > 0 || pack.cost > g.cash;
+    p.button(
+      pack.space
+        ? "Free " + pack.space + " kg"
+        : "Reserve · " + money(pack.cost),
+      bx,
+      narrow ? by : by - 51,
+      narrow ? bw - mainWidth - 6 : bw,
+      44,
+      blocked ? null : () => buy(selected, true),
+    );
+  }
 }
