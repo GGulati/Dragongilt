@@ -7,19 +7,19 @@ import {
   weight,
   load,
   rations,
-  livestock,
+  goats,
   type Game,
 } from "./game";
 import { Paint, cream, gold, ink } from "./paint";
 import type { Cue } from "./audio";
 
-type Order = { i: number; sell: boolean; quantity: number; max: number };
+type Order = { i: number; sell: boolean; quantity: number };
 const money = (amount: number) => "£" + amount.toLocaleString("en-GB");
 const daysLabel = (n: number) => n + " flight day" + (n === 1 ? "" : "s");
 
 export class Market {
   private order?: Order;
-  private receipt = "";
+  private undoState?: Pick<Game, "cash" | "cargo" | "log">;
   constructor(
     private game: Game,
     private redraw: () => void,
@@ -28,75 +28,74 @@ export class Market {
   ) {}
   reset() {
     this.order = undefined;
-    this.receipt = "";
+    this.undoState = undefined;
   }
-  get item() {
-    return this.order && goods[this.order.i];
-  }
-  get title() {
-    if (!this.order) return;
-    return (this.order.sell ? "Sell " : "Buy ") + goods[this.order.i];
-  }
-  cancel() {
+  private cancel() {
     this.order = undefined;
     this.redraw();
   }
-  private start(i: number, sell: boolean) {
-    const max = limit(this.game, i, sell);
-    if (!max) return;
-    this.order = { i, sell, quantity: 1, max };
-    this.receipt = "";
-    this.play("open");
-    this.redraw();
-  }
-  private set(value: number) {
+  private commit() {
     const order = this.order;
     if (!order) return;
-    const next = Math.max(1, Math.min(order.max, Math.round(value)));
-    if (next === order.quantity) return;
-    order.quantity = next;
-    this.play("tick");
-    this.redraw();
-  }
-  private step(by: number) {
-    if (this.order) this.set(this.order.quantity + by);
-  }
-  private confirm() {
-    if (!this.order) return;
-    const { i, sell, quantity } = this.order;
-    if (!trade(this.game, i, sell, quantity)) return;
-    this.receipt = this.game.log[0];
-    this.order = undefined;
-    this.play(sell ? "sell" : "buy");
+    this.cancel();
+    const g = this.game;
+    if (!order.quantity) return;
+    const before = { cash: g.cash, cargo: [...g.cargo], log: g.log };
+    if (!trade(g, order.i, order.sell, order.quantity)) return;
+    this.undoState = before;
+    this.play(order.sell ? "sell" : "buy");
     this.change();
   }
-  key(key: string) {
-    if (!this.order) return false;
-    switch (key) {
-      case "ArrowLeft":
-      case "-":
-        this.step(-1);
-        break;
-      case "ArrowRight":
-      case "+":
-        this.step(1);
-        break;
-      case "Home":
-        this.set(1);
-        break;
-      case "End":
-        this.set(this.order.max);
-        break;
-      case "Enter":
-        this.confirm();
-        break;
-      case "Escape":
-        this.cancel();
-        break;
-      default:
-        return false;
-    }
-    return true;
+  private price(
+    p: Paint,
+    i: number,
+    sell: boolean,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+  ) {
+    const max = limit(this.game, i, sell);
+    const unit = quote(this.game, i, sell);
+    const action = sell ? "Sell" : "Buy";
+    const selected = this.order?.i === i && this.order.sell === sell;
+    const q = selected ? this.order!.quantity : 1;
+    const label = !q
+      ? "Cancel"
+      : q > 1
+        ? q + " × £" + unit
+        : action + " £" + unit;
+    p.button(
+      label,
+      x,
+      y,
+      w,
+      h,
+      max ? () => this.commit() : null,
+      !sell,
+      action + " " + goods[i],
+      {
+        drag: (dx, dy) => {
+          // A sideways pull previews a single order. Leaving the row discards it.
+          const quantity =
+            Math.abs(dy) > h / 2 + 6 || dx > w / 2
+              ? 0
+              : 1 +
+                Math.round(
+                  Math.min(
+                    1,
+                    Math.max(0, -dx - 14) / Math.min(120, x - 22, max * 15),
+                  ) *
+                    (max - 1),
+                );
+          if (quantity === this.order?.quantity) return;
+          if (this.order) this.play("tick");
+          this.order = { i, sell, quantity };
+          this.redraw();
+        },
+        cancel: () => this.cancel(),
+      },
+    );
   }
   draw(
     p: Paint,
@@ -109,10 +108,6 @@ export class Market {
     const g = this.game,
       mid = (left + right) / 2,
       w = right - left;
-    if (this.order) {
-      this.ticket(p, this.order, left, right, y, ph);
-      return;
-    }
     const tight = ph < 414,
       top = y + (tight ? 87 : 108),
       bottom = y + ph - (tight ? 32 : 52);
@@ -132,12 +127,14 @@ export class Market {
       gold,
     );
     p.line(left, top - 4, right, top - 4, "#d0b77942");
+    let row = 0;
     goods.forEach((good, i) => {
-      const cy = top + spacing * (i + 0.5);
+      if (!market && !g.cargo[i]) return;
+      const cy = top + spacing * (row++ + 0.5);
       const small = w < 300;
       const bw = Math.min((w - (small ? 122 : 136)) / 2, 101),
         bh = Math.min(46, spacing - 5);
-      if (i)
+      if (row > 1)
         p.line(left, cy - spacing / 2, right, cy - spacing / 2, "#d0b77926");
       const diameter = Math.min(spacing - 6, small ? 29 : w < 360 ? 34 : 40);
       const cx = left + diameter / 2;
@@ -164,161 +161,82 @@ export class Market {
         "left",
         "Assistant",
       );
-      if (market)
-        p.button(
-          "Buy £" + quote(g, i),
-          right - 2 * bw - 6,
-          cy - bh / 2,
-          bw,
-          bh,
-          limit(g, i, false) ? () => this.start(i, false) : null,
-          true,
-          "Buy " + good,
-        );
-      else p.text("× " + g.cargo[i], right - 1.5 * bw, cy, 20);
-      p.button(
-        "Sell £" + quote(g, i, true),
-        right - bw,
-        cy - bh / 2,
-        bw,
-        bh,
-        g.cargo[i] ? () => this.start(i, true) : null,
-        false,
-        "Sell " + good,
-      );
+      if (market) {
+        this.price(p, i, false, right - 2 * bw - 6, cy - bh / 2, bw, bh);
+        this.price(p, i, true, right - bw, cy - bh / 2, bw, bh);
+      } else {
+        p.text("× " + g.cargo[i], right - 6, cy, 22, gold, "right");
+      }
     });
+    if (!row) p.text("Your hold is empty", mid, (top + bottom) / 2, 22);
+    else if (!market && row < goods.length) {
+      const line = top + row * spacing;
+      p.line(left, line, right, line, "#d0b77955");
+      p.text(
+        capacity - load(g) + " lb free",
+        right - 6,
+        line + spacing / 2,
+        17,
+        gold,
+        "right",
+      );
+    }
     p.line(left, bottom + 1, right, bottom + 1, "#d0b77955");
-    const days = Math.min(g.cargo[rations], g.cargo[livestock]);
-    const message =
-      this.receipt ||
-      (days ? "Food for " + daysLabel(days) : "Stock both foods to fly");
-    p.text(
-      message,
-      mid,
-      (bottom + y + ph) / 2,
-      tight ? 15 : 18,
-      this.receipt ? "#abe0bf" : days ? gold : "#ffb48f",
-    );
-  }
-  private ticket(
-    p: Paint,
-    { i, sell, quantity: q, max }: Order,
-    left: number,
-    right: number,
-    y: number,
-    ph: number,
-  ) {
-    const g = this.game,
-      w = right - left,
-      mid = (left + right) / 2;
-    const unit = quote(g, i, sell),
-      total = q * unit,
-      delta = sell ? -q : q;
-    const tight = ph < 414,
-      step = tight ? 39 : 46;
-    const first = y + (tight ? 49 : 63),
-      bottom = y + ph - (tight ? 54 : 70);
-    const at = (ratio: number) => first + (bottom - first) * ratio;
-    const food = i === rations || i === livestock;
-    p.text(
-      money(unit) +
-        " per lot   ·   " +
-        weight[i] +
-        " lb   ·   " +
-        g.cargo[i] +
-        " held",
-      mid,
-      at(0.09),
-      tight ? 17 : 20,
-      gold,
-    );
-    const cy = at(0.28);
-    p.button(
-      "−",
-      left,
-      cy - step / 2,
-      step,
-      step,
-      q > 1 ? () => this.step(-1) : null,
-    );
-    p.button(
-      "+",
-      right - step,
-      cy - step / 2,
-      step,
-      step,
-      q < max ? () => this.step(1) : null,
-    );
-    p.text(q + " " + (q === 1 ? "lot" : "lots"), mid, cy + 2, tight ? 27 : 34);
-    const sy = at(0.47),
-      x = left + 11,
-      end = right - 11;
-    const dot = x + (end - x) * (max === 1 ? 0 : (q - 1) / (max - 1));
-    p.line(x, sy, end, sy, "#495566", 5);
-    p.line(x, sy, dot, sy, gold, 5);
-    p.ring(dot, sy, 11, cream, gold);
-    p.diamond(dot, sy, 7, ink);
-    if (max > 1)
-      p.hits.push({
-        id: "Quantity",
-        x,
-        y: sy - 19,
-        w: end - x,
-        h: 38,
-        run: () => {},
-        drag: (f) => this.set(1 + f * (max - 1)),
-      });
-    const bw = (w - 16) / 3;
-    const quick = [
-      ["One", 1],
-      ["Half", Math.max(1, Math.floor(max / 2))],
-      ["Max " + max, max],
-    ] as const;
-    quick.forEach(([label, n], idx) => {
-      p.button(
-        label,
-        left + idx * (bw + 8),
-        at(0.65) - (tight ? 17 : 21),
-        bw,
-        tight ? 34 : 42,
-        () => this.set(n),
-        q === n && quick.findIndex(([, value]) => value === q) === idx,
+    const days = Math.min(g.cargo[rations], g.cargo[goats]);
+    const cy = (bottom + y + ph) / 2;
+    if (market && this.order) {
+      const { quantity: q, i, sell } = this.order;
+      const total = q * quote(g, i, sell);
+      const food = i === goats || i === rations;
+      const range = food
+        ? Math.min(
+            g.cargo[i] + (sell ? -q : q),
+            g.cargo[i === goats ? rations : goats],
+          )
+        : days;
+      p.text(
+        q
+          ? (sell ? "Sell " : "Buy ") +
+              q +
+              " × " +
+              goods[i] +
+              " · " +
+              money(total) +
+              (food ? " · " + range + "d food" : "")
+          : "Release to cancel",
+        mid,
+        cy,
+        w < 310 ? 15 : 17,
+        food && !range ? "#ffb48f" : gold,
       );
-    });
-    const cash = g.cash - delta * unit,
-      after = load(g) + delta * weight[i];
-    p.text(
-      money(cash) + " left   ·   " + after + " / " + capacity + " lb",
-      mid,
-      at(0.83),
-      tight ? 16 : 19,
-    );
-    const crew = g.cargo[rations] + (i === rations ? delta : 0);
-    const dragon = g.cargo[livestock] + (i === livestock ? delta : 0);
-    const days = Math.min(crew, dragon);
-    const note = food
-      ? crew + " rations  ·  " + dragon + " livestock  ·  " + daysLabel(days)
-      : capacity - after + " lb free after trade";
-    p.text(
-      note,
-      mid,
-      at(0.93),
-      tight ? 14 : 16,
-      food && !days ? "#ffb48f" : gold,
-      "center",
-      "Assistant",
-    );
-    const cancel = w * 0.32;
-    p.button("Cancel", left, bottom, cancel, step, () => this.cancel());
-    p.button(
-      (sell ? "Sell" : "Buy") + " for " + money(total),
-      left + cancel + 9,
-      bottom,
-      w - cancel - 9,
-      step,
-      () => this.confirm(),
-      true,
-      "Confirm",
-    );
+    } else if (market && this.undoState) {
+      p.text(g.log[0], left, cy, w < 310 ? 15 : 17, "#abe0bf", "left");
+      p.button(
+        "Undo",
+        right - 70,
+        cy - (tight ? 14 : 21),
+        70,
+        tight ? 26 : 40,
+        () => {
+          if (!this.undoState) return;
+          Object.assign(g, this.undoState);
+          this.reset();
+          this.play("tick");
+          this.change();
+        },
+      );
+    } else {
+      p.text(
+        market
+          ? "Tap for one · Drag left for more"
+          : days
+            ? "Food for " + daysLabel(days)
+            : "Stock both foods to fly",
+        mid,
+        cy,
+        tight ? 15 : 18,
+        market || days ? gold : "#ffb48f",
+      );
+    }
   }
 }

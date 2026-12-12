@@ -11,7 +11,7 @@ import {
   date,
   limit,
   rations,
-  livestock,
+  goats,
 } from "../src/game";
 
 test("a round trip consumes the original supplies without a passage fee", () => {
@@ -45,7 +45,7 @@ test("bulk orders are all or nothing and bounded by weight, funds and stock", ()
   expect(trade(g, 0, true, 10)).toBe(true);
   expect(g.cash).toBe(1370);
 });
-test.each([rations, livestock])(
+test.each([rations, goats])(
   "a shortage of either food blocks travel, even with spare cash (%i)",
   (i) => {
     const g = begin();
@@ -58,7 +58,7 @@ test.each([rations, livestock])(
     expect(provision(g, "Goa")).toBe(false);
     expect(travel(g, "Goa")).toBe(true);
     expect(g.cargo[i]).toBe(0);
-    expect(g.cargo[i === rations ? livestock : rations]).toBe(1);
+    expect(g.cargo[i === rations ? goats : rations]).toBe(1);
   },
 );
 test("full holds and low balances reject resupply atomically, with a way to recover", () => {
@@ -90,9 +90,9 @@ test("food can be exported for profit in either direction", () => {
   travel(g, "Goa");
   trade(g, rations, true, 12);
   expect(g.cash).toBe(1412);
-  trade(g, livestock, false, 6);
+  trade(g, goats, false, 6);
   travel(g, "Bombay");
-  trade(g, livestock, true, 6);
+  trade(g, goats, true, 6);
   expect(g.cash).toBe(1418);
   expect(load(g)).toBe(0);
 });

@@ -7,11 +7,11 @@ export const goods = [
   "Cinnamon",
   "Chrysalisk",
   "Rations",
-  "Livestock",
+  "Goats",
 ] as const;
 export type Good = (typeof goods)[number];
 export const rations = goods.indexOf("Rations"),
-  livestock = goods.indexOf("Livestock");
+  goats = goods.indexOf("Goats");
 export const markets = {
   Bombay: [42, 59, 86, 210, 4, 8],
   Goa: [66, 30, 72, 194, 6, 6],
@@ -26,9 +26,7 @@ export function begin() {
     port: "Bombay" as Port,
     day: 0,
     cash: 1400,
-    cargo: goods.map<number>((_, i) =>
-      i === rations || i === livestock ? 2 : 0,
-    ),
+    cargo: goods.map<number>((_, i) => (i === rations || i === goats ? 2 : 0)),
     log: [] as string[],
     muted: false,
     still: false,
@@ -43,9 +41,7 @@ export function restore(saved?: Game): Game {
   if (saved.cargo.length === rations) {
     const days = Math.min(
       2,
-      Math.floor(
-        (capacity - load(saved)) / (weight[rations] + weight[livestock]),
-      ),
+      Math.floor((capacity - load(saved)) / (weight[rations] + weight[goats])),
     );
     return { ...saved, cargo: [...saved.cargo, days, days] };
   }
@@ -94,11 +90,11 @@ export function route(g: Game, to: Port) {
           : 3
         : 1;
   const crew = Math.max(0, days - g.cargo[rations]),
-    dragon = Math.max(0, days - g.cargo[livestock]);
-  const cost = crew * quote(g, rations) + dragon * quote(g, livestock);
+    dragon = Math.max(0, days - g.cargo[goats]);
+  const cost = crew * quote(g, rations) + dragon * quote(g, goats);
   const space = Math.max(
     0,
-    load(g) + crew * weight[rations] + dragon * weight[livestock] - capacity,
+    load(g) + crew * weight[rations] + dragon * weight[goats] - capacity,
   );
   return { days, crew, dragon, cost, space };
 }
@@ -107,7 +103,7 @@ export function provision(g: Game, to: Port) {
   if (!cost || space || cost > g.cash) return false;
   g.cash -= cost;
   g.cargo[rations] += crew;
-  g.cargo[livestock] += dragon;
+  g.cargo[goats] += dragon;
   record(g, `Stocked up for ${to} · £${cost}`);
   return true;
 }
@@ -118,7 +114,7 @@ export function travel(g: Game, to: Port) {
   g.day += days;
   g.port = to;
   g.cargo[rations] -= days;
-  g.cargo[livestock] -= days;
+  g.cargo[goats] -= days;
   return true;
 }
 export function workAtRoost(g: Game, to: Port) {

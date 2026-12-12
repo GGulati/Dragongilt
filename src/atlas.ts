@@ -1,6 +1,6 @@
 import land from "./land.txt?raw";
 import { Paint, cream, gold, ink } from "./paint";
-import { ports, route, rations, livestock, type Game, type Port } from "./game";
+import { ports, route, rations, goats, type Game, type Port } from "./game";
 const coast = new Path2D(land);
 const coords = {
   Bombay: [72.88, 19.08],
@@ -175,7 +175,7 @@ export function atlas(
     );
   };
   stock("Crew rations", rations, crew, 24);
-  stock("Asha’s livestock", livestock, dragon, 46);
+  stock("Asha’s goats", goats, dragon, 46);
   let label = "Depart",
     act = () => depart(selected);
   if (space) {

@@ -111,11 +111,15 @@ async function start() {
       );
   }
   let pressed: Hit | undefined;
+  let origin = { px: 0, py: 0 };
   function slide(e: PointerEvent) {
-    if (!pressed?.drag) return;
-    pressed.drag(
-      Math.max(0, Math.min(1, (point(e).px - pressed.x) / pressed.w)),
-    );
+    const { px, py } = point(e);
+    pressed?.drag?.(px - origin.px, py - origin.py);
+    dirty = true;
+  }
+  function cancelPress() {
+    pressed?.cancel?.();
+    pressed = undefined;
     dirty = true;
   }
   canvas.onpointermove = (e) => {
@@ -135,6 +139,7 @@ async function start() {
   };
   canvas.onpointerdown = (e) => {
     if (fade || !e.isPrimary || e.button !== 0) return;
+    origin = point(e);
     pressed = target(e);
     if (!game.muted) sound.toggle(true);
     if (pressed?.drag) {
@@ -143,26 +148,26 @@ async function start() {
     }
   };
   canvas.onpointercancel = (e) => {
-    if (e.isPrimary) pressed = undefined;
+    if (e.isPrimary) cancelPress();
   };
   canvas.onpointerup = (e) => {
     if (!e.isPrimary) return;
     const hit = target(e);
-    if (pressed?.drag) slide(e);
-    else if (!fade && hit && hit.id === pressed?.id) {
+    if (pressed?.drag && !fade) {
+      slide(e);
+      pressed.run();
+    } else if (!fade && hit && hit.id === pressed?.id) {
       hit.run();
       dirty = true;
     }
     pressed = undefined;
   };
+  canvas.onlostpointercapture = cancelPress;
+  window.addEventListener("blur", cancelPress);
   window.onkeydown = (e) => {
     if (fade) return;
     if (!game.muted) sound.toggle(true);
-    if (ui.ticketKey(e.key)) {
-      e.preventDefault();
-      dirty = true;
-      return;
-    }
+    if (pressed?.drag) cancelPress();
     if (e.repeat) return;
     const view = (
       {

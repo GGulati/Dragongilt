@@ -13,9 +13,8 @@ const paths = {
     "M8 8l4-6 5 6-1 10-4 4-4-4zM8 8l4 2 5-2M12 10v12M8 12 2 9l2 9 8 4 8-4 2-9-5 3",
   Rations:
     "M4 21 19 6M8 17Q2 17 3 10Q9 11 8 17ZM12 13Q6 13 7 6Q13 7 12 13ZM16 9Q14 3 22 2Q22 9 16 9ZM8 17Q15 16 16 21Q9 23 8 17ZM12 13Q19 12 20 17Q13 19 12 13Z",
-  Livestock:
-    "M8 7Q3 8 2 2Q1 10 6 11L8 19Q12 24 16 19L18 11Q23 10 22 2Q21 8 16 7Q12 5 8 7ZM9 12h1M14 12h1M8 17Q12 15 16 17M11 19h.2M13 19h.2",
-
+  Goats:
+    "M9 7Q11 3 17 2Q22 2 22 8Q19 4 13 8M7 8Q5 3 12 2L10 4M9 7L3 15Q3 18 8 17L9 22L12 18Q15 17 16 12M8 11h1M13 8Q20 6 20 15Q14 14 13 8ZM5 15h1",
   market:
     "M3 11v10h18V11M2 9l3-6h14l3 6q-2 5-5 1-2 4-5 0-3 4-5 0-3 4-5-1ZM9 3 7 10M15 3l2 7M12 3v7M8 21v-6h5v6M16 15h2v2h-2z",
   cargo:
@@ -43,7 +42,8 @@ export type Hit = {
   w: number;
   h: number;
   run: () => void;
-  drag?: (fraction: number) => void;
+  drag?: (dx: number, dy: number) => void;
+  cancel?: () => void;
 };
 export class Paint {
   hits: Hit[] = [];
@@ -202,8 +202,10 @@ export class Paint {
     run: (() => void) | null,
     primary = false,
     id = label,
+    gesture?: Pick<Hit, "drag" | "cancel">,
   ) {
-    const hot = run && this.hit(id, x, y, w, h, run);
+    if (run) this.hits.push({ id, x, y, w, h, run, ...gesture });
+    const hot = run && this.hover === id;
     const c = this.c,
       g = c.createLinearGradient(0, y, 0, y + h);
     g.addColorStop(0, hot ? "#ffedbd" : "#f6d797");

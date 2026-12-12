@@ -43,27 +43,30 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await tap(48, 790);
   await view("Market");
-  await tap(192, 291);
-  await tap(306, 480); // Max
-  await tap(76, 640); // Cancel
-  await expect(canvas).toHaveAttribute("data-balance", "1400");
-  await tap(192, 291);
   const touch = await context.newCDPSession(page);
-  await touch.send("Input.dispatchTouchEvent", {
-    type: "touchStart",
-    touchPoints: [{ x: 45, y: 406 }],
-  });
-  await touch.send("Input.dispatchTouchEvent", {
-    type: "touchMove",
-    touchPoints: [{ x: 212, y: 406 }],
-  });
-  await touch.send("Input.dispatchTouchEvent", {
-    type: "touchEnd",
-    touchPoints: [],
-  });
-  await tap(54, 327); // Six lots down to five
+  const drag = async (x: number, endX: number, endY = 291) => {
+    await touch.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ x, y: 291 }],
+    });
+    await touch.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [{ x: endX, y: endY }],
+    });
+    await touch.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+  };
+  await tap(192, 291);
+  await expect(canvas).toHaveAttribute("data-balance", "1358");
+  await view("Market");
+  await tap(325, 668);
+  await expect(canvas).toHaveAttribute("data-balance", "1400");
+  await drag(192, 70, 365);
+  await expect(canvas).toHaveAttribute("data-balance", "1400");
   await tones();
-  await tap(251, 644);
+  await drag(192, 125);
   await expect(canvas).toHaveAttribute("data-balance", "1190");
   expect((await tones()).filter((f) => f === 1175 || f === 880)).toEqual([
     1175, 880,
@@ -89,8 +92,15 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
   await view("Cargo");
   await tap(304, 291);
   await tap(306, 480);
-  await tones();
   await tap(251, 644);
+  await view("Cargo");
+  await expect(canvas).toHaveAttribute("data-balance", "1190");
+  await tap(347, 182);
+  await view("Harbor");
+  await tap(48, 790);
+  await view("Market");
+  await tones();
+  await drag(305, 145);
   expect(
     (await tones()).filter((f) => f === 1175 || f === 880 || f === 1760),
   ).toEqual([880, 1175, 1760]);
