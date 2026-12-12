@@ -20,7 +20,7 @@ The game saves automatically in this browser using IndexedDB. Clearing site data
 
 ## Roadmap
 
-[Phase 2](ROADMAP.md) covers flight, weather and the dynamic economy. Encounters remain on the backlog.
+[Phase 2](ROADMAP.md) covers flight, weather and the dynamic economy. The [Phase 2 backlog](ROADMAP.md#phase-2-backlog) includes hatching, naming and raising a dragon. Encounters remain deferred.
 
 ## Develop
 

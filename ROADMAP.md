@@ -25,6 +25,21 @@ Use elapsed game days from the flight simulation to replenish local inventories 
 
 **Trading check.** From a new game, take five indigo lots to Goa, sell them and bring four pepper lots back to Bombay. Sell the pepper and open the Ledger’s Voyages tab. With 12 silver rupees of food consumed each way, the two one-day legs net 56 and 60 silver rupees respectively.
 
+## Phase 2 backlog
+
+### 2.6 Raising a dragon from the egg
+
+Start with an egg or a newly hatched dragon. Let the player name their companion, feed them as they grow and see how their care shapes the journeys they can make together.
+
+- **Hatching and naming.** Give the hatching a scene of its own. Carry the chosen name into dialogue, the Journal, the Market and the Atlas.
+- **Origins to explore.** Character creation could unfold through a few choices about the captain’s past. Those choices could set starting stats and determine which egg hatches. For example, a ship’s courier might be delivering several eggs when one cracks open at sea. A different history could bring the captain to a different egg.
+- **Feeding.** Let the player choose what to feed the hatchling from the hold. Show how much food they need now and how their appetite changes as they grow. Keep dragon food tradeable and crew rations accounted for separately.
+- **Growth and evolution.** Explore how a sustained diet, such as vegetarian or meat-heavy fare, and occasional special foods could shape size, carrying capacity, abilities and other stats. Give each path a trade-off. A larger dragon might haul more cargo but need more of that space for food. A smaller one might fly farther on the same supplies.
+
+**First playable check.** Hatch and name a dragon, feed them through their first growth milestone, then compare two dragons raised from the same kind of egg on different diets. Show how their food needs and available cargo space change the plan for the same route.
+
+**Open question.** How does the captain earn a living before the hatchling can carry them? A shipboard opening could let the player trade and feed the hatchling while working toward their first flight.
+
 ## Later phases
 
 - **2.3 Encounters** moves out of Phase 2. Defer the encounter system and narrative events, including pirates, wild dragons, rescues and inspections.
