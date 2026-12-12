@@ -1,6 +1,6 @@
 # Dragongilt
 
-A single-player trading game for mobile and desktop browsers. Start with £1,400 and a dragon named Asha. Buy indigo in Bombay, open the atlas and fly to Goa. Sell your cargo and bring back pepper. A longer voyage to Colombo opens the cinnamon trade.
+A single-player trading game for mobile and desktop browsers. Start with 1,400 silver rupees (Rs) and a dragon named Asha. The Market shows the weight aboard and the 650 kg capacity. Buy indigo in Bombay, open the atlas and fly to Goa. Sell your cargo and bring back pepper. A longer voyage to Colombo opens the cinnamon trade.
 
 ## Play
 
@@ -8,7 +8,7 @@ Tap a control or use **M** for Market, **C** for Cargo, **J** for Journal, **D**
 
 Market and Cargo show how many days of food the crew and Asha have separately. Select a destination in the Atlas to compare both supplies with that flight. The Market’s **Stock up** button buys just the missing provisions. Opening the Atlas again clears the route, as does arriving at a new port.
 
-Pack one lot of rations for the crew and one goat for Asha per flight day. Both take up space and can be traded. New captains start with two days of each. Older saves receive up to two days of food if space permits. At the atlas, select a port to check the hold. You can buy missing supplies at local market prices or sell cargo to free space. If you cannot afford supplies, a day of work at the roost earns £12. Departing uses food without charging cash.
+Pack one lot of rations for the crew and one goat for Asha per flight day. Both take up space and can be traded. New captains start with two days of each. Older saves receive up to two days of food if space permits. At the atlas, select a port to check the hold. You can buy missing supplies at local market prices or sell cargo to free space. If you cannot afford supplies, a day of work at the roost earns Rs 12. Departing uses food without charging cash.
 
 Sound starts on the first interaction for new players. Toggle sound or reduce motion in Settings.
 

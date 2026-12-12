@@ -1,6 +1,15 @@
 import land from "./land.txt?raw";
 import { Paint, cream, gold, ink } from "./paint";
-import { ports, route, rations, goats, type Game, type Port } from "./game";
+import {
+  ports,
+  route,
+  rations,
+  goats,
+  money,
+  roostWage,
+  type Game,
+  type Port,
+} from "./game";
 const coast = new Path2D(land);
 const coords = {
   Bombay: [72.88, 19.08],
@@ -179,13 +188,13 @@ export function atlas(
   let label = "Depart",
     act = () => depart(selected);
   if (space) {
-    label = "Free " + space + " lb · Market";
+    label = "Free " + space + " kg · Market";
     act = market;
   } else if (cost > g.cash) {
-    label = "Work a day +£12";
+    label = "Work a day +" + money(roostWage);
     act = () => work(selected);
   } else if (cost) {
-    label = "Buy missing · £" + cost;
+    label = "Buy missing · " + money(cost);
     act = () => buy(selected);
   }
   p.button(

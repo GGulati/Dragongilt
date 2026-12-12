@@ -1,6 +1,8 @@
 import { test, expect } from "vitest";
 import {
   begin,
+  money,
+  holdLabel,
   trade,
   load,
   travel,
@@ -109,5 +111,36 @@ test("legacy saves retain existing cargo and get only the provisions that fit", 
   }
   const g = begin();
   travel(g, "Goa");
+  expect(restore(g)).toEqual(g);
+});
+
+test("hold usage and journal amounts use kilograms and silver rupees", () => {
+  const g = begin();
+  expect(money(g.cash, true)).toBe("1,400 silver rupees");
+  expect(money(1, true)).toBe("1 silver rupee");
+  expect(holdLabel(g)).toBe("140 / 650 kg");
+  trade(g, 0, false, 10);
+  expect(holdLabel(g)).toBe("640 / 650 kg");
+  expect(g.log[0]).toBe("Bought 10 × Indigo · Rs 420");
+  trade(g, 0, true, 10);
+  expect(g.log[0]).toBe("Sold 10 × Indigo · Rs 390");
+  provision(g, "Colombo");
+  expect(g.log[0]).toBe("Stocked up for Colombo · Rs 24");
+  travel(g, "Colombo");
+  g.cash = 0;
+  workAtRoost(g, "Goa");
+  expect(g.log[0]).toBe("Worked at the roost · Rs 12");
+});
+
+test("existing journal entries keep their amounts when restored", () => {
+  const saved = {
+    ...begin(),
+    log: ["Sold 6 × Chrysalisk · £1170", "Bombay to Goa · 1 day"],
+  };
+  const g = restore(saved);
+  expect(g).toEqual({
+    ...saved,
+    log: ["Sold 6 × Chrysalisk · Rs 1,170", "Bombay to Goa · 1 day"],
+  });
   expect(restore(g)).toEqual(g);
 });

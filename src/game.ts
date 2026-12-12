@@ -18,8 +18,21 @@ export const markets = {
   Colombo: [75, 49, 38, 145, 3, 13],
 };
 export const sky = { Bombay: "Dawn", Goa: "Morning", Colombo: "Moonrise" };
+// Cargo masses are whole kilograms. Prices, wages and balances are silver rupees.
 export const capacity = 650;
 export const weight = [50, 25, 25, 10, 10, 60];
+
+export const roostWage = 12;
+const rupees = new Intl.NumberFormat("en-IN");
+export function money(amount: number, full = false) {
+  const value = rupees.format(amount);
+  return full
+    ? value + (amount === 1 ? " silver rupee" : " silver rupees")
+    : "Rs " + value;
+}
+export function holdLabel(g: Game) {
+  return load(g) + " / " + capacity + " kg";
+}
 
 export function begin() {
   return {
@@ -38,14 +51,20 @@ export function load(g: Game) {
 }
 export function restore(saved?: Game): Game {
   if (!saved) return begin();
+  // Old journals store completed trades as display strings.
+  const log = saved.log.map((line) =>
+    line.replace(/£([\d,]+)/g, (_, amount: string) =>
+      money(Number(amount.replaceAll(",", ""))),
+    ),
+  );
   if (saved.cargo.length === rations) {
     const days = Math.min(
       2,
       Math.floor((capacity - load(saved)) / (weight[rations] + weight[goats])),
     );
-    return { ...saved, cargo: [...saved.cargo, days, days] };
+    return { ...saved, log, cargo: [...saved.cargo, days, days] };
   }
-  return saved;
+  return { ...saved, log };
 }
 export function date(g: Game) {
   return new Date(Date.UTC(1805, 5, g.day + 1)).toLocaleDateString("en-GB", {
@@ -74,7 +93,10 @@ export function trade(g: Game, i: number, sell: boolean, count = 1) {
   const total = quote(g, i, sell) * count;
   g.cargo[i] += sell ? -count : count;
   g.cash += sell ? total : -total;
-  record(g, `${sell ? "Sold" : "Bought"} ${count} × ${goods[i]} · £${total}`);
+  record(
+    g,
+    `${sell ? "Sold" : "Bought"} ${count} × ${goods[i]} · ${money(total)}`,
+  );
   return true;
 }
 function record(g: Game, line: string) {
@@ -104,7 +126,7 @@ export function provision(g: Game, to: Port) {
   g.cash -= cost;
   g.cargo[rations] += crew;
   g.cargo[goats] += dragon;
-  record(g, `Stocked up for ${to} · £${cost}`);
+  record(g, `Stocked up for ${to} · ${money(cost)}`);
   return true;
 }
 export function travel(g: Game, to: Port) {
@@ -120,7 +142,7 @@ export function travel(g: Game, to: Port) {
 export function workAtRoost(g: Game, to: Port) {
   if (g.cash >= route(g, to).cost) return false;
   g.day++;
-  g.cash += 12;
-  record(g, "Worked at the roost · £12");
+  g.cash += roostWage;
+  record(g, "Worked at the roost · " + money(roostWage));
   return true;
 }

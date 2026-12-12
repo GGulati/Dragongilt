@@ -1,5 +1,6 @@
 import { crest } from "./crest";
 export const gold = "#edca83",
+  silver = "#dbe7f0",
   cream = "#fff3d9",
   ink = "#111925";
 const paths = {
@@ -67,6 +68,7 @@ export class Paint {
     font = "EB Garamond",
     spacing = 0,
     bold = 400,
+    maxWidth = this.w,
   ) {
     const c = this.c;
     c.font = bold + " " + size + 'px "' + font + '"';
@@ -74,7 +76,7 @@ export class Paint {
     c.fillStyle = color;
     c.textAlign = align;
     c.textBaseline = "middle";
-    c.fillText(value, x, y);
+    c.fillText(value, x, y, maxWidth);
     c.letterSpacing = "0px";
   }
   small(
@@ -128,7 +130,13 @@ export class Paint {
     c.strokeStyle = stroke;
     c.stroke();
   }
-  icon(key: Icon, x: number, y: number, size: number, color = gold) {
+  icon(
+    key: Icon,
+    x: number,
+    y: number,
+    size: number,
+    color = key === "coin" ? silver : gold,
+  ) {
     const c = this.c;
     c.save();
     c.translate(x, y);

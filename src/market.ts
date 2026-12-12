@@ -1,5 +1,7 @@
 import {
   goods,
+  money,
+  holdLabel,
   date,
   quote,
   limit,
@@ -18,7 +20,6 @@ import { Paint, cream, gold, ink } from "./paint";
 import type { Cue } from "./audio";
 
 type Order = { i: number; sell: boolean; quantity: number };
-const money = (amount: number) => "£" + amount.toLocaleString("en-GB");
 const daysLabel = (n: number) => n + " day" + (n === 1 ? "" : "s");
 const brown = "#342320",
   dark = "#39231a",
@@ -142,7 +143,9 @@ export class Market {
       selected ? "#bbffdb" : max ? "#a17748" : "#c8aa7f",
       4,
     );
-    const text = selected ? "× " + this.order!.quantity : action + " £" + unit;
+    const text = selected
+      ? "× " + this.order!.quantity
+      : action + " " + money(unit);
     label(
       p,
       text,
@@ -224,8 +227,8 @@ export class Market {
     const active = this.order?.i === i ? this.order : null;
     const total = weight[i] * n;
     const meta = market
-      ? weight[i] + " lb per lot"
-      : total + " lb  ·  " + Math.round((total / capacity) * 100) + "% of hold";
+      ? weight[i] + " kg per lot"
+      : total + " kg  ·  " + Math.round((total / capacity) * 100) + "% of hold";
     const amount = active
       ? "× " +
         active.quantity +
@@ -347,7 +350,7 @@ export class Market {
       trip = to ? route(g, to) : null;
     const mid = y + h * 0.24,
       small = w < 375;
-    const free = capacity - load(g);
+    const cargo = market ? holdLabel(g) : capacity - load(g) + " kg free";
     const days = Math.min(g.cargo[rations], g.cargo[goats]);
     const stat = (
       icon: "coin" | "cargo" | "dragon",
@@ -356,17 +359,24 @@ export class Market {
       color = cream,
     ) => {
       p.icon(icon, left, mid, small ? 18 : 21);
+      const textX = left + (small ? 14 : 17);
+      const right =
+        x + w * (icon === "coin" ? 0.297 : icon === "cargo" ? 0.654 : 1);
       p.text(
         value,
-        left + (small ? 14 : 17),
+        textX,
         mid,
         small ? 17 : 20,
         color,
         "left",
+        "EB Garamond",
+        0,
+        400,
+        right - textX - 6,
       );
     };
-    stat("coin", money(g.cash), x + w * 0.065);
-    stat("cargo", free + " lb free", x + w * 0.36);
+    stat("coin", money(g.cash), x + w * 0.056);
+    stat("cargo", cargo, x + w * 0.34);
     if (to && trip && market && trip.cost) {
       const bw = Math.min(w * 0.32, 155),
         bx = x + w - bw - 9;
@@ -374,7 +384,7 @@ export class Market {
         label(
           p,
           trip.space
-            ? "Free " + trip.space + " lb"
+            ? "Free " + trip.space + " kg"
             : "Short " + money(trip.cost - g.cash),
           bx + bw / 2,
           mid,
@@ -495,7 +505,7 @@ export class Market {
     const span = Math.min(w - 54, 354);
     if (h > 190) p.icon("cargo", mid, cy - 65, 40);
     p.text(
-      load(g) + " / " + capacity + " lb aboard",
+      holdLabel(g) + " aboard",
       mid,
       cy - (large ? 14 : 9),
       large ? 25 : 18,

@@ -1,15 +1,15 @@
 import { Market } from "./market";
 import type { Cue } from "./audio";
 import { Control } from "@babylonjs/gui/2D/controls/control";
-import { Paint, gold, cream, ink, type Hit, type Icon } from "./paint";
+import { Paint, gold, cream, ink, silver, type Hit, type Icon } from "./paint";
 import { atlas } from "./atlas";
 import {
   type Game,
   type Port,
   rations,
   goats,
-  load,
-  capacity,
+  holdLabel,
+  money,
   date,
   sky,
   provision,
@@ -170,24 +170,33 @@ export class Interface extends Control {
       p.icon(icon, x, top, mobile ? 18 : 21, cream);
     });
     const ry = mobile ? top + 43 : top;
-    const start = mobile ? margin + 10 : w - margin - (w < 860 ? 325 : 368);
-    const lw = mobile ? (w < 370 ? 94 : 106) : 111;
+    const narrow = w < 370;
+    const start = mobile
+      ? narrow
+        ? 22
+        : margin + 10
+      : w - margin - (w < 860 ? 325 : 368);
+    const lw = narrow ? 104 : mobile ? 116 : 121;
     p.icon("coin", start, ry, 22);
     p.text(
-      "£" + g.cash.toLocaleString("en-GB"),
+      money(g.cash),
       start + 18,
       ry + 2,
-      mobile ? 19 : 22,
+      narrow ? 17 : mobile ? 19 : 22,
       cream,
       "left",
+      "EB Garamond",
+      0,
+      400,
+      lw - 46,
     );
     p.line(start + lw - 21, ry - 10, start + lw - 21, ry + 10, "#eaca8688");
     p.icon("cargo", start + lw + 2, ry, 21);
     p.text(
-      load(g) + " / " + capacity + " lb",
+      holdLabel(g),
       start + lw + 20,
       ry + 2,
-      mobile ? 18 : 20,
+      narrow ? 16 : mobile ? 18 : 20,
       cream,
       "left",
     );
@@ -389,8 +398,10 @@ export class Interface extends Control {
             "Pack one lot of each food per day.",
           ];
       lines.forEach((s, i) =>
-        p.text(s, mid, y + 120 + (i * (ph - 151)) / 5, pw < 390 ? 17 : 21),
+        p.text(s, mid, y + 120 + (i * (ph - 175)) / 5, pw < 390 ? 17 : 21),
       );
+      p.line(left, y + ph - 52, right, y + ph - 52, "#b18c54a8");
+      p.text(money(g.cash, true), mid, y + ph - 27, 19, silver);
     } else {
       const advice = {
         Bombay: [
@@ -413,7 +424,7 @@ export class Interface extends Control {
         ? advice[g.port]
         : [
             "My eggshell is in that chest.",
-            "Your creditors can have the gold.",
+            "Your creditors can have the silver.",
             "The shell belongs to me.",
           ];
       p.small("Indigo dragon  ·  Companion", mid, y + 90, 12);
