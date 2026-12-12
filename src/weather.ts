@@ -1,12 +1,6 @@
-import type { Port } from "./game";
+import { hash, type Port } from "./world";
 
 // The same date and direction always give the same forecast, even after reload.
-export function hash(n: number) {
-  let x = Math.imul(n ^ (n >>> 16), 0x45d9f3b);
-  x = Math.imul(x ^ (x >>> 16), 0x45d9f3b);
-  return (x ^ (x >>> 16)) >>> 0;
-}
-
 export function forecast(from: Port, to: Port, day: number) {
   const southbound = { Bombay: 0, Goa: 1, Colombo: 4 };
   const distance = southbound[to] - southbound[from];
@@ -42,6 +36,7 @@ export type Flight = ReturnType<typeof forecast> & {
   started: number;
   flown: number;
   stops: number;
+  foodCost: number;
 };
 export function delayed(f: Flight) {
   return f.stormAt !== null && f.flown >= f.stormAt;

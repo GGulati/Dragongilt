@@ -1,8 +1,8 @@
 # Dragongilt roadmap
 
-## Phase 2
+## Phase 2 · Implemented
 
-The numbers below follow the original plan. The order here is the implementation order.
+Flight and weather shipped first in development, then the economy began using elapsed days. The numbers follow the original plan.
 
 ### First · 2.2 Flight and weather
 
@@ -13,7 +13,7 @@ Give the captain a reason to weigh weather risk against cargo space before leavi
 - **Recover from delays.** Give the player a way to land and forage if supplies run short. Explain the time cost and record the outcome in the Journal.
 - **Resume safely.** Save flight progress and weather locally. Reloading mid-flight should preserve the forecast and never charge twice for the same day. Support reduced motion and offline play.
 
-**First playable milestone.** Fly Bombay to Colombo with a forecast, watch the supplies change each day, and arrive with a Journal entry showing the actual duration. Test a delayed flight and a reload during the journey. Keep prices fixed for this milestone.
+**Flight check.** From a new game, depart Bombay for Colombo with four days of food. The storm on the second day extends the flight to five days. Foraging adds a day ashore. Pack the extra day of food before departure to arrive in five days instead of six.
 
 ### Second · 2.1 Dynamic economy
 
@@ -23,7 +23,7 @@ Use elapsed game days from the flight simulation to replenish local inventories 
 - Track average purchase cost and realized profit. Keep Cargo read-only.
 - Show last-known prices and their dates for ports the player has visited. Use market rumours to hint at new opportunities.
 
-**Playable milestone.** Compare returns on two routes after accounting for food and flight time. Verify that a large trade moves the local market, Undo restores it, and supply recovers as days pass.
+**Trading check.** From a new game, take five indigo lots to Goa, sell them and bring four pepper lots back to Bombay. Sell the pepper and open the Ledger’s Voyages tab. With 12 silver rupees of food consumed each way, the two one-day legs net 56 and 60 silver rupees respectively.
 
 ## Later phases
 

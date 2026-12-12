@@ -198,7 +198,8 @@ async function start() {
       now - last < (game.still || ui.view === "Atlas" ? 200 : 30)
     )
       return;
-    const dt = Math.min(70, now - last);
+    const elapsed = Math.min(250, now - last);
+    const dt = Math.min(70, elapsed);
     last = now;
     dirty = false;
     if (!game.still) time += dt * 0.001;
@@ -214,7 +215,7 @@ async function start() {
       canvas.style.opacity = String(Math.min(1, Math.abs(fade - 200) / 200));
       if (fade >= 400) fade = 0;
     }
-    if (!fade) ui.updateFlight(dt / 1000);
+    if (!fade) ui.updateFlight(elapsed / 1000);
     world.draw(time);
     canvas.dataset.view = ui.view;
     canvas.dataset.port = game.port;

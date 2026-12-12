@@ -80,7 +80,7 @@ export class Paint {
     c.textAlign = align;
     c.textBaseline = "middle";
     // Saved receipts use plain text. Paint one trailing coin, including on uppercase Atlas buttons.
-    const amount = /\bRs ([\d,]+)$/i.exec(value);
+    const amount = /\bRs ([\d,]+(?:\.\d+)?)$/i.exec(value);
     if (amount) {
       const label = value.slice(0, amount.index) + amount[1];
       const diameter = Math.round(size * 1.1);

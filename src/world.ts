@@ -1,0 +1,42 @@
+export const ports = ["Bombay", "Goa", "Colombo"] as const;
+export type Port = (typeof ports)[number];
+// Cargo slots are persisted by position. Append new goods after existing ones.
+export const goods = [
+  "Indigo",
+  "Pepper",
+  "Cinnamon",
+  "Chrysalisk",
+  "Rations",
+  "Goats",
+] as const;
+export type Good = (typeof goods)[number];
+export const rations = goods.indexOf("Rations"),
+  goats = goods.indexOf("Goats");
+export const markets = {
+  Bombay: [42, 59, 86, 210, 4, 8],
+  Goa: [66, 30, 72, 194, 6, 6],
+  Colombo: [75, 49, 38, 145, 3, 13],
+};
+export const sky = { Bombay: "Dawn", Goa: "Morning", Colombo: "Moonrise" };
+// Cargo masses are whole kilograms. Prices, wages and balances are silver rupees.
+export const capacity = 650;
+export const weight = [50, 25, 25, 10, 10, 60];
+
+export const roostWage = 12;
+const rupees = new Intl.NumberFormat("en-IN");
+export function money(amount: number, full = false) {
+  const value = rupees.format(amount);
+  return full
+    ? value + (amount === 1 ? " silver rupee" : " silver rupees")
+    : "Rs " + value;
+}
+
+export function load(g: { cargo: number[] }) {
+  return g.cargo.reduce((a, n, i) => a + n * weight[i], 0);
+}
+
+export function hash(n: number) {
+  let x = Math.imul(n ^ (n >>> 16), 0x45d9f3b);
+  x = Math.imul(x ^ (x >>> 16), 0x45d9f3b);
+  return (x ^ (x >>> 16)) >>> 0;
+}

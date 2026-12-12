@@ -1,0 +1,143 @@
+import { test, expect } from "vitest";
+import {
+  begin,
+  depart,
+  flyDay,
+  forage,
+  goats,
+  goods,
+  limit,
+  orderTotal,
+  provision,
+  quote,
+  rations,
+  restore,
+  route,
+  trade,
+  workAtRoost,
+} from "../src/game";
+import { average, margin, rumour } from "../src/economy";
+
+test("bulk buys, partial sales and their previews follow the single-lot prices and costs", () => {
+  const bulk = begin(),
+    singles = begin();
+  expect(orderTotal(bulk, 0, false, 10)).toBe(465);
+  trade(bulk, 0, false, 10);
+  for (let n = 0; n < 10; n++) trade(singles, 0, false);
+  expect(bulk.books).toEqual(singles.books);
+  expect(average(bulk, 0)).toBe(46.5);
+  expect(quote(bulk, 0)).toBeGreaterThan(quote(begin(), 0));
+  const profit = margin(bulk, 0, 3);
+  const proceeds = orderTotal(bulk, 0, true, 3);
+  const before = bulk.cash;
+  trade(bulk, 0, true, 3);
+  for (let n = 0; n < 3; n++) trade(singles, 0, true);
+  expect(bulk.cash).toBe(before + proceeds);
+  expect(bulk.books.realized).toBe(profit);
+  expect(bulk.books).toEqual(singles.books);
+  expect(bulk.cash).toBe(singles.cash);
+  expect(bulk.cargo).toEqual(singles.cargo);
+});
+
+test("reversing any purchase restores stock and costs the spread", () => {
+  for (const [i] of goods.entries()) {
+    const g = begin();
+    const n = limit(g, i, false);
+    const before = structuredClone(g.books.stock);
+    expect(trade(g, i, false, n)).toBe(true);
+    expect(trade(g, i, true, n)).toBe(true);
+    expect(g.cash).toBeLessThan(1400);
+    expect(g.books.stock).toEqual(before);
+    expect(g.cargo).toEqual(begin().cargo);
+  }
+});
+
+test("a rising price limits affordable quantities, and a sold-out port recovers", () => {
+  const g = begin();
+  g.cash = quote(g, 3) * 2;
+  expect(limit(g, 3, false)).toBe(1);
+  expect(trade(g, 3, false, 2)).toBe(false);
+  g.cash = 3000;
+  const lots = g.books.stock.Bombay[3];
+  expect(limit(g, 3, false)).toBe(lots);
+  trade(g, 3, false, lots);
+  expect(g.books.visits.Bombay!.buy[3]).toBe(0);
+  expect(limit(g, 3, false)).toBe(0);
+  const last = structuredClone(g.books.visits.Bombay);
+  depart(g, "Goa");
+  flyDay(g);
+  expect(g.books.stock.Bombay[3]).toBeGreaterThan(0);
+  expect(g.books.visits.Bombay).toEqual(last);
+  expect(g.books.visits.Goa!.day).toBe(1);
+  expect(g.books.visits.Colombo).toBeUndefined();
+  expect(rumour(g)).toContain("chrysalisk");
+  depart(g, "Bombay");
+  flyDay(g);
+  expect(g.books.visits.Bombay!.day).toBe(2);
+  expect(g.books.visits.Bombay!.buy[3]).toBe(quote(g, 3));
+});
+
+test("resupply can wait for local stock and buys the exact quote atomically", () => {
+  const g = begin();
+  g.books.stock.Bombay[goats] = 1;
+  const before = structuredClone(g);
+  expect(route(g, "Colombo").unavailable).toBe(true);
+  expect(provision(g, "Colombo")).toBe(false);
+  expect(g).toEqual(before);
+  expect(workAtRoost(g, "Colombo")).toBe(true);
+  const { cost, crew, dragon } = route(g, "Colombo", true);
+  const singles = structuredClone(g);
+  expect(trade(singles, rations, false, crew)).toBe(true);
+  expect(trade(singles, goats, false, dragon)).toBe(true);
+  const cash = g.cash;
+  expect(provision(g, "Colombo", true)).toBe(true);
+  expect(g.cash).toBe(cash - cost);
+  expect(g.books).toEqual(singles.books);
+});
+
+test("each arrival tracks its sales against cargo and food costs across reloads", () => {
+  let g = begin();
+  trade(g, 0, false, 5);
+  depart(g, "Goa");
+  flyDay(g);
+  trade(g, 0, true, 5);
+  trade(g, 1, false, 4);
+  g = restore(structuredClone(g));
+  depart(g, "Bombay");
+  flyDay(g);
+  trade(g, 1, true, 4);
+  expect(g.books.realized).toBe(140);
+  expect(g.books.voyages).toEqual([
+    { from: "Goa", to: "Bombay", days: 1, food: 12, profit: 72 },
+    { from: "Bombay", to: "Goa", days: 1, food: 12, profit: 68 },
+  ]);
+  expect(g.books.basis).toEqual(goods.map(() => 0));
+});
+
+test.each([true, false])(
+  "the voyage includes time ashore and charges only food consumed (reserve %s)",
+  (reserve) => {
+    const g = begin();
+    provision(g, "Colombo", reserve);
+    depart(g, "Colombo");
+    while (g.flight) if (!flyDay(g)) expect(forage(g)).toBe(true);
+    expect(g.books.voyages[0]).toMatchObject({
+      days: reserve ? 5 : 6,
+      food: reserve ? 60 : 48,
+    });
+  },
+);
+
+test("saves predating market history retain their cargo at local replacement cost", () => {
+  const { books, flight, ...save } = begin();
+  const g = restore({
+    ...save,
+    port: "Goa",
+    day: 10,
+    cargo: [1, 2, 0, 0, 2, 1],
+  });
+  expect(g.books.basis).toEqual([66, 60, 0, 0, 12, 6]);
+  expect(g.books.visits.Goa!.day).toBe(10);
+  expect(g.books.realized).toBe(0);
+  expect(restore(g)).toEqual(g);
+});

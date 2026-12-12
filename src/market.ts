@@ -1,3 +1,5 @@
+import { average, margin, orderTotal } from "./economy";
+import { ledger, type Page } from "./ledger";
 import {
   goods,
   money,
@@ -51,7 +53,8 @@ function label(
 
 export class Market {
   private order?: Order;
-  private undoState?: Pick<Game, "cash" | "cargo" | "log">;
+  private report?: Page;
+  private undoState?: Pick<Game, "cash" | "cargo" | "log" | "books">;
   private sheet = new Image();
   private skyline = new Image();
   private port?: Port;
@@ -67,13 +70,19 @@ export class Market {
   }
 
   reset() {
+    this.report = undefined;
     this.order = undefined;
     this.undoState = undefined;
   }
 
   private transact(action: () => boolean, cue: "buy" | "sell") {
     const g = this.game;
-    const before = { cash: g.cash, cargo: [...g.cargo], log: g.log };
+    const before = {
+      cash: g.cash,
+      cargo: [...g.cargo],
+      log: g.log,
+      books: structuredClone(g.books),
+    };
     if (!action()) return;
     this.undoState = before;
     this.play(cue);
@@ -149,7 +158,9 @@ export class Market {
     }
     const text = selected
       ? "× " + this.order!.quantity
-      : action + " " + money(unit);
+      : !sell && !this.game.books.stock[this.game.port][i]
+        ? "Sold out"
+        : action + " " + money(unit);
     label(
       p,
       text,
@@ -231,14 +242,17 @@ export class Market {
     const align = compact ? "left" : "center";
     const active = this.order?.i === i ? this.order : null;
     const total = weight[i] * n;
+    const stock = this.game.books.stock[this.game.port][i];
     const meta = market
-      ? weight[i] + " kg per lot"
-      : total + " kg  ·  " + Math.round((total / capacity) * 100) + "% of hold";
+      ? weight[i] + " kg  ·  " + stock + (compact ? " left" : " in port")
+      : total +
+        " kg  ·  Avg " +
+        money(Math.round(10 * average(this.game, i)) / 10);
     const amount = active
       ? "× " +
         active.quantity +
         "   " +
-        money(active.quantity * quote(this.game, i, active.sell))
+        money(orderTotal(this.game, i, active.sell, active.quantity))
       : meta;
     p.text(
       goods[i],
@@ -331,11 +345,28 @@ export class Market {
       );
     } else {
       p.text(title, x + 13, y + h / 2 + 1, 25, cream, "left");
-      label(p, location, x + 98, y + h / 2, 14, cream, "left");
+      label(
+        p,
+        w > 475 ? location : g.port,
+        x + 98,
+        y + h / 2,
+        14,
+        cream,
+        "left",
+      );
     }
     c.shadowBlur = 0;
     const right = x + w - 27,
       cy = y + Math.min(h / 2, 29);
+    const bookX = right - 105;
+    const over = p.hit("Ledger", bookX, cy - 22, 80, 44, () => {
+      this.report = "Prices";
+      this.play("open");
+      this.redraw();
+    });
+    p.frame(bookX, cy - 17, 80, 34, over ? "#663e2a" : "#1a191bec", gold, 6);
+    p.icon("journal", bookX + 16, cy, 16);
+    label(p, "Ledger", bookX + 49, cy, 15, cream);
     const hot = p.hit("Close", right - 23, cy - 22, 46, 44, close);
     p.ring(right, cy, 17, gold, hot ? "#653e29" : "#170f10ce");
     p.icon("close", right, cy, 20, cream);
@@ -384,12 +415,14 @@ export class Market {
     if (to && trip && market && trip.cost) {
       const bw = Math.min(w * 0.32, 155),
         bx = x + w - bw - 9;
-      if (trip.space || trip.cost > g.cash) {
+      if (trip.unavailable || trip.space || trip.cost > g.cash) {
         label(
           p,
-          trip.space
-            ? "Free " + trip.space + " kg"
-            : "Short " + money(trip.cost - g.cash),
+          trip.unavailable
+            ? "Low stock"
+            : trip.space
+              ? "Free " + trip.space + " kg"
+              : "Short " + money(trip.cost - g.cash),
           bx + bw / 2,
           mid,
           15,
@@ -462,20 +495,49 @@ export class Market {
     p.line(x + 12, y, x + w - 12, y, rule);
     if (this.order) {
       const { i, sell, quantity } = this.order;
-      const price = money(quote(this.game, i, sell) * quantity);
+      const price = money(orderTotal(this.game, i, sell, quantity));
       const text =
         (sell ? "Sell " : "Buy ") + quantity + " × " + goods[i] + " · " + price;
       p.text(text, mid, cy - 9, 19, cream);
+      const profit = sell ? margin(this.game, i, quantity) : 0;
       label(
         p,
-        "Release to trade  ·  Slide off to cancel",
+        sell
+          ? "Slide off to cancel  ·  " +
+              (profit < 0 ? "Loss " : "Profit ") +
+              money(Math.abs(profit))
+          : "Release to trade  ·  Slide off to cancel",
         mid,
         cy + 11,
         14,
         gold,
       );
     } else if (this.undoState) {
-      p.text(this.game.log[0], x + 16, cy, w < 370 ? 16 : 18, mint, "left");
+      const profit = this.game.books.realized - this.undoState.books.realized;
+      const sold = this.game.cargo.some((n, i) => n < this.undoState!.cargo[i]);
+      p.text(
+        this.game.log[0],
+        x + 16,
+        cy - (sold ? 9 : 0),
+        w < 370 ? 16 : 18,
+        mint,
+        "left",
+        "EB Garamond",
+        0,
+        400,
+        w - 118,
+      );
+      if (sold)
+        label(
+          p,
+          (profit < 0 ? "Realized loss " : "Realized profit ") +
+            money(Math.abs(profit)),
+          x + 16,
+          cy + 11,
+          14,
+          profit < 0 ? coral : gold,
+          "left",
+        );
       p.button("Undo", x + w - 94, cy - 21, 80, 42, () => {
         if (!this.undoState) return;
         Object.assign(this.game, this.undoState);
@@ -537,6 +599,14 @@ export class Market {
   }
 
   draw(p: Paint, market: boolean, to: Port | null, close: () => void) {
+    if (this.report) {
+      ledger(p, this.game, this.report, (page) => {
+        this.report = page;
+        this.play("tick");
+        this.redraw();
+      });
+      return;
+    }
     const columns = p.w >= 540 ? 3 : 2;
     const w = Math.min(p.w, columns === 3 ? 780 : 490),
       h = Math.min(p.h, columns === 3 ? 784 : 906);

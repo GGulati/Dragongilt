@@ -1,59 +1,51 @@
 import { forecast, duration, delayed, type Flight } from "./weather";
-export const ports = ["Bombay", "Goa", "Colombo"] as const;
-export type Port = (typeof ports)[number];
-// Cargo slots are persisted by position. Append new goods after existing ones.
-export const goods = [
-  "Indigo",
-  "Pepper",
-  "Cinnamon",
-  "Chrysalisk",
-  "Rations",
-  "Goats",
-] as const;
-export type Good = (typeof goods)[number];
-export const rations = goods.indexOf("Rations"),
-  goats = goods.indexOf("Goats");
-export const markets = {
-  Bombay: [42, 59, 86, 210, 4, 8],
-  Goa: [66, 30, 72, 194, 6, 6],
-  Colombo: [75, 49, 38, 145, 3, 13],
-};
-export const sky = { Bombay: "Dawn", Goa: "Morning", Colombo: "Moonrise" };
-// Cargo masses are whole kilograms. Prices, wages and balances are silver rupees.
-export const capacity = 650;
-export const weight = [50, 25, 25, 10, 10, 60];
-
-export const roostWage = 12;
-const rupees = new Intl.NumberFormat("en-IN");
-export function money(amount: number, full = false) {
-  const value = rupees.format(amount);
-  return full
-    ? value + (amount === 1 ? " silver rupee" : " silver rupees")
-    : "Rs " + value;
-}
+import {
+  goods,
+  rations,
+  goats,
+  capacity,
+  load,
+  weight,
+  money,
+  roostWage,
+  type Port,
+} from "./world";
+import {
+  openBooks,
+  settle,
+  remember,
+  replenish,
+  consume,
+  orderTotal,
+  limit,
+} from "./economy";
+export * from "./world";
+export { quote, limit, orderTotal } from "./economy";
 export function holdLabel(g: Game) {
   return load(g) + " / " + capacity + " kg";
 }
 
 export function begin() {
+  const cargo = goods.map<number>((_, i) =>
+    i === rations || i === goats ? 2 : 0,
+  );
   return {
     port: "Bombay" as Port,
     day: 0,
     flight: null as Flight | null,
     cash: 1400,
-    cargo: goods.map<number>((_, i) => (i === rations || i === goats ? 2 : 0)),
+    cargo,
+    books: openBooks("Bombay", 0, cargo),
     log: [] as string[],
     muted: false,
     still: false,
   };
 }
 export type Game = ReturnType<typeof begin>;
-export function load(g: Game) {
-  return g.cargo.reduce((a, n, i) => a + n * weight[i], 0);
-}
-export function restore(saved?: Game): Game {
+type Save = Omit<Game, "books" | "flight"> &
+  Partial<Pick<Game, "books" | "flight">>;
+export function restore(saved?: Save): Game {
   if (!saved) return begin();
-  saved = { ...begin(), ...saved };
   // Old journals store completed trades as display strings.
   const log = saved.log.map((line) =>
     line.replace(/£([\d,]+)/g, (_, amount: string) =>
@@ -65,9 +57,15 @@ export function restore(saved?: Game): Game {
       2,
       Math.floor((capacity - load(saved)) / (weight[rations] + weight[goats])),
     );
-    return { ...saved, log, cargo: [...saved.cargo, days, days] };
+    saved = { ...saved, cargo: [...saved.cargo, days, days] };
   }
-  return { ...saved, log };
+  return {
+    ...begin(),
+    ...saved,
+    flight: saved.flight ?? null,
+    log,
+    books: saved.books ?? openBooks(saved.port, saved.day, saved.cargo),
+  };
 }
 export function date(g: Game) {
   return new Date(Date.UTC(1805, 5, g.day + 1)).toLocaleDateString("en-GB", {
@@ -77,25 +75,11 @@ export function date(g: Game) {
     timeZone: "UTC",
   });
 }
-export function quote(g: Game, i: number, sell = false) {
-  const price = markets[g.port][i];
-  return sell ? Math.floor(price * 0.93) : price;
-}
-export function limit(g: Game, i: number, sell: boolean) {
-  if (g.flight || !Number.isInteger(i) || !goods[i]) return 0;
-  return sell
-    ? g.cargo[i]
-    : Math.min(
-        Math.floor(g.cash / quote(g, i)),
-        Math.floor((capacity - load(g)) / weight[i]),
-      );
-}
 export function trade(g: Game, i: number, sell: boolean, count = 1) {
   if (!Number.isInteger(count) || count < 1 || count > limit(g, i, sell))
     return false;
-  const total = quote(g, i, sell) * count;
-  g.cargo[i] += sell ? -count : count;
-  g.cash += sell ? total : -total;
+  const total = settle(g, i, sell, count);
+  remember(g);
   record(
     g,
     `${sell ? "Sold" : "Bought"} ${count} × ${goods[i]} · ${money(total)}`,
@@ -110,17 +94,20 @@ export function route(g: Game, to: Port, reserve = false) {
   const days = weather.days + Number(reserve && weather.risk > 0);
   const crew = Math.max(0, days - g.cargo[rations]);
   const dragon = Math.max(0, days - g.cargo[goats]);
-  const cost = crew * quote(g, rations) + dragon * quote(g, goats);
+  const cost =
+    orderTotal(g, rations, false, crew) + orderTotal(g, goats, false, dragon);
+  const stock = g.books.stock[g.port];
+  const unavailable = crew > stock[rations] || dragon > stock[goats];
   const kg = crew * weight[rations] + dragon * weight[goats];
   const space = Math.max(0, load(g) + kg - capacity);
-  return { ...weather, days, crew, dragon, cost, kg, space };
+  return { ...weather, days, crew, dragon, cost, kg, space, unavailable };
 }
 export function provision(g: Game, to: Port, reserve = false) {
-  const { crew, dragon, cost, space } = route(g, to, reserve);
-  if (g.flight || !cost || space || cost > g.cash) return false;
-  g.cash -= cost;
-  g.cargo[rations] += crew;
-  g.cargo[goats] += dragon;
+  const { crew, dragon, cost, space, unavailable } = route(g, to, reserve);
+  if (g.flight || !cost || unavailable || space || cost > g.cash) return false;
+  if (crew) settle(g, rations, false, crew);
+  if (dragon) settle(g, goats, false, dragon);
+  remember(g);
   record(g, `Stocked up for ${to} · ${money(cost)}`);
   return true;
 }
@@ -133,6 +120,7 @@ export function depart(g: Game, to: Port) {
     started: g.day,
     flown: 0,
     stops: 0,
+    foodCost: 0,
     ...forecast(g.port, to, g.day),
   };
   return true;
@@ -142,6 +130,8 @@ export function grounded(g: Game) {
 }
 function advanceDay(g: Game) {
   g.day++;
+  replenish(g);
+  if (!g.flight) remember(g);
 }
 export function forage(g: Game) {
   const f = g.flight;
@@ -156,8 +146,7 @@ export function forage(g: Game) {
 export function flyDay(g: Game) {
   const f = g.flight;
   if (!f || grounded(g)) return false;
-  g.cargo[rations]--;
-  g.cargo[goats]--;
+  f.foodCost += consume(g, rations, 1) + consume(g, goats, 1);
   f.flown++;
   advanceDay(g);
   if (f.flown === f.stormAt) record(g, "Storm diversion · 1 extra flight day");
@@ -169,11 +158,21 @@ export function flyDay(g: Game) {
     );
     g.port = f.to;
     g.flight = null;
+    g.books.voyages.unshift({
+      from: f.from,
+      to: f.to,
+      days: elapsed,
+      food: f.foodCost,
+      profit: 0,
+    });
+    g.books.voyages.length = Math.min(6, g.books.voyages.length);
+    remember(g);
   }
   return true;
 }
 export function workAtRoost(g: Game, to: Port) {
-  if (g.flight || g.cash >= route(g, to).cost) return false;
+  const { cost, unavailable } = route(g, to);
+  if (g.flight || (!unavailable && g.cash >= cost)) return false;
   advanceDay(g);
   g.cash += roostWage;
   record(g, "Worked at the roost · " + money(roostWage));

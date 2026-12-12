@@ -221,8 +221,11 @@ export function atlas(
   }
   const reserve = !!risk && !cost && !!extra.cost;
   const pack = cost ? trip : extra;
+  const needs = [];
+  if (crew) needs.push(crew + " ration" + (crew === 1 ? "" : "s"));
+  if (dragon) needs.push(dragon + " goat" + (dragon === 1 ? "" : "s"));
   const note = cost
-    ? "Need " + crew + " rations + " + dragon + " goats · " + kg + " kg"
+    ? "Need " + needs.join(" + ") + " · " + kg + " kg"
     : reserve
       ? "Storm reserve · +1 day · " + extra.kg + " kg"
       : risk
@@ -254,7 +257,7 @@ export function atlas(
   if (space) {
     label = "Free " + space + " kg · Market";
     act = market;
-  } else if (cost > g.cash) {
+  } else if (trip.unavailable || cost > g.cash) {
     label = "Work a day +" + money(roostWage);
     act = () => work(selected);
   } else if (cost) {
@@ -265,7 +268,7 @@ export function atlas(
   const mainWidth = split ? bw * 0.43 : bw;
   p.button(label, bx + bw - mainWidth, by, mainWidth, 44, act, true);
   if (reserve) {
-    const blocked = pack.space > 0 || pack.cost > g.cash;
+    const blocked = pack.unavailable || pack.space > 0 || pack.cost > g.cash;
     p.button(
       pack.space
         ? "Free " + pack.space + " kg"

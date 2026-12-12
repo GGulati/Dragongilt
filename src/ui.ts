@@ -1,3 +1,4 @@
+import { rumour } from "./economy";
 import { flightView } from "./flight";
 import { Market } from "./market";
 import type { Cue } from "./audio";
@@ -462,25 +463,12 @@ export class Interface extends Control {
       p.line(left, y + ph - 52, right, y + ph - 52, "#b18c54a8");
       p.text(money(g.cash, true), mid, y + ph - 27, 19, silver);
     } else {
-      const advice = {
-        Bombay: [
-          "The dyers of Goa pay well",
-          "for Bombay indigo. Buy a few",
-          "lots before we leave.",
-        ],
-        Goa: [
-          "Here, pepper costs almost",
-          "half what it does in Bombay.",
-          "I can smell it from the roost.",
-        ],
-        Colombo: [
-          "Ask for cinnamon, Captain.",
-          "A single chest will cover",
-          "most of the flight home.",
-        ],
-      };
       const lines = this.page
-        ? advice[g.port]
+        ? [
+            "Word from the docks, Captain.",
+            rumour(g),
+            "Check the Ledger before we fly.",
+          ]
         : [
             "My eggshell is in that chest.",
             "Your creditors can have the silver.",

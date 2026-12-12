@@ -1,0 +1,166 @@
+import type { Game } from "./game";
+import {
+  hash,
+  capacity,
+  load,
+  rations,
+  goods,
+  markets,
+  ports,
+  weight,
+  type Port,
+} from "./world";
+
+const typical = [20, 24, 18, 9, 32, 16];
+type Visit = { day: number; buy: number[]; sell: number[] };
+type Voyage = {
+  from: Port;
+  to: Port;
+  days: number;
+  food: number;
+  profit: number;
+};
+
+// A bid is the discounted ask *after* returning this lot. Reversing any
+// sequence of purchases walks the same curve backwards, paying the spread.
+function price(port: Port, i: number, stock: number, sell: boolean) {
+  const pressure = Math.max(
+    -0.36,
+    Math.min(
+      0.55,
+      (typical[i] - stock - Number(sell)) * (i >= rations ? 0.0125 : 0.025),
+    ),
+  );
+  const ask = Math.max(2, Math.round(markets[port][i] * (1 + pressure)));
+  return sell ? Math.floor(ask * 0.93) : ask;
+}
+function snapshot(port: Port, day: number, stock: number[]): Visit {
+  return {
+    day,
+    buy: stock.map((n, i) => (n ? price(port, i, n, false) : 0)),
+    sell: stock.map((n, i) => price(port, i, n, true)),
+  };
+}
+
+export function openBooks(port: Port, day: number, cargo: number[]) {
+  const stock = {
+    Bombay: [...typical],
+    Goa: [...typical],
+    Colombo: [...typical],
+  };
+  const visits: Partial<Record<Port, Visit>> = {};
+  visits[port] = snapshot(port, day, stock[port]);
+  return {
+    stock,
+    visits,
+    // Opening stores and cargo imported from old saves use local replacement value.
+    basis: cargo.map((n, i) => n * markets[port][i]),
+    realized: 0,
+    voyages: [] as Voyage[],
+  };
+}
+export function remember(g: Game) {
+  g.books.visits[g.port] = snapshot(g.port, g.day, g.books.stock[g.port]);
+}
+
+export function quote(g: Game, i: number, sell = false, offset = 0) {
+  const count = g.books.stock[g.port][i] + (sell ? offset : -offset);
+  return price(g.port, i, count, sell);
+}
+export function orderTotal(
+  g: Game,
+  i: number,
+  sell: boolean,
+  quantity: number,
+) {
+  let sum = 0;
+  for (let n = 0; n < quantity; n++) sum += quote(g, i, sell, n);
+  return sum;
+}
+export function limit(g: Game, i: number, sell: boolean) {
+  if (g.flight || !Number.isInteger(i) || !goods[i]) return 0;
+  if (sell) return g.cargo[i];
+  const used = load(g);
+  const max = Math.min(
+    g.books.stock[g.port][i],
+    Math.floor((capacity - used) / weight[i]),
+  );
+  let left = g.cash;
+  for (let j = 0; j < max; j++) {
+    left -= quote(g, i, false, j);
+    if (left < 0) return j;
+  }
+  return max;
+}
+export function average(g: Game, i: number) {
+  return g.cargo[i] ? g.books.basis[i] / g.cargo[i] : 0;
+}
+// Allocate the book value one lot at a time so partial sales and repeated
+// taps round identically, including when the average is half a rupee.
+function costOf(g: Game, i: number, n: number) {
+  const basis = g.books.basis[i];
+  let left = basis;
+  for (let j = 0; j < n; j++) left -= Math.round(left / (g.cargo[i] - j));
+  return basis - left;
+}
+export function margin(g: Game, i: number, n: number) {
+  return orderTotal(g, i, true, n) - costOf(g, i, n);
+}
+
+// Store total book value in whole rupees. The final lot absorbs any rounding.
+export function consume(g: Game, i: number, n: number) {
+  const cost = costOf(g, i, n);
+  g.books.basis[i] -= cost;
+  g.cargo[i] -= n;
+  return cost;
+}
+// Both trade and resupply validate the whole order before settling any lots.
+export function settle(g: Game, i: number, sell: boolean, n: number) {
+  const total = orderTotal(g, i, sell, n);
+  const book = g.books;
+  book.stock[g.port][i] += sell ? n : -n;
+  if (sell) {
+    const profit = total - consume(g, i, n);
+    book.realized += profit;
+    if (book.voyages.length) book.voyages[0].profit += profit;
+    g.cash += total;
+  } else {
+    book.basis[i] += total;
+    g.cargo[i] += n;
+    g.cash -= total;
+  }
+  return total;
+}
+
+// Local demand changes in five-day cycles. Producers and buyers move
+// inventory towards the target gradually, even while the captain is away.
+export function replenish(g: Game) {
+  for (const [p, port] of ports.entries()) {
+    const stock = g.books.stock[port];
+    for (let i = 0; i < goods.length; i++) {
+      const cycle = Math.floor((g.day - 1) / 5);
+      const target = typical[i] + (hash(1 + cycle * 31 + p * 7 + i) % 15) - 7;
+      const step = Math.max(1, Math.ceil(Math.abs(typical[i] - stock[i]) / 4));
+      stock[i] += Math.max(-step, Math.min(step, target - stock[i]));
+    }
+  }
+}
+export function rumour(g: Game) {
+  // Only qualitative hints leave port. Exact remote quotes stay frozen until a visit.
+  let best = 0,
+    text = "Coastal traders report steady supplies.";
+  for (const port of ports) {
+    if (port === g.port) continue;
+    g.books.stock[port].forEach((n, i) => {
+      if (!g.books.stock[g.port][i]) return;
+      const gain = price(port, i, n, true) - quote(g, i);
+      // Prefer strong demand where a shortage is already developing.
+      const score = gain * (1 + Math.max(0, typical[i] - n) / typical[i]);
+      if (score > best) {
+        best = score;
+        text = port + " pays well for " + goods[i].toLowerCase() + ".";
+      }
+    });
+  }
+  return text;
+}
