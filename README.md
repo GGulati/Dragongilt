@@ -12,7 +12,9 @@ Market and Cargo show how many days of food the crew and Asha have separately. S
 
 Pack one lot of rations for the crew and one goat for Asha per flight day. Both take up space and can be traded. New captains start with two days of each. Older saves receive up to two days of food if space permits. At the atlas, select a port to check the hold. You can buy missing supplies at local market prices or sell cargo to free space. If you cannot afford supplies, a day of work at the roost earns 12 silver rupees. Departure has no fee.
 
-The Atlas shows seasonal winds, estimated flight time and storm risk. A diversion adds one flight day. After buying the essentials, choose **Reserve** to pack for a possible delay. Flight consumes one day of each food at a time. If either supply runs out before arrival, **Forage** replaces the missing food at the cost of a day ashore. Check the Journal for actual journey time. Use **Pause** or **Next day** to control the pace. Reloading a flight or flying with reduced motion starts paused.
+The Atlas shows seasonal winds, estimated flight time and storm risk. A diversion adds one flight day. After buying the essentials, choose **Reserve** to pack for a possible delay. Flight consumes one day of each food at a time. If either supply runs out before arrival, **Forage** replaces the missing food at the cost of a day ashore. Check the Journal for actual journey time. The expected arrival date includes any necessary foraging as soon as a diversion occurs. Short supplies turn amber. Markets continue to change while you forage.
+
+Use the pause or play icon to stop and resume. Choose **1×**, **2×** or **4×** to set the travel speed and resume immediately. Flights start at 1×. Reloading a flight or flying with reduced motion starts paused. When grounded, choose **Forage** to spend a day ashore and resume the journey.
 
 Sound starts on the first interaction for new players. Toggle sound or reduce motion in Settings.
 
@@ -43,7 +45,7 @@ npx playwright install --with-deps chromium
 npm run smoke
 ```
 
-For an existing Chromium installation, skip the browser download and set `CHROMIUM_PATH` to its executable. The smoke test uses the production output at both Pages path depths. It checks touch trading, Undo, automatic and manual flight, an offline reload during a diversion, foraging and save isolation. Use `npm run preview` to inspect the built game.
+For an existing Chromium installation, skip the browser download and set `CHROMIUM_PATH` to its executable. The smoke test uses the production output at both Pages path depths. It checks touch trading, Undo, flight speed and pause controls, an offline reload during a diversion, foraging and save isolation. Use `npm run preview` to inspect the built game.
 
 ## GitHub Pages
 

@@ -1,5 +1,5 @@
 import { rumour } from "./economy";
-import { flightView } from "./flight";
+import { flightView, type FlightSpeed } from "./flight";
 import { Market } from "./market";
 import type { Cue } from "./audio";
 import { Control } from "@babylonjs/gui/2D/controls/control";
@@ -39,17 +39,15 @@ export class Interface extends Control {
   }
   private elapsed = 0;
   private paused = false;
-  private flightProgress = 0;
+  private speed: FlightSpeed = 1;
+  private daySeconds = 0;
 
-  private nextDay() {
-    if (!this.game.flight) return;
-    const landed = grounded(this.game);
-    const changed = landed ? forage(this.game) : flyDay(this.game);
-    if (!changed) return;
-    this.flightProgress = 0;
-    this.play(landed ? "work" : "tick");
+  private forageAndResume() {
+    if (!forage(this.game)) return;
+    this.paused = false;
+    this.daySeconds = 0;
+    this.play("work");
     this.change();
-    if (!this.game.flight) this.open("Harbor");
   }
 
   updateFlight(seconds: number) {
@@ -61,14 +59,16 @@ export class Interface extends Control {
       document.hidden
     )
       return;
-    // The flight meshes animate on every frame. Only the day marker
-    // requires a fresh GUI texture between changes of state.
-    const frame = Math.floor(this.elapsed * 24);
+    // Accelerate the game clock while keeping Asha's wingbeats at natural speed.
     this.elapsed += seconds;
-    this.flightProgress += seconds / 3.2;
-    if (this.flightProgress >= 1) this.nextDay();
-    else if (!this.game.still && Math.floor(this.elapsed * 24) !== frame)
-      this.redraw();
+    this.daySeconds += seconds * this.speed;
+    if (this.daySeconds >= 3.2) {
+      this.daySeconds -= 3.2;
+      if (!flyDay(this.game)) return;
+      this.play("tick");
+      this.change();
+      if (!this.game.flight) this.open("Harbor");
+    }
   }
   constructor(
     public game: Game,
@@ -93,7 +93,8 @@ export class Interface extends Control {
     if (view === "Flight") {
       this.paused = this.game.still;
       this.elapsed = 0;
-      this.flightProgress = 0;
+      this.daySeconds = 0;
+      this.speed = 1;
     }
     this.market.reset();
     this.hover = "";
@@ -119,13 +120,15 @@ export class Interface extends Control {
       flightView(
         p,
         this.game,
-        this.game.still ? 0 : this.flightProgress,
         this.paused,
-        () => {
-          this.paused = !this.paused;
+        this.speed,
+        (rate) => {
+          this.paused = rate === null;
+          if (rate) this.speed = rate;
+          this.play("tick");
           this.redraw();
         },
-        () => this.nextDay(),
+        () => this.forageAndResume(),
       );
     } else if (this.view === "Atlas") {
       atlas(

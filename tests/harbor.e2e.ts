@@ -163,20 +163,17 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
   await view("Atlas");
   await tap(912, 710);
   await view("Flight");
-  await tap(800, 710);
+  await expect(canvas).toHaveAttribute("data-flight", "1", { timeout: 8000 });
   await page.reload();
   await view("Flight");
   await expect(canvas).toHaveAttribute("data-flight", "1");
   await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,3,3");
   await page.keyboard.press("m");
   await view("Flight");
-  for (let i = 2; i <= 4; i++) {
-    await tap(800, 710);
-    await expect(canvas).toHaveAttribute("data-flight", String(i));
-  }
-  await tap(680, 710); // Forage
-  await expect(canvas).toHaveAttribute("data-day", "5");
-  await tap(800, 710);
+  await tap(785, 714); // Select 4× to resume the saved flight.
+  await expect(canvas).toHaveAttribute("data-flight", "4", { timeout: 6500 });
+  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,0,0");
+  await tap(680, 710); // Forage, then automatically complete the last day.
   await view("Harbor");
   await expect(canvas).toHaveAttribute("data-day", "6");
   await expect(canvas).toHaveAttribute("data-port", "Colombo");
@@ -226,30 +223,35 @@ test("a storm resumes offline with reserve supplies and reduced motion", async (
   await tap(270, 810);
   await expect(canvas).toHaveAttribute("data-view", "Flight");
   await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,5,5");
-  for (let day = 1; day <= 5; day++) {
-    await tap(266, 783);
-    await expect(canvas).toHaveAttribute("data-day", String(day));
-    if (day === 2) {
-      await context.setOffline(true);
-      await page.reload();
-      await expect(canvas).toHaveAttribute("data-view", "Flight", {
-        timeout: 12000,
-      });
-      // The flight resumes directly, without visiting the Atlas to preload the meshes.
-      await page.evaluate(async () => {
-        await Promise.all(
-          ["coast", "monsoon", "asha", "wing", "cloud"].map(async (name) => {
-            const art = new Image();
-            art.src = "./" + name + ".webp";
-            await art.decode();
-          }),
-        );
-      });
-      await expect(canvas).toHaveAttribute("data-flight", "2");
-      await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,3,3");
-    }
-  }
-  await expect(canvas).toHaveAttribute("data-view", "Harbor");
+  await tap(225, 790); // 2× starts a reduced-motion flight.
+  await expect(canvas).toHaveAttribute("data-day", "1");
+  await tap(81, 790); // Pause for longer than a full day at 2×.
+  await page.waitForTimeout(1800);
+  await expect(canvas).toHaveAttribute("data-day", "1");
+  await tap(81, 790); // Resume at the same speed.
+  await expect(canvas).toHaveAttribute("data-day", "2");
+  await context.setOffline(true);
+  await page.reload();
+  await expect(canvas).toHaveAttribute("data-view", "Flight", {
+    timeout: 12000,
+  });
+  // The flight resumes directly, without visiting the Atlas to preload the meshes.
+  await page.evaluate(async () => {
+    await Promise.all(
+      ["coast", "monsoon", "asha", "wing", "cloud"].map(async (name) => {
+        const art = new Image();
+        art.src = "./" + name + ".webp";
+        await art.decode();
+      }),
+    );
+  });
+  await expect(canvas).toHaveAttribute("data-flight", "2");
+  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,3,3");
+  await tap(297, 790); // 4×, no stop required.
+  await expect(canvas).toHaveAttribute("data-view", "Harbor", {
+    timeout: 6500,
+  });
+  await expect(canvas).toHaveAttribute("data-day", "5");
   await expect(canvas).toHaveAttribute("data-port", "Colombo");
   await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,0,0");
   await expect(canvas).toHaveAttribute("data-balance", "1364");

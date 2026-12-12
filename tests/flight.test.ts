@@ -4,6 +4,7 @@ import {
   provision,
   depart,
   flyDay,
+  flightPlan,
   forage,
   grounded,
   goats,
@@ -64,3 +65,52 @@ test("wind and season change forecasts", () => {
   expect(new Set(forecasts.map((f) => f.days))).toEqual(new Set([3, 4, 5]));
   expect(new Set(forecasts.map((f) => f.season)).size).toBe(3);
 });
+
+test.each([
+  [false, false],
+  [false, true],
+  [true, false],
+  [true, true],
+])(
+  "arrival counts a single day ashore if either food runs short (extra rations %s, goat %s)",
+  (crew, dragon) => {
+    const g = begin();
+    provision(g, "Colombo");
+    if (crew) trade(g, rations, false);
+    if (dragon) trade(g, goats, false);
+    depart(g, "Colombo");
+    expect(flightPlan(g)).toEqual({
+      days: 4,
+      remaining: 4,
+      ashore: 0,
+      arrival: 4,
+    });
+    flyDay(g);
+    flyDay(g);
+    const ashore = crew && dragon ? 0 : 1;
+    expect(flightPlan(g)).toEqual({
+      days: 5,
+      remaining: 3,
+      ashore,
+      arrival: 5 + ashore,
+    });
+    flyDay(g);
+    flyDay(g);
+    expect(grounded(g)).toBe(Boolean(ashore));
+    if (ashore) {
+      const cash = g.cash;
+      expect(forage(g)).toBe(true);
+      expect(g.cash).toBe(cash);
+      expect(g.cargo.slice(-2)).toEqual([1, 1]);
+    }
+    expect(flightPlan(g)).toEqual({
+      days: 5,
+      remaining: 1,
+      ashore: 0,
+      arrival: 5 + ashore,
+    });
+    flyDay(g);
+    expect(g.day).toBe(5 + ashore);
+    expect(g.port).toBe("Colombo");
+  },
+);

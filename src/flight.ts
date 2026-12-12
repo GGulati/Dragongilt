@@ -1,27 +1,88 @@
-import { date, goats, grounded, rations, type Game } from "./game";
-import { cream, gold, Paint } from "./paint";
-import { delayed, duration } from "./weather";
+import { date, flightPlan, goats, grounded, rations, type Game } from "./game";
+import { cream, gold, ink, Paint } from "./paint";
+import { delayed } from "./weather";
+
+const speeds = [1, 2, 4] as const;
+export type FlightSpeed = (typeof speeds)[number];
+const warning = "#ffbd91";
+
+function controls(
+  p: Paint,
+  y: number,
+  paused: boolean,
+  speed: FlightSpeed,
+  change: (speed: FlightSpeed | null) => void,
+) {
+  const x = p.w / 2 - 114;
+  const action = paused ? "Resume" : "Pause";
+  const hot = p.hit(action, x - 24, y - 24, 48, 48, () =>
+    change(paused ? speed : null),
+  );
+  p.ring(x, y, 23, gold, hot ? "#39404b" : ink);
+  const c = p.c;
+  c.fillStyle = gold;
+  if (paused) {
+    c.beginPath();
+    c.moveTo(x - 5, y - 9);
+    c.lineTo(x + 9, y);
+    c.lineTo(x - 5, y + 9);
+    c.closePath();
+    c.fill();
+  } else {
+    c.fillRect(x - 6, y - 8, 4, 16);
+    c.fillRect(x + 2, y - 8, 4, 16);
+  }
+
+  const left = x + 36;
+  p.frame(left, y - 22, 216, 44, ink, gold);
+  for (const [i, rate] of speeds.entries()) {
+    const bx = left + i * 72;
+    const selected = speed === rate;
+    const label = rate + "×";
+    const over = p.hit(label, bx, y - 24, 72, 48, () => change(rate));
+    if (selected || over)
+      p.frame(
+        bx + 3,
+        y - 19,
+        66,
+        38,
+        selected ? gold : "#39404b",
+        selected ? gold : "#39404b",
+        5,
+      );
+    p.text(
+      label,
+      bx + 36,
+      y,
+      20,
+      selected ? ink : cream,
+      "center",
+      "Assistant",
+      0,
+      600,
+    );
+  }
+}
 
 export function flightView(
   p: Paint,
   g: Game,
-  progress: number,
   paused: boolean,
-  toggle: () => void,
-  step: () => void,
+  speed: FlightSpeed,
+  change: (speed: FlightSpeed | null) => void,
+  forage: () => void,
 ) {
   const f = g.flight!;
   const { c, w, h } = p,
     mid = w / 2,
-    short = h < 675;
-  const landed = grounded(g),
-    storm = f.flown === f.stormAt,
-    days = duration(f);
+    short = h < 530;
+  const landed = grounded(g);
+  const { days, remaining, ashore, arrival } = flightPlan(g);
   const shade = c.createLinearGradient(0, 0, 0, h);
   shade.addColorStop(0, "#071020fa");
   shade.addColorStop(0.34, "#07102000");
-  shade.addColorStop(short ? 0.56 : 0.53, "#07102000");
-  shade.addColorStop(short ? 0.86 : 0.83, "#071020eb");
+  shade.addColorStop(short ? 0.55 : 0.53, "#07102000");
+  shade.addColorStop(short ? 0.82 : 0.83, "#071020eb");
   shade.addColorStop(1, "#060c18");
   c.fillStyle = shade;
   c.fillRect(0, 0, w, h);
@@ -44,85 +105,69 @@ export function flightView(
       "center",
       "Assistant",
     );
-  const span = Math.min(w - 42, 540),
-    left = mid - span / 2,
-    right = mid + span / 2;
-  const y = h - (short ? 76 : 124);
-  const heading = landed
-    ? "Forced landing"
-    : storm
-      ? "Storm diversion"
-      : delayed(f)
-        ? "Beyond the storm"
-        : "Above the coast";
-  if (!short) p.text(heading, mid, y - 91, 29, cream);
+
+  const cy = h - (short ? 33 : 54);
+  const sy = cy - (short ? 40 : 53);
+  const statusY = sy - (short ? 25 : 37);
+  const eta = date({ day: arrival }, false);
   const status = landed
-    ? !g.cargo[rations] && !g.cargo[goats]
-      ? "Both stores empty"
-      : !g.cargo[rations]
-        ? "Crew rations depleted"
-        : "Asha needs a goat"
-    : storm
-      ? short
-        ? "Storm diversion · +1 day"
-        : "One extra day of flight · Day " + (f.flown + 1) + " of " + days
-      : "Flight day " +
-        (f.flown + 1) +
-        " of " +
-        days +
-        (delayed(f) ? "   ·   Delayed" : "");
+    ? "Forced landing"
+    : "Day " + (f.flown + 1) + " of " + days;
   p.text(
-    status,
+    status + "  ·  Due " + eta,
     mid,
-    y - (short ? 40 : 54),
-    short ? 16 : 18,
-    storm || landed ? "#ffc58b" : cream,
-    "center",
-    "Assistant",
+    statusY,
+    short ? 19 : w < 380 ? 23 : 26,
+    cream,
   );
-  c.shadowBlur = 0;
-  const pos = left + (span * (f.flown + progress)) / days;
-  p.line(left, y - 15, right, y - 15, "#ffe4b16e", 2);
-  p.line(left, y - 15, pos, y - 15, gold, 3);
-  for (let j = 0; j <= days; j++)
-    p.diamond(left + (span * j) / days, y - 15, 7, j <= f.flown ? gold : cream);
-  p.ring(pos, y - 15, 6, gold, cream);
-  const sy = y + (short ? 2 : 20);
+  if (delayed(f)) {
+    const note = landed
+      ? "Forage before the final flight day"
+      : ashore
+        ? "Storm +1 flight day  ·  Forage +1 day ashore"
+        : f.stops
+          ? "Foraged  ·  Back in flight"
+          : "Storm +1 flight day  ·  Reserve packed";
+    p.text(
+      note,
+      mid,
+      short ? 72 : statusY - 32,
+      w < 380 ? 14 : 16,
+      ashore ? warning : gold,
+      "center",
+      "Assistant",
+    );
+  }
   for (const [j, i] of [rations, goats].entries()) {
-    const x = mid + (j ? 18 : -121);
-    p.icon(j ? "Goats" : "Rations", x, sy, 18);
+    const x = mid + (j ? 26 : -115);
+    const color = g.cargo[i] < remaining ? warning : cream;
+    p.icon(
+      j ? "Goats" : "Rations",
+      x,
+      sy,
+      19,
+      color === warning ? warning : gold,
+    );
     p.text(
       (j ? "Goats  " : "Rations  ") + g.cargo[i],
-      x + 16,
+      x + 17,
       sy + 1,
       short ? 16 : 19,
-      g.cargo[i] ? cream : "#ffbaa1",
+      color,
       "left",
     );
   }
-  const by = h - (short ? 54 : 78);
+  c.shadowBlur = 0;
   if (landed)
     p.button(
       "Forage  ·  1 day ashore",
-      left,
-      by,
-      span,
+      mid - 138,
+      cy - 23,
+      276,
       46,
-      step,
+      forage,
       true,
       "Forage",
     );
-  else {
-    p.button(paused ? "Resume" : "Pause", left, by, span * 0.4, 46, toggle);
-    p.button(
-      f.flown + 1 === days ? "Arrive" : "Next day",
-      left + span * 0.4 + 9,
-      by,
-      span * 0.6 - 9,
-      46,
-      step,
-      true,
-      "Fly " + f.flown,
-    );
-  }
+  else controls(p, cy, paused, speed, change);
 }

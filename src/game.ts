@@ -67,11 +67,11 @@ export function restore(saved?: Save): Game {
     books: saved.books ?? openBooks(saved.port, saved.day, saved.cargo),
   };
 }
-export function date(g: Game) {
+export function date(g: Pick<Game, "day">, includeYear = true) {
   return new Date(Date.UTC(1805, 5, g.day + 1)).toLocaleDateString("en-GB", {
     day: "numeric",
     month: "long",
-    year: "numeric",
+    year: includeYear ? "numeric" : undefined,
     timeZone: "UTC",
   });
 }
@@ -124,6 +124,18 @@ export function depart(g: Game, to: Port) {
     ...forecast(g.port, to, g.day),
   };
   return true;
+}
+// Plan only from weather already encountered. A single stop replaces
+// both missing supplies when the storm uses up the last day of food.
+export function flightPlan(g: Game) {
+  const f = g.flight!;
+  const days = duration(f);
+  const remaining = days - f.flown;
+  const ashore = Math.max(
+    0,
+    remaining - Math.min(g.cargo[rations], g.cargo[goats]),
+  );
+  return { days, remaining, ashore, arrival: g.day + remaining + ashore };
 }
 export function grounded(g: Game) {
   return !!g.flight && (!g.cargo[rations] || !g.cargo[goats]);
