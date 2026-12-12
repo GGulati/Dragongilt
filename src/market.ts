@@ -30,6 +30,9 @@ export class Market {
     this.order = undefined;
     this.receipt = "";
   }
+  get item() {
+    return this.order && goods[this.order.i];
+  }
   get title() {
     if (!this.order) return;
     return (this.order.sell ? "Sell " : "Buy ") + goods[this.order.i];
@@ -130,28 +133,23 @@ export class Market {
     );
     p.line(left, top - 4, right, top - 4, "#d0b77942");
     goods.forEach((good, i) => {
-      const cy = top + spacing * (i + 0.5),
-        food = i === rations || i === livestock;
-      const bw = Math.min((w - 112) / 2, 101),
+      const cy = top + spacing * (i + 0.5);
+      const small = w < 300;
+      const bw = Math.min((w - (small ? 122 : 136)) / 2, 101),
         bh = Math.min(46, spacing - 5);
       if (i)
-        p.line(
-          left,
-          cy - spacing / 2,
-          right,
-          cy - spacing / 2,
-          i === rations ? "#d0b77977" : "#d0b77926",
-        );
-      const symbol = food && w > 350;
-      if (symbol)
-        p.icon(i === rations ? "rations" : "livestock", left + 12, cy, 22);
-      const tx = left + (symbol ? 32 : 0);
+        p.line(left, cy - spacing / 2, right, cy - spacing / 2, "#d0b77926");
+      const diameter = Math.min(spacing - 6, small ? 29 : w < 360 ? 34 : 40);
+      const cx = left + diameter / 2;
+      p.ring(cx, cy, diameter / 2, "#d0b77965", "#0b1421");
+      p.icon(good, cx, cy, diameter * 0.7);
+      const tx = left + diameter + (small ? 6 : 9);
       p.text(
         good,
         tx,
         cy - (tight ? 7 : 9),
-        tight ? 17 : w < 340 ? 19 : 21,
-        food ? gold : cream,
+        tight || small ? 17 : w < 360 ? 19 : 21,
+        cream,
         "left",
       );
       const meta = market
@@ -161,7 +159,7 @@ export class Market {
         meta,
         tx,
         cy + (tight ? 9 : 11),
-        tight ? 12 : 14,
+        tight || small ? 12 : 14,
         "#c5ced5",
         "left",
         "Assistant",

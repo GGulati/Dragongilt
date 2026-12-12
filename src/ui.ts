@@ -191,9 +191,9 @@ export class Interface extends Control {
     );
     if (w >= 980 || mobile) {
       const sx = mobile ? w - margin - 79 : start - 106;
-      p.icon("rations", sx, ry, 19);
+      p.icon("Rations", sx, ry, 19);
       p.text(String(g.cargo[rations]), sx + 14, ry + 1, 18, cream, "left");
-      p.icon("livestock", sx + 48, ry, 19);
+      p.icon("Livestock", sx + 48, ry, 19);
       p.text(String(g.cargo[livestock]), sx + 62, ry + 1, 18, cream, "left");
       if (this.view === "Harbor")
         p.hit("Provisions", sx - 11, ry - 19, 100, 38, () =>
@@ -336,12 +336,19 @@ export class Interface extends Control {
     p.frame(x, y, pw, ph, bg, gold, 14);
     p.frame(x + 6, y + 6, pw - 12, ph - 12, "transparent", "#ad8f5c77", 10);
     const head = trading && ph < 414 ? 49 : 63;
-    p.text(
-      this.market.title ?? (name === "Dragon" ? "Asha" : name),
-      mid,
-      y + head / 2 + 3,
-      pw < 370 || head < 55 ? 26 : 32,
-    );
+    const title = this.market.title ?? (name === "Dragon" ? "Asha" : name);
+    const titleSize = pw < 370 || head < 55 ? 26 : 32;
+    const icon = this.market.item;
+    const titleX = mid + (icon ? titleSize * 0.65 : 0);
+    p.text(title, titleX, y + head / 2 + 3, titleSize);
+    if (icon)
+      p.icon(
+        icon,
+        mid - c.measureText(title).width / 2 - 5,
+        y + head / 2,
+        titleSize,
+      );
+
     p.icon("close", right - 11, y + head / 2, 23);
     p.hit("Close", right - 36, y + head / 2 - 23, 48, 46, close);
     p.line(left, y + head, right, y + head, "#b18c54a8");
