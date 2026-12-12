@@ -6,7 +6,8 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import { ShaderMaterial } from "@babylonjs/core/Materials/shaderMaterial";
 import { Texture } from "@babylonjs/core/Materials/Textures/texture";
-import { ports, type Port } from "./game";
+import { sky } from "./sky";
+import { ports, type Port, type Game } from "./game";
 
 // Coordinates in the 1672 x 941 master paintings. Orthographic projection
 // keeps the dragon's relief aligned with the distant skyline at any aspect.
@@ -267,7 +268,19 @@ export function harbor(engine: Engine) {
   }
   const frame = new Vector4(),
     resolution = new Vector2();
-  function draw(time: number) {
+  const harborMeshes = scene.meshes.slice();
+  let flight: ReturnType<typeof sky> | undefined;
+  function prepareFlight() {
+    flight ??= sky(scene);
+  }
+  function draw(time: number, game: Game, elapsed: number | null) {
+    if (elapsed !== null) prepareFlight();
+    flight?.(game, elapsed);
+    for (const mesh of harborMeshes) mesh.setEnabled(elapsed === null);
+    if (elapsed !== null) {
+      scene.render();
+      return;
+    }
     const w = engine.getRenderWidth(),
       h = engine.getRenderHeight();
     const scale = Math.max(w / 1672, h / 941);
@@ -281,5 +294,5 @@ export function harbor(engine: Engine) {
     asha.setVector2("resolution", resolution.set(w, h));
     scene.render();
   }
-  return { scene, location, draw };
+  return { scene, location, draw, prepareFlight };
 }

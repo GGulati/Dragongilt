@@ -54,6 +54,7 @@ async function start() {
       if (!game.muted) sound.play(cue);
     },
     (view) => {
+      if (view === "Atlas") world.prepareFlight();
       if (view === "Atlas" || ui.view === "Atlas" || ui.view === "Flight") {
         if (!game.still) {
           next = view;
@@ -195,7 +196,12 @@ async function start() {
       !dirty &&
       !pressed?.hold &&
       !fade &&
-      now - last < (game.still || ui.view === "Atlas" ? 200 : 30)
+      now - last <
+        (game.still || ui.view === "Atlas"
+          ? 200
+          : ui.view === "Flight"
+            ? 15
+            : 30)
     )
       return;
     const elapsed = Math.min(250, now - last);
@@ -216,7 +222,7 @@ async function start() {
       if (fade >= 400) fade = 0;
     }
     if (!fade) ui.updateFlight(elapsed / 1000);
-    world.draw(time);
+    world.draw(time, game, ui.flightTime);
     canvas.dataset.view = ui.view;
     canvas.dataset.port = game.port;
     canvas.dataset.balance = String(game.cash);

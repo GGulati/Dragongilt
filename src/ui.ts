@@ -34,7 +34,9 @@ export class Interface extends Control {
   lostSave = false;
   page = 0;
   private market: Market;
-  private coast = new Image();
+  get flightTime() {
+    return this.view === "Flight" ? (this.game.still ? 0 : this.elapsed) : null;
+  }
   private elapsed = 0;
   private paused = false;
   private flightProgress = 0;
@@ -59,10 +61,14 @@ export class Interface extends Control {
       document.hidden
     )
       return;
+    // The flight meshes animate on every frame. Only the day marker
+    // requires a fresh GUI texture between changes of state.
+    const frame = Math.floor(this.elapsed * 24);
     this.elapsed += seconds;
     this.flightProgress += seconds / 3.2;
     if (this.flightProgress >= 1) this.nextDay();
-    else this.redraw();
+    else if (!this.game.still && Math.floor(this.elapsed * 24) !== frame)
+      this.redraw();
   }
   constructor(
     public game: Game,
@@ -71,8 +77,6 @@ export class Interface extends Control {
     private navigate: (view: View) => void,
   ) {
     super("Harbor interface");
-    this.coast.onload = () => this.redraw();
-    this.coast.src = "./coast.webp";
     if (game.flight) {
       this.view = "Flight";
       this.paused = true;
@@ -115,8 +119,6 @@ export class Interface extends Control {
       flightView(
         p,
         this.game,
-        this.coast,
-        this.elapsed,
         this.game.still ? 0 : this.flightProgress,
         this.paused,
         () => {
@@ -162,9 +164,9 @@ export class Interface extends Control {
       this.market.draw(p, this.view === "Market", this.destination, () =>
         this.open("Harbor"),
       );
-    } else {
+    } else if (this.view !== "Flight") {
       this.harbor(p);
-      if (this.view !== "Harbor" && this.view !== "Flight") {
+      if (this.view !== "Harbor") {
         p.hits = [];
         this.panel(p, this.view);
       }

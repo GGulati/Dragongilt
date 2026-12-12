@@ -197,6 +197,11 @@ test("a storm resumes offline with reserve supplies and reduced motion", async (
   context,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  const errors: string[] = [];
+  page.on("pageerror", (err) => errors.push(err.message));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") errors.push(msg.text());
+  });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/Dragongilt/");
   const canvas = page.locator("canvas");
@@ -230,6 +235,16 @@ test("a storm resumes offline with reserve supplies and reduced motion", async (
       await expect(canvas).toHaveAttribute("data-view", "Flight", {
         timeout: 12000,
       });
+      // The flight resumes directly, without visiting the Atlas to preload the meshes.
+      await page.evaluate(async () => {
+        await Promise.all(
+          ["coast", "monsoon", "asha", "wing", "cloud"].map(async (name) => {
+            const art = new Image();
+            art.src = "./" + name + ".webp";
+            await art.decode();
+          }),
+        );
+      });
       await expect(canvas).toHaveAttribute("data-flight", "2");
       await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,3,3");
     }
@@ -238,4 +253,5 @@ test("a storm resumes offline with reserve supplies and reduced motion", async (
   await expect(canvas).toHaveAttribute("data-port", "Colombo");
   await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,0,0");
   await expect(canvas).toHaveAttribute("data-balance", "1364");
+  expect(errors).toEqual([]);
 });
