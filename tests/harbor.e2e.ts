@@ -109,6 +109,12 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
   await view("Flight");
   await view("Harbor");
   await expect(canvas).toHaveAttribute("data-port", "Goa");
+  const goa = page.waitForResponse("**/tavern-goa.webp");
+  await page.keyboard.press("t");
+  await view("Tavern");
+  expect((await goa).ok()).toBe(true);
+  await page.keyboard.press("Escape");
+  await view("Harbor");
   await tap(111, 792);
   await view("Cargo");
   await tap(141, 366); // An occupied Cargo card cannot sell.
@@ -279,8 +285,10 @@ test("a full hold, a hungry flight and an on-time tavern delivery", async ({
   };
   await view("Harbor");
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  const bombay = page.waitForResponse("**/tavern-bombay.webp");
   await tap(220, 790);
   await view("Tavern");
+  expect((await bombay).ok()).toBe(true);
   await tap(320, 780); // Five indigo due in Colombo.
   await page.keyboard.press("m");
   await view("Market");
@@ -303,14 +311,22 @@ test("a full hold, a hungry flight and an on-time tavern delivery", async ({
   await expect(canvas).toHaveAttribute("data-day", "5");
   await expect(canvas).toHaveAttribute("data-cargo", "6,0,0,2,0,0");
   await context.setOffline(true);
+  const colombo = page.waitForResponse("**/tavern-colombo.webp");
+  await page.keyboard.press("t");
+  await view("Tavern");
+  expect((await colombo).ok()).toBe(true);
   await page.reload();
   await view("Harbor");
   await page.keyboard.press("t");
   await view("Tavern");
   await page.evaluate(async () => {
-    const art = new Image();
-    art.src = "./tavern.webp";
-    await art.decode();
+    await Promise.all(
+      ["bombay", "goa", "colombo"].map(async (port) => {
+        const art = new Image();
+        art.src = "./tavern-" + port + ".webp";
+        await art.decode();
+      }),
+    );
   });
   await tap(300, 520);
   await expect(canvas).toHaveAttribute("data-balance", "618");

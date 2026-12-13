@@ -109,9 +109,15 @@ export class Interface extends Control {
       this.daySeconds = 0;
       this.speed = 1;
     }
-    if (view === "Tavern" && !this.tavernArt.src) {
-      this.tavernArt.onload = () => this.redraw();
-      this.tavernArt.src = "./tavern.webp";
+    if (view === "Tavern") {
+      const src = "./tavern-" + this.game.port.toLowerCase() + ".webp";
+      if (this.tavernArt.getAttribute("src") !== src) {
+        const art = new Image();
+        art.onload = () => this.redraw();
+        art.onerror = () => art.removeAttribute("src");
+        art.src = src;
+        this.tavernArt = art;
+      }
     }
     this.market.reset();
     this.hover = "";
