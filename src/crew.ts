@@ -128,8 +128,23 @@ export function shortage(g: Game) {
   const excess = Math.max(0, load(g) - limit);
   return { tired, hungry, limit, excess };
 }
+// When the order is for a different port, allow time for the onward flight.
+export function missesDelivery(g: Game, arrival: number) {
+  if (!g.job || !g.flight) return false;
+  const onward = forecast(g.flight.to, g.job.to, arrival).days;
+  return arrival + onward > g.job.due;
+}
+
+export function sealed(g: Game, i: number) {
+  return g.job?.good === i && !missesDelivery(g, g.day + 1)
+    ? Math.min(g.cargo[i], g.job.quantity)
+    : 0;
+}
 export function disposable(g: Game, i: number) {
-  return Math.max(0, g.cargo[i] - Number(i === goats || i === rations));
+  return Math.max(
+    0,
+    g.cargo[i] - sealed(g, i) - Number(i === goats || i === rations),
+  );
 }
 export function abandonCost(g: Game, drop: number[]) {
   return drop.reduce((sum, n, i) => sum + costOf(g, i, n), 0);

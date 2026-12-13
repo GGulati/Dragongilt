@@ -14,8 +14,8 @@ Pack one lot of rations for the crew and one goat for Asha per flight day. Both 
 
 The Atlas shows seasonal winds, estimated flight time and storm risk. A diversion adds one flight day. After buying the essentials, choose **Reserve** to pack for a possible delay. Flight consumes one day of each food at a time. Short supplies turn amber. If food runs out, the clock stops and you can compare arrival dates.
 
-- **Forage** takes one day ashore. Keep your cargo and morale, but markets change and a delivery may expire.
-- **Press on** without rations and the crew loses 25 morale. Without a goat, Asha can carry only 350 kg until arrival. Both penalties can apply together. Select whole lots to abandon until the load fits. Check the loss at purchase cost and confirm with **Drop & fly**, or forage to keep everything.
+- **Land & forage** takes one day ashore. Keep your cargo and morale, but markets change and a delivery may expire.
+- **Press on** without rations and the crew loses 25 morale. Without a goat, Asha can carry only 350 kg until arrival. Both penalties can apply together. If the load fits, the flight resumes immediately. Otherwise tap illustrated lots to mark them for abandonment. Tap again to restore them. Wax seals protect goods reserved for a delivery you can still make. Check the weight and purchase cost of the marked lots, then confirm with **Drop & fly**. **Back** or **Escape** clears the marks and returns to the two courses.
 
 Visit the **Tavern** in Bombay, Goa or Colombo. A round costs 18 silver rupees and restores up to 25 morale. Accept one delivery at a time. Letters take no space. Supply goods orders from your own hold. The **Journal** tracks the destination, reward and deadline. Visit the destination tavern and tap **Deliver** by the end of the due date to collect payment. If you miss it, you keep the goods.
 

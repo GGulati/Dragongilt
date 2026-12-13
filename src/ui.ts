@@ -6,7 +6,16 @@ import { flightView, type FlightSpeed } from "./flight";
 import { Market } from "./market";
 import type { Cue } from "./audio";
 import { Control } from "@babylonjs/gui/2D/controls/control";
-import { Paint, gold, cream, ink, silver, type Hit, type Icon } from "./paint";
+import {
+  GoodsArt,
+  Paint,
+  gold,
+  cream,
+  ink,
+  silver,
+  type Hit,
+  type Icon,
+} from "./paint";
 import { atlas } from "./atlas";
 import {
   type Game,
@@ -44,6 +53,7 @@ export class Interface extends Control {
   lostSave = false;
   page = 0;
   private market: Market;
+  private goodsArt = new GoodsArt(() => this.redraw());
   private tavernArt = new Image();
   get flightTime() {
     return this.view === "Flight" ? (this.game.still ? 0 : this.elapsed) : null;
@@ -53,10 +63,10 @@ export class Interface extends Control {
   private speed: FlightSpeed = 1;
   private daySeconds = 0;
 
-  private cargoChoice = new CargoChoice();
+  private cargoChoice?: CargoChoice;
   private resolveShortage(drop?: number[]) {
     if (!(drop ? pressOn(this.game, drop) : forage(this.game))) return;
-    this.cargoChoice = new CargoChoice();
+    this.cargoChoice = undefined;
     this.paused = false;
     this.daySeconds = 0;
     this.play("work");
@@ -94,7 +104,13 @@ export class Interface extends Control {
       this.view = "Flight";
       this.paused = true;
     }
-    this.market = new Market(game, () => this.redraw(), change, play);
+    this.market = new Market(
+      game,
+      this.goodsArt,
+      () => this.redraw(),
+      change,
+      play,
+    );
     this.isHitTestVisible = false;
     this.isPointerBlocker = false;
   }
@@ -102,7 +118,10 @@ export class Interface extends Control {
     this.markAsDirty();
   }
   open(view: View) {
-    if (this.game.flight && view !== "Flight") return;
+    if (this.game.flight && view !== "Flight") {
+      if (view === "Harbor") this.cargoChoice?.back();
+      return;
+    }
     if (view === "Flight") {
       this.paused = this.game.still;
       this.elapsed = 0;
@@ -140,17 +159,16 @@ export class Interface extends Control {
     c.scale(ratio, ratio);
     const p = new Paint(c, w / ratio, h / ratio, this.hover);
     if (this.view === "Flight" && this.game.flight) {
-      if (grounded(this.game))
-        this.cargoChoice.draw(
-          p,
+      if (grounded(this.game)) {
+        this.cargoChoice ??= new CargoChoice(
           this.game,
-          () => {
-            this.play("tick");
-            this.redraw();
-          },
+          this.goodsArt,
+          () => this.redraw(),
+          () => this.play("tick"),
           (drop) => this.resolveShortage(drop),
         );
-      else
+        this.cargoChoice.draw(p);
+      } else
         flightView(p, this.game, this.paused, this.speed, (rate) => {
           this.paused = rate === null;
           if (rate) this.speed = rate;

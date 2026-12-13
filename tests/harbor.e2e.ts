@@ -179,7 +179,7 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
   await tap(785, 714); // Select 4× to resume the saved flight.
   await expect(canvas).toHaveAttribute("data-flight", "4", { timeout: 6500 });
   await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,0,0");
-  await tap(580, 710); // Forage, then automatically complete the last day.
+  await tap(439, 456); // Land & forage, then automatically complete the last day.
   await view("Harbor");
   await expect(canvas).toHaveAttribute("data-day", "6");
   await expect(canvas).toHaveAttribute("data-port", "Colombo");
@@ -303,10 +303,21 @@ test("a full hold, a hungry flight and an on-time tavern delivery", async ({
   await view("Flight");
   await tap(297, 790);
   await expect(canvas).toHaveAttribute("data-flight", "4", { timeout: 8000 });
-  await tap(286, 790); // Cannot continue 20 kg overweight.
-  await tap(341, 616); // Select one indigo lot, still aboard until confirmed.
+  await tap(195, 643); // Press on opens the hold.
+  await tap(87, 255); // Sealed indigo cannot be dropped.
+  await tap(195, 471); // One 10 kg crystal is too little.
+  await tap(195, 687); // Drop is disabled.
+  await tap(303, 471); // Both crystals would cover the shortfall.
+  await tap(195, 738); // Back discards the draft.
   await expect(canvas).toHaveAttribute("data-cargo", "7,0,0,2,0,0");
-  await tap(286, 790);
+  await tap(195, 643);
+  await tap(195, 687); // Nothing selected after returning.
+  await tap(303, 363); // Select one spare indigo.
+  await tap(303, 363); // Restore it.
+  await tap(195, 687); // Still cannot fly.
+  await tap(87, 471); // Select a different spare indigo.
+  await expect(canvas).toHaveAttribute("data-cargo", "7,0,0,2,0,0");
+  await tap(195, 687); // Confirm the 50 kg loss.
   await view("Harbor");
   await expect(canvas).toHaveAttribute("data-day", "5");
   await expect(canvas).toHaveAttribute("data-cargo", "6,0,0,2,0,0");

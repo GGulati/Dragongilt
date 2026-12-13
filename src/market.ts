@@ -18,7 +18,7 @@ import {
   type Game,
   type Port,
 } from "./game";
-import { Paint, cream, gold, ink } from "./paint";
+import { GoodsArt, Paint, cream, gold, ink } from "./paint";
 import type { Cue } from "./audio";
 
 type Order = { i: number; sell: boolean; quantity: number };
@@ -55,18 +55,17 @@ export class Market {
   private order?: Order;
   private report?: Page;
   private undoState?: Pick<Game, "cash" | "cargo" | "log" | "books">;
-  private sheet = new Image();
   private skyline = new Image();
   private port?: Port;
 
   constructor(
     private game: Game,
+    private art: GoodsArt,
     private redraw: () => void,
     private change: () => void,
     private play: (cue: Cue) => void,
   ) {
-    this.sheet.onload = this.skyline.onload = redraw;
-    this.sheet.src = "./goods.webp";
+    this.skyline.onload = redraw;
   }
 
   reset() {
@@ -172,31 +171,6 @@ export class Market {
     if (!max) p.c.restore();
   }
 
-  private illustration(p: Paint, i: number, x: number, y: number, r: number) {
-    const { c } = p;
-    if (this.sheet.naturalWidth) {
-      const tile = this.sheet.naturalWidth / 3;
-      c.save();
-      c.beginPath();
-      c.arc(x, y, r, 0, Math.PI * 2);
-      c.clip();
-      c.drawImage(
-        this.sheet,
-        (i % 3) * tile,
-        Math.floor(i / 3) * tile,
-        tile,
-        tile,
-        x - r,
-        y - r,
-        2 * r,
-        2 * r,
-      );
-      c.restore();
-    } else p.icon(goods[i], x, y, r * 1.4, dark);
-    p.ring(x, y, r, "#97662b");
-    p.ring(x, y, r + 2, "#b28b52a8");
-  }
-
   private card(
     p: Paint,
     i: number,
@@ -225,7 +199,7 @@ export class Market {
     if (body < 46) {
       // Very short windows have space for a single caption above the prices.
       const r = Math.min(14, body / 2 - 4);
-      this.illustration(p, i, x + r + 9, y + body / 2, r);
+      this.art.draw(p, i, x + r + 9, y + body / 2, r);
       p.text(goods[i], x + 2 * r + 17, y + body / 2, 17, dark, "left");
       if (n) label(p, "× " + n, x + w - 10, y + body / 2, 14, dark, "right");
       return;
@@ -236,7 +210,7 @@ export class Market {
       : Math.min((body - 52) / 2, w * 0.275);
     const cx = compact ? x + radius + 11 : center,
       cy = compact ? y + body / 2 : y + (body - 36) / 2;
-    this.illustration(p, i, cx, cy, radius);
+    this.art.draw(p, i, cx, cy, radius);
     const infoX = compact ? cx + radius + 8 : center;
     const infoY = compact ? cy : y + body - 23;
     const align = compact ? "left" : "center";

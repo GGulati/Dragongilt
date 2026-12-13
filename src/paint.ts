@@ -1,3 +1,4 @@
+import { goods } from "./world";
 import { crest } from "./crest";
 export const gold = "#edca83",
   silver = "#dbe7f0",
@@ -281,5 +282,39 @@ export class Paint {
       "center",
       1,
     );
+  }
+}
+
+// Share the same sprite sheet and medallions across Market, Cargo and flight.
+export class GoodsArt {
+  private sheet = new Image();
+  constructor(redraw: () => void) {
+    this.sheet.onload = redraw;
+    this.sheet.src = "./goods.webp";
+  }
+
+  draw(p: Paint, i: number, x: number, y: number, r: number) {
+    const { c } = p;
+    if (this.sheet.naturalWidth) {
+      const tile = this.sheet.naturalWidth / 3;
+      c.save();
+      c.beginPath();
+      c.arc(x, y, r, 0, Math.PI * 2);
+      c.clip();
+      c.drawImage(
+        this.sheet,
+        (i % 3) * tile,
+        Math.floor(i / 3) * tile,
+        tile,
+        tile,
+        x - r,
+        y - r,
+        2 * r,
+        2 * r,
+      );
+      c.restore();
+    } else p.icon(goods[i], x, y, r * 1.4, "#39231a");
+    p.ring(x, y, r, "#97662b");
+    p.ring(x, y, r + 2, "#b28b52a8");
   }
 }

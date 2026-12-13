@@ -19,6 +19,9 @@ import {
 import {
   abandonCost,
   accept,
+  sealed,
+  missesDelivery,
+  disposable,
   buyRound,
   deliver,
   offers,
@@ -149,4 +152,35 @@ test("old saves start with full morale and a round requires cash", () => {
   expect(buyRound(g)).toBe(true);
   expect(g.morale).toBe(100);
   expect(g.cash).toBe(0);
+});
+
+test("the dyers’ five lots are sealed until the delivery is out of reach", () => {
+  const g = storm(undefined, true);
+  expect(sealed(g, 0)).toBe(5);
+  expect(disposable(g, 0)).toBe(2);
+  const snapshot = structuredClone(g);
+  expect(pressOn(g, [3, 0, 0, 0, 0, 0])).toBe(false);
+  expect(g).toEqual(snapshot);
+  g.job!.due = g.day;
+  expect(disposable(g, 0)).toBe(7);
+  expect(pressOn(g, [3, 0, 0, 0, 0, 0])).toBe(true);
+});
+test("an exact fit can leave both crystals without breaking a seal", () => {
+  const g = storm(undefined, true);
+  expect(pressOn(g, [0, 0, 0, 2, 0, 0])).toBe(true);
+  expect(load(g)).toBe(350);
+  expect(g.flight?.loss).toBe(425);
+  expect(flyDay(g)).toBe(true);
+  expect(deliver(g)).toBe(true);
+  expect(g.cargo[0]).toBe(2);
+});
+
+test("the order needs time for an onward flight when landing elsewhere", () => {
+  const g = storm(undefined, true);
+  g.flight!.to = "Goa";
+  expect(missesDelivery(g, g.day + 1)).toBe(true);
+  expect(sealed(g, 0)).toBe(0);
+  g.job!.due += 5;
+  expect(missesDelivery(g, g.day + 1)).toBe(false);
+  expect(sealed(g, 0)).toBe(5);
 });

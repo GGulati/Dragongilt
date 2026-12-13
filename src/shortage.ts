@@ -1,210 +1,466 @@
-import { abandonCost, disposable, moraleStep, shortage } from "./crew";
+import {
+  abandonCost,
+  disposable,
+  missesDelivery,
+  moraleStep,
+  sealed,
+  shortage,
+} from "./crew";
 import { date, goods, load, money, weight, type Game } from "./game";
-import { cream, gold, ink, Paint } from "./paint";
+import { cream, gold, ink, type GoodsArt, type Paint } from "./paint";
 
-const warning = "#ffb589";
+const brown = "#432817",
+  seal = "#8a2e22";
+type Lot = { good: number; protected: boolean; marked: boolean };
+
+function caption(
+  p: Paint,
+  text: string,
+  x: number,
+  y: number,
+  width: number,
+  color = cream,
+  size = 16,
+  align: CanvasTextAlign = "center",
+) {
+  p.text(text, x, y, size, color, align, "Assistant", 0, 600, width);
+}
+
+function courseCard(
+  p: Paint,
+  art: HTMLImageElement,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  name: string,
+  arrival: string,
+  effect: string,
+  detail: string,
+  run: () => void,
+) {
+  const { c } = p;
+  const hot = p.hit(name, x, y, w, h, run);
+  const compact = h < 170;
+  c.save();
+  p.frame(x, y, w, h, ink, gold, 10);
+  c.clip();
+  if (art.naturalWidth) {
+    const scale = Math.max(w / art.naturalWidth, h / art.naturalHeight);
+    const dw = art.naturalWidth * scale,
+      dh = art.naturalHeight * scale;
+    c.drawImage(art, x + (w - dw) / 2, y + (h - dh) * 0.35, dw, dh);
+  }
+  const gradient = c.createLinearGradient(0, y, 0, y + h);
+  gradient.addColorStop(0, "#071020ea");
+  gradient.addColorStop(
+    compact ? 0.24 : 0.31,
+    compact ? "#07102077" : "#0710200c",
+  );
+  gradient.addColorStop(0.78, "#050d19cc");
+  gradient.addColorStop(1, "#050d19fc");
+  c.fillStyle = gradient;
+  c.fillRect(x, y, w, h);
+  c.restore();
+  if (hot) p.frame(x + 3, y + 3, w - 6, h - 6, "#edca8314", gold);
+  const left = x + (compact ? 14 : 20),
+    bottom = y + h;
+  const titleY = bottom - (compact ? 73 : 96);
+  p.small(
+    "Arrive " + arrival,
+    left,
+    y + (compact ? 17 : 27),
+    13,
+    cream,
+    "left",
+    1.5,
+  );
+  p.text(name, left, titleY, compact ? 24 : w > 390 ? 35 : 30, cream, "left");
+  p.ring(x + w - 36, titleY, 18, gold, hot ? gold : ink);
+  p.icon("arrow", x + w - 36, titleY, 20, hot ? ink : gold);
+  caption(
+    p,
+    effect,
+    left,
+    bottom - (compact ? 42 : 58),
+    w - 36,
+    gold,
+    w > 390 ? 19 : 17,
+    "left",
+  );
+  caption(
+    p,
+    detail,
+    left,
+    bottom - (compact ? 18 : 30),
+    w - 36,
+    cream,
+    w > 390 ? 18 : 16,
+    "left",
+  );
+}
+
 export class CargoChoice {
-  // This is a draft. A reload or choosing to forage must never remove cargo.
-  private drop = goods.map(() => 0);
-  private page = 0;
+  private coast = new Image();
+  private destination = new Image();
+  // Only the draft is edited. Reloading or going back leaves the save untouched.
+  private lots: Lot[] = [];
+  private first = 0;
 
-  draw(
-    p: Paint,
-    g: Game,
-    refresh: () => void,
-    resolve: (drop?: number[]) => void,
+  constructor(
+    private game: Game,
+    private art: GoodsArt,
+    private redraw: () => void,
+    private tick: () => void,
+    private resolve: (drop?: number[]) => void,
   ) {
-    const { w, h, c } = p,
+    this.coast.onload = this.destination.onload = redraw;
+    this.coast.src = "./coast.webp";
+    this.destination.src = "./" + game.flight!.to.toLowerCase() + ".webp";
+  }
+  back() {
+    if (!this.lots.length) return;
+    this.lots = [];
+    this.first = 0;
+    this.tick();
+    this.redraw();
+  }
+  draw(p: Paint) {
+    p.c.fillStyle = this.lots.length ? "#08101dbd" : "#080f1bee";
+    p.c.fillRect(0, 0, p.w, p.h);
+    if (this.lots.length) this.hold(p);
+    else this.courses(p);
+  }
+  private courses(p: Paint) {
+    const g = this.game,
+      to = g.flight!.to,
+      { hungry, tired, excess, limit } = shortage(g);
+    const { w, h } = p,
       mid = w / 2;
-    const { hungry, tired, excess, limit } = shortage(g);
-    const items = excess
-      ? goods.map((_, i) => i).filter((i) => disposable(g, i) > 0)
-      : [];
-    const shed = load({ cargo: this.drop });
-    const width = Math.min(w - 12, 460),
-      left = mid - width / 2 + 14,
-      right = w - left;
-    const spacious = h >= 500;
-    const rows = Math.min(
-      items.length,
-      Math.floor((h - (spacious ? 296 : 236)) / 50),
-    );
-    const pages = rows ? Math.ceil(items.length / rows) : 1;
-    this.page = Math.min(this.page, pages - 1);
-    const height = (excess ? 224 + rows * 50 : 184) + (h >= 500 ? 40 : 0);
-    const bottom = h - (h >= 500 ? 26 : 6),
-      top = bottom - height;
-    c.fillStyle = "#060d1c55";
-    c.fillRect(0, 0, w, h);
-    p.frame(mid - width / 2, top, width, height, ink, gold, 9);
-    const info = (
-      s: string,
-      y: number,
-      color = cream,
-      size = 16,
-      x = mid,
-      max = width - 30,
-    ) => p.text(s, x, y, size, color, "center", "Assistant", 0, 600, max);
-    if (spacious)
-      p.small(g.flight!.to + "  ·  One day to go", mid, top + 23, 12);
-    const head = top + (spacious ? 55 : 22);
-    p.text(
+    const split = w >= 600 && w > h * 0.96;
+    const short = h < 490;
+    const gap = short ? 10 : 18;
+    const head = short ? 70 : 144;
+    const width = split
+      ? Math.min(470, (w - 3 * gap) / 2)
+      : Math.min(468, w - 32);
+    const height = split
+      ? Math.min(345, h - head - 24)
+      : Math.min(280, (h - head - gap - 20) / 2);
+    const top = (h - head - (split ? height : height * 2 + gap)) / 2;
+    const y = top + head;
+    const title =
       hungry && tired
-        ? "Out of rations and goats"
+        ? "Out of provisions"
         : hungry
           ? "Out of rations"
-          : "Out of goats",
-      mid,
-      head,
-      spacious ? 28 : 24,
-    );
-    const consequences = [];
-    if (hungry)
-      consequences.push(
-        "Morale " +
-          g.morale +
-          "% → " +
-          Math.max(0, g.morale - moraleStep) +
-          "%",
-      );
-    if (tired) consequences.push("Asha’s limit " + limit + " kg");
-    info(
-      "Fly hungry  ·  " + consequences.join("  ·  "),
-      head + 26,
-      warning,
-      15,
-    );
-    if (excess) {
-      const y = head + 58;
-      info(
-        "Abandon at least " + excess + " kg",
-        y,
-        gold,
-        17,
+          : "Out of goats";
+    const job = g.job;
+    const due = job
+      ? (job.good === null
+          ? "Letter"
+          : job.quantity + " × " + goods[job.good]) +
+        " due in " +
+        job.to +
+        " by " +
+        date({ day: job.due }, false)
+      : "A storm has added a day to the flight.";
+    if (!short)
+      p.small(
+        date(g, false) + "   ·   A day from " + to,
         mid,
-        pages > 1 ? width - 124 : width - 30,
+        top + 20,
+        13,
+        gold,
+        "center",
+        1.5,
       );
-      if (pages > 1) {
-        const turn = (n: number) => () => {
-          this.page += n;
-          refresh();
-        };
-        p.button("‹", left, y - 20, 44, 40, this.page ? turn(-1) : null);
-        p.button(
-          "›",
-          right - 44,
-          y - 20,
-          44,
-          40,
-          this.page + 1 < pages ? turn(1) : null,
+    p.text(title, mid, top + (short ? 17 : 64), short ? 26 : split ? 40 : 33);
+    caption(
+      p,
+      due,
+      mid,
+      top + (short ? 47 : 104),
+      w - 30,
+      cream,
+      short ? 16 : 18,
+    );
+
+    const late = missesDelivery(g, g.day + 2);
+    const noTime = missesDelivery(g, g.day + 1);
+    courseCard(
+      p,
+      this.coast,
+      split ? mid - width - gap / 2 : mid - width / 2,
+      y,
+      width,
+      height,
+      "Land & forage",
+      date({ day: g.day + 2 }, false),
+      "Keep all cargo. Feed everyone.",
+      late ? "Miss the delivery." : "Spend one day ashore.",
+      () => this.resolve(),
+    );
+
+    const loss = hungry ? Math.min(moraleStep, g.morale) : 0;
+    const morale = loss ? "Lose " + loss + " morale." : "Morale unchanged.";
+    const effect = noTime
+      ? "Miss the delivery. "
+      : job?.to === to
+        ? "Arrive on time. "
+        : "Fly hungry. ";
+    const detail = excess
+      ? "Choose at least " + excess + " kg to leave."
+      : tired
+        ? "Your load fits Asha’s " + limit + " kg limit."
+        : "Keep all cargo.";
+    courseCard(
+      p,
+      this.destination,
+      split ? mid + gap / 2 : mid - width / 2,
+      split ? y : y + height + gap,
+      width,
+      height,
+      "Press on",
+      date({ day: g.day + 1 }, false),
+      effect + morale,
+      detail,
+      () => {
+        if (!excess) return this.resolve(goods.map(() => 0));
+        this.lots = goods.flatMap((_, good) => {
+          const reserved = sealed(g, good);
+          return Array.from(
+            { length: reserved + disposable(g, good) },
+            (_, i) => ({ good, protected: i < reserved, marked: false }),
+          );
+        });
+        this.tick();
+        this.redraw();
+      },
+    );
+  }
+  private hold(p: Paint) {
+    const g = this.game,
+      { limit, excess, hungry } = shortage(g);
+    const drop = goods.map(() => 0);
+    for (const lot of this.lots) if (lot.marked) drop[lot.good]++;
+    const shed = load({ cargo: drop }),
+      ready = shed >= excess;
+    const { w, h } = p,
+      mid = w / 2;
+    const compact = h < 580;
+    const width = Math.min(compact ? 560 : 474, w - 24),
+      left = mid - width / 2;
+    const head = compact ? 64 : 119,
+      foot = compact ? 60 : 87;
+    const actions = compact ? 66 : 150;
+    // Prefer the three-by-three hold on phones, using wider rows in landscape.
+    const available = h - actions - head - foot - 12;
+    const maxRows = Math.floor(available / 64);
+    const maxCols = Math.floor((width - 32) / 68);
+    const cols =
+      this.lots.length <= 9
+        ? Math.min(maxCols, Math.max(3, Math.ceil(this.lots.length / maxRows)))
+        : maxCols;
+    const rows = Math.min(Math.ceil(this.lots.length / cols), maxRows);
+    const cell = Math.min(
+      (width - 32) / cols,
+      available / rows,
+      compact ? 84 : 108,
+    );
+    const size = cols * rows,
+      pages = Math.ceil(this.lots.length / size);
+    const page = Math.floor(this.first / size);
+    const height = head + foot + rows * cell;
+    const top = (h - height - actions) / 2,
+      bottom = top + height;
+    p.frame(left, top, width, height, "#f5dfb7", "#986535", 10);
+    p.frame(
+      left + 7,
+      top + 7,
+      width - 14,
+      height - 14,
+      "transparent",
+      "#9c6a3c89",
+    );
+    const title =
+      shed === 0
+        ? "Mark " + excess + " kg to leave"
+        : ready
+          ? shed + " kg marked"
+          : "Mark " + (excess - shed) + " kg more";
+    const ty = top + (compact ? 25 : 58);
+    if (!compact)
+      p.small("Cargo   ·   " + g.flight!.to, mid, top + 26, 13, "#864623");
+    p.text(
+      title,
+      mid,
+      ty,
+      compact ? 22 : 30,
+      brown,
+      "center",
+      "EB Garamond",
+      0,
+      400,
+      width - (pages > 1 ? 124 : 32),
+    );
+    caption(
+      p,
+      "Tap to mark or restore a lot." +
+        (pages > 1 ? "   " + (page + 1) + " / " + pages : ""),
+      mid,
+      ty + (compact ? 22 : 31),
+      width - 110,
+      brown,
+      compact ? 14 : 16,
+    );
+    if (pages > 1) {
+      for (const direction of [-1, 1]) {
+        const x = mid + direction * (width / 2 - 34);
+        const target = page + direction;
+        const enabled = target >= 0 && target < pages;
+        const hot =
+          enabled &&
+          p.hit(
+            direction === 1 ? "Next lots" : "Previous lots",
+            x - 22,
+            ty - 13,
+            44,
+            44,
+            () => {
+              this.first = target * size;
+              this.tick();
+              this.redraw();
+            },
+          );
+        p.ring(
+          x,
+          ty + 9,
+          18,
+          enabled ? brown : "#aa926f",
+          hot ? gold : "transparent",
+        );
+        p.line(
+          x - direction * 4,
+          ty + 2,
+          x + direction * 3,
+          ty + 9,
+          enabled ? brown : "#aa926f",
+          2,
+        );
+        p.line(
+          x - direction * 4,
+          ty + 16,
+          x + direction * 3,
+          ty + 9,
+          enabled ? brown : "#aa926f",
+          2,
         );
       }
-      const start = this.page * rows;
-      items.slice(start, start + rows).forEach((i, row) => {
-        const cy = y + 49 + row * 50;
-        const count = this.drop[i],
-          aboard = g.cargo[i] - count;
-        const adjust = (n: number) => () => {
-          this.drop[i] += n;
-          refresh();
-        };
-        const needed = g.job?.good === i ? g.job.quantity : 0;
-        p.icon(goods[i], left + 12, cy, 23);
-        p.text(goods[i], left + 32, cy - 8, 19, cream, "left");
-        p.text(
-          weight[i] +
-            " kg each  ·  " +
-            aboard +
-            " left" +
-            (needed ? " / " + needed + " due" : ""),
-          left + 32,
-          cy + 11,
-          14,
-          aboard < needed ? warning : gold,
-          "left",
-          "Assistant",
-          0,
-          600,
-          width - 194,
-        );
-        p.button(
-          "−",
-          right - 126,
-          cy - 22,
-          44,
-          44,
-          count ? adjust(-1) : null,
-          false,
-          "Keep " + i,
-        );
-        p.text(String(count), right - 63, cy, 21, count ? warning : cream);
-        p.button(
-          "+",
-          right - 44,
-          cy - 22,
-          44,
-          44,
-          shed < excess && count < disposable(g, i) ? adjust(1) : null,
-          false,
-          "Drop " + i,
-        );
-      });
-      info(
-        load(g) -
-          shed +
-          " / " +
-          limit +
-          " kg   ·   Loss " +
-          money(abandonCost(g, this.drop)),
-        bottom - 111,
-        shed >= excess ? "#a8e0c6" : warning,
-      );
     }
-    const job = g.job;
-    const short =
-      job &&
-      job.good !== null &&
-      g.cargo[job.good] - this.drop[job.good] < job.quantity
-        ? goods[job.good]
-        : null;
-    const late = job && g.day + 2 > job.due;
-    const note = late
-      ? "Foraging misses the delivery deadline"
-      : short
-        ? "Short of " + short + " for delivery"
-        : "Foraging feeds both and keeps all cargo";
-    info(note, bottom - 88, short || late ? warning : cream, 15);
-    const bw = (right - left - 10) / 2;
-    for (const i of [0, 1]) {
-      const x = i ? right - bw : left;
-      info(
-        "Arrive " + date({ day: g.day + 2 - i }, false),
-        bottom - 64,
-        gold,
-        15,
-        x + bw / 2,
-        bw,
-      );
-    }
-    p.button(
-      "Forage +1 day",
-      left,
-      bottom - 50,
-      bw,
-      44,
-      () => resolve(),
-      false,
-      "Forage",
+    p.line(
+      left + 24,
+      top + head - 3,
+      left + width - 24,
+      top + head - 3,
+      "#b3884c",
     );
+    this.lots.slice(page * size, (page + 1) * size).forEach((lot, i) => {
+      const cx = mid + ((i % cols) - (cols - 1) / 2) * cell;
+      const cy = top + head + (Math.floor(i / cols) + 0.5) * cell;
+      const r = Math.min(cell * 0.34, (cell - 23) / 2);
+      const id = "Lot " + (page * size + i);
+      const hot =
+        !lot.protected &&
+        (lot.marked || !ready) &&
+        p.hit(id, cx - cell / 2, cy - cell / 2, cell, cell, () => {
+          lot.marked = !lot.marked;
+          this.tick();
+          this.redraw();
+        });
+      p.c.save();
+      if (lot.protected) p.c.globalAlpha = 0.62;
+      this.art.draw(p, lot.good, cx, cy - 6, r);
+      p.c.restore();
+      if (lot.protected) {
+        p.ring(cx + r * 0.7, cy + r * 0.55, 11, gold, seal);
+        p.icon("letter", cx + r * 0.7, cy + r * 0.55, 14, cream);
+      } else {
+        if (hot) p.ring(cx, cy - 6, r + 3, seal);
+        if (lot.marked) {
+          p.ring(cx, cy - 6, r, seal, "#71221ac2");
+          const d = r * 0.39;
+          p.line(cx - d, cy - 6 - d, cx + d, cy - 6 + d, cream, 3);
+          p.line(cx - d, cy - 6 + d, cx + d, cy - 6 - d, cream, 3);
+        }
+        caption(p, weight[lot.good] + " kg", cx, cy + r + 3, cell, brown, 14);
+      }
+    });
+    const ordered = g.job?.good;
+    const reserved = ordered != null ? sealed(g, ordered) : 0;
+    const sy = bottom - (compact ? 43 : 60);
+    p.line(
+      left + 24,
+      bottom - foot + 2,
+      left + width - 24,
+      bottom - foot + 2,
+      "#b3884c",
+    );
+    const note =
+      reserved && ordered != null
+        ? reserved + " × " + goods[ordered] + " sealed for delivery"
+        : "Asha can carry " + limit + " kg until landing.";
+    caption(p, note, mid, sy, width - 32, seal, compact ? 15 : 17);
+    caption(
+      p,
+      "Aboard " +
+        (load(g) - shed) +
+        " / " +
+        limit +
+        " kg    ·    Loss " +
+        money(abandonCost(g, drop)),
+      mid,
+      bottom - (compact ? 21 : 28),
+      width - 32,
+      brown,
+      compact ? 16 : 19,
+    );
+    if (!compact)
+      caption(
+        p,
+        "Arrive " +
+          date({ day: g.day + 1 }, false) +
+          (hungry && g.morale > 0
+            ? "   ·   −" + Math.min(g.morale, moraleStep) + " morale"
+            : ""),
+        mid,
+        bottom + 27,
+        width,
+      );
+    const label = shed ? "Drop " + shed + " kg & fly" : "Drop & fly";
     p.button(
-      excess ? "Drop & fly" : "Press on",
-      right - bw,
-      bottom - 50,
-      bw,
-      44,
-      shed >= excess ? () => resolve(this.drop) : null,
+      label,
+      compact ? left + 108 : left + 8,
+      bottom + (compact ? 10 : 49),
+      width - (compact ? 108 : 16),
+      compact ? 48 : 52,
+      ready ? () => this.resolve(drop) : null,
       true,
-      "Press on",
     );
+    if (compact) p.button("Back", left, bottom + 10, 98, 48, () => this.back());
+    else {
+      const hot = p.hit("Back", left, bottom + 102, width, 48, () =>
+        this.back(),
+      );
+      caption(
+        p,
+        "‹   Back to courses",
+        mid,
+        bottom + 126,
+        width,
+        hot ? cream : gold,
+        18,
+      );
+    }
   }
 }
