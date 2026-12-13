@@ -1,3 +1,6 @@
+import { CargoChoice } from "./shortage";
+import { pressOn } from "./crew";
+import { tavern, jobLabel } from "./tavern";
 import { rumour } from "./economy";
 import { flightView, type FlightSpeed } from "./flight";
 import { Market } from "./market";
@@ -22,7 +25,14 @@ import {
   forage,
 } from "./game";
 
-const panels = ["Market", "Cargo", "Dragon", "Journal", "Settings"] as const;
+const panels = [
+  "Market",
+  "Cargo",
+  "Tavern",
+  "Dragon",
+  "Journal",
+  "Settings",
+] as const;
 type Panel = (typeof panels)[number];
 export type View = Panel | "Harbor" | "Atlas" | "Flight";
 
@@ -34,6 +44,7 @@ export class Interface extends Control {
   lostSave = false;
   page = 0;
   private market: Market;
+  private tavernArt = new Image();
   get flightTime() {
     return this.view === "Flight" ? (this.game.still ? 0 : this.elapsed) : null;
   }
@@ -42,8 +53,10 @@ export class Interface extends Control {
   private speed: FlightSpeed = 1;
   private daySeconds = 0;
 
-  private forageAndResume() {
-    if (!forage(this.game)) return;
+  private cargoChoice = new CargoChoice();
+  private resolveShortage(drop?: number[]) {
+    if (!(drop ? pressOn(this.game, drop) : forage(this.game))) return;
+    this.cargoChoice = new CargoChoice();
     this.paused = false;
     this.daySeconds = 0;
     this.play("work");
@@ -96,6 +109,10 @@ export class Interface extends Control {
       this.daySeconds = 0;
       this.speed = 1;
     }
+    if (view === "Tavern" && !this.tavernArt.src) {
+      this.tavernArt.onload = () => this.redraw();
+      this.tavernArt.src = "./tavern.webp";
+    }
     this.market.reset();
     this.hover = "";
     this.page = 0;
@@ -117,19 +134,23 @@ export class Interface extends Control {
     c.scale(ratio, ratio);
     const p = new Paint(c, w / ratio, h / ratio, this.hover);
     if (this.view === "Flight" && this.game.flight) {
-      flightView(
-        p,
-        this.game,
-        this.paused,
-        this.speed,
-        (rate) => {
+      if (grounded(this.game))
+        this.cargoChoice.draw(
+          p,
+          this.game,
+          () => {
+            this.play("tick");
+            this.redraw();
+          },
+          (drop) => this.resolveShortage(drop),
+        );
+      else
+        flightView(p, this.game, this.paused, this.speed, (rate) => {
           this.paused = rate === null;
           if (rate) this.speed = rate;
           this.play("tick");
           this.redraw();
-        },
-        () => this.forageAndResume(),
-      );
+        });
     } else if (this.view === "Atlas") {
       atlas(
         p,
@@ -162,6 +183,17 @@ export class Interface extends Control {
           }
         },
         () => this.open("Market"),
+      );
+    } else if (this.view === "Tavern") {
+      tavern(
+        p,
+        this.game,
+        this.tavernArt,
+        (cue) => {
+          this.play(cue);
+          this.change();
+        },
+        () => this.open("Harbor"),
       );
     } else if (this.view === "Market" || this.view === "Cargo") {
       this.market.draw(p, this.view === "Market", this.destination, () =>
@@ -295,25 +327,26 @@ export class Interface extends Control {
     p.diamond(dx, y, 5);
     p.text(date(g), dx + 16, y + 1, 20, cream, "left");
     c.shadowBlur = 0;
-    const bw = mobile ? Math.min(162, w * 0.39) : w < 1000 ? 178 : 222,
+    const bw = mobile ? Math.min(162, w * 0.32) : w < 1000 ? 178 : 222,
       bh = mobile ? 56 : compact ? 54 : 66;
     const bx = w - margin - bw,
       by = h - bottom - bh + (compact ? 3 : 8);
     const gap = mobile
-      ? (bx - margin - 7) / 3
-      : Math.min(102, (bx - margin - 266) / 3.5);
+      ? (bx - margin - 7) / 4
+      : Math.min(102, (bx - margin - 266) / 4.35);
     const cy = by + bh / 2 - (mobile ? 9 : 12);
     const actions: [Icon, Panel][] = [
       ["market", "Market"],
       ["cargo", "Cargo"],
       ["journal", "Journal"],
+      ["tavern", "Tavern"],
     ];
     actions.forEach(([key, name], i) => {
-      const x = mobile ? margin + gap * (i + 0.43) : bx - gap * (3.1 - i);
+      const x = mobile ? margin + gap * (i + 0.43) : bx - gap * (4.1 - i);
       const hot = p.hit(name, x - gap / 2, cy - 29, gap, 79, () =>
         this.open(name),
       );
-      const r = mobile ? 21 : compact ? 22 : 27;
+      const r = Math.min(gap * 0.43, mobile ? 21 : compact ? 22 : 27);
       p.ring(
         x,
         cy,
@@ -323,11 +356,17 @@ export class Interface extends Control {
       );
       p.ring(x, cy, r - 3, "#dcaf6544");
       p.icon(key, x, cy, r, hot ? cream : gold);
+      if (name === "Tavern" && (g.job?.to === g.port || g.morale < 100)) {
+        const dx = x + r * 0.74,
+          dy = cy - r * 0.74;
+        p.ring(dx, dy, 8, ink, gold);
+        p.text("!", dx, dy + 1, 14, ink, "center", "Assistant", 0, 600);
+      }
       p.text(
         name,
         x,
         cy + r + 16,
-        mobile ? 15 : 18,
+        gap < 53 ? 12 : gap < 70 ? 14 : mobile ? 15 : 18,
         cream,
         "center",
         "EB Garamond",
@@ -344,7 +383,7 @@ export class Interface extends Control {
     p.frame(bx + 4, by + 4, bw - 8, bh - 8, "transparent", "#81582a", 6);
     p.icon("compass", bx + bw * 0.19, by + bh / 2, bw * 0.188, "#3f2917");
     p.text(
-      "Open Atlas",
+      mobile && bw < 140 ? "Atlas" : "Open Atlas",
       bx + bw * 0.61,
       by + bh / 2 + 1,
       mobile ? 14 : w < 1000 ? 16 : 19,
@@ -389,7 +428,7 @@ export class Interface extends Control {
       p.text("Asha", ax, ay + 1, 16, cream, "center", "Cinzel", 1, 600);
     }
   }
-  private panel(p: Paint, name: Exclude<Panel, "Cargo" | "Market">) {
+  private panel(p: Paint, name: Exclude<Panel, "Cargo" | "Market" | "Tavern">) {
     const { w, h, c } = p,
       g = this.game;
     const pw = Math.min(525, w - 24),
@@ -453,17 +492,37 @@ export class Interface extends Control {
       p.text("Dragongilt    ·    The Monsoon Trade", mid, y + ph - 40, 16);
     } else if (name === "Journal") {
       p.small(date(g), mid, y + 90);
-      const lines = g.log.length
-        ? g.log
-        : [
-            "Our first voyage",
-            "Buy indigo in Bombay.",
-            "Sell it in Goa for a profit.",
-            "Bring pepper home to Bombay.",
-            "Pack one lot of each food per day.",
-          ];
+      const lines = g.job
+        ? [
+            jobLabel(g.job) + " → " + g.job.to + " tavern",
+            "Due " +
+              date({ day: g.job.due }, false) +
+              " · " +
+              money(g.job.reward),
+            ...g.log.slice(0, 3),
+          ]
+        : g.log.length
+          ? g.log
+          : [
+              "Our first voyage",
+              "Buy indigo in Bombay.",
+              "Sell it in Goa for a profit.",
+              "Bring pepper home to Bombay.",
+              "Pack one lot of each food per day.",
+            ];
       lines.forEach((s, i) =>
-        p.text(s, mid, y + 120 + (i * (ph - 175)) / 5, pw < 390 ? 17 : 21),
+        p.text(
+          s,
+          mid,
+          y + 120 + (i * (ph - 175)) / 5,
+          pw < 390 ? 17 : 21,
+          g.job && i < 2 ? gold : cream,
+          "center",
+          "EB Garamond",
+          0,
+          400,
+          pw - 38,
+        ),
       );
       p.line(left, y + ph - 52, right, y + ph - 52, "#b18c54a8");
       p.text(money(g.cash, true), mid, y + ph - 27, 19, silver);

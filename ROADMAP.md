@@ -13,7 +13,7 @@ Give the captain a reason to weigh weather risk against cargo space before leavi
 - **Recover from delays.** Give the player a way to land and forage if supplies run short. Explain the time cost and record the outcome in the Journal.
 - **Resume safely.** Save flight progress and weather locally. Reloading mid-flight should preserve the forecast and never charge twice for the same day. Support reduced motion and offline play.
 
-**Flight check.** From a new game, depart Bombay for Colombo with four days of food. The storm on the second day extends the flight to five days. Foraging adds a day ashore. Pack the extra day of food before departure to arrive in five days instead of six.
+**Flight check.** From a new game, depart Bombay for Colombo with four days of food. The storm on the second day extends the flight to five days. Foraging adds a day ashore. Pack the extra day of food before departure to arrive in five days with no hunger penalties.
 
 ### Second · 2.1 Dynamic economy
 
@@ -24,6 +24,17 @@ Use elapsed game days from the flight simulation to replenish local inventories 
 - Show last-known prices and their dates for ports the player has visited. Use market rumours to hint at new opportunities.
 
 **Trading check.** From a new game, take five indigo lots to Goa, sell them and bring four pepper lots back to Bombay. Sell the pepper and open the Ledger’s Voyages tab. With 12 silver rupees of food consumed each way, the two one-day legs net 56 and 60 silver rupees respectively.
+
+### Third · 2.4 Dragon fatigue, crew morale and taverns
+
+Give the captain a reason to risk a hungry flight. A delivery due tomorrow might pay enough to justify losing some cargo and buying the crew a round.
+
+- **Forage or press on.** When a delay leaves either food short, stop the clock and show both arrival dates. Foraging costs one day ashore. Pressing on without rations costs 25 morale. Flying without a goat tires the dragon and temporarily lowers carrying capacity. Both consequences apply if both supplies run out.
+- **Choose what to abandon.** Show the reduced limit, kilograms to shed and value of the selected lots. Flag any delivery affected. If overloaded, require the captain to choose enough cargo to get under the limit and confirm the loss before continuing. Allow a return to foraging before confirmation. Keep the regular Cargo view read-only.
+- **Buy a round.** Give Bombay, Goa and Colombo their own taverns. A round costs 18 silver rupees and restores up to 25 morale.
+- **Find work.** Offer messages and goods deliveries at each tavern. Show destination, deadline, reward and required cargo space. A message takes no hold space. A goods delivery requires the promised lots at hand-in. Track accepted jobs in the Journal and pay once at the destination.
+
+**Delivery check.** Accept the dyers’ order. Leave Bombay for Colombo with four days of supplies, seven lots of indigo and two of chrysalisk. That fills the 650 kg hold. After four flight days, 370 kg remains. With a tired limit of 350 kg, the captain could lose one 50 kg indigo lot or both 10 kg chrysalisk lots to meet a deadline. Compare that with arriving a day later with the entire shipment. Verify that buying a round restores morale and reloading never repeats a loss or a reward.
 
 ## Phase 2 backlog
 
@@ -43,4 +54,4 @@ Start with an egg or a newly hatched dragon. Let the player name their companion
 ## Later phases
 
 - **2.3 Encounters** moves out of Phase 2. Defer the encounter system and narrative events, including pirates, wild dragons, rescues and inspections.
-- **2.4 Dragon and crew management** and **2.5 Progression and world expansion** remain on the backlog. Their timing is open.
+- **2.5 Progression and world expansion** remains on the backlog. Its timing is open.

@@ -176,6 +176,7 @@ async function start() {
     const view = (
       {
         m: "Market",
+        t: "Tavern",
         d: "Dragon",
         c: "Cargo",
         a: "Atlas",

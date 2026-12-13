@@ -1,0 +1,152 @@
+import { test, expect } from "vitest";
+import {
+  begin,
+  depart,
+  flyDay,
+  forage,
+  flightPlan,
+  grounded,
+  holdLabel,
+  trade,
+  load,
+  provision,
+  restore,
+  goods,
+  rations,
+  goats,
+  ports,
+} from "../src/game";
+import {
+  abandonCost,
+  accept,
+  buyRound,
+  deliver,
+  offers,
+  pressOn,
+  shortage,
+} from "../src/crew";
+
+function storm(extra?: number, full = false) {
+  const g = begin();
+  expect(accept(g, 1)).toBe(true);
+  expect(provision(g, "Colombo")).toBe(true);
+  if (extra !== undefined) expect(trade(g, extra, false)).toBe(true);
+  if (full) {
+    expect(trade(g, 0, false, 7)).toBe(true);
+    expect(trade(g, 3, false, 2)).toBe(true);
+    expect(load(g)).toBe(650);
+  }
+  expect(depart(g, "Colombo")).toBe(true);
+  for (let i = 0; i < 4; i++) expect(flyDay(g)).toBe(true);
+  expect(grounded(g)).toBe(true);
+  return g;
+}
+const none = goods.map(() => 0);
+test("a hungry leg needs a valid cargo selection and commits it only once across reloads", () => {
+  const g = storm(undefined, true);
+  expect(shortage(g)).toEqual({
+    tired: true,
+    hungry: true,
+    limit: 350,
+    excess: 20,
+  });
+  const snapshot = structuredClone(g);
+  for (const bad of [
+    [],
+    none,
+    [0, 0, 0, 1, 0, 0],
+    [-1, 0, 0, 0, 0, 0],
+    [0.5, 0, 0, 0, 0, 0],
+    [0, 0, 0, 3, 0, 0],
+    [1, 0, 0, 0, 0, -1],
+  ]) {
+    expect(pressOn(g, bad)).toBe(false);
+    expect(g).toEqual(snapshot);
+  }
+  const drop = [1, 0, 0, 0, 0, 0];
+  expect(abandonCost(g, drop)).toBe(45);
+  expect(abandonCost(g, [0, 0, 0, 2, 0, 0])).toBe(425);
+  expect(pressOn(g, drop)).toBe(true);
+  const resumed = restore(structuredClone(g));
+  expect(pressOn(resumed, drop)).toBe(false);
+  expect(forage(resumed)).toBe(false);
+  expect(flightPlan(resumed).arrival).toBe(5);
+  expect(resumed.morale).toBe(75);
+  expect(load(resumed)).toBe(320);
+  expect(resumed.cash).toBe(snapshot.cash);
+  expect(buyRound(resumed)).toBe(false);
+  expect(flyDay(resumed)).toBe(true);
+  expect(holdLabel(resumed)).toBe("320 / 650 kg");
+  expect(resumed.books.voyages[0].profit).toBe(-45);
+  expect(buyRound(resumed)).toBe(true);
+  expect(buyRound(resumed)).toBe(false);
+  expect(resumed.morale).toBe(100);
+  expect(deliver(resumed)).toBe(true);
+  expect(resumed.cash).toBe(snapshot.cash + 400 - 18);
+  expect(resumed.cargo[0]).toBe(1);
+  expect(resumed.books.basis[0]).toBe(45);
+  expect(resumed.books.voyages[0].profit).toBe(-45 - 18 + 400 - 225);
+  expect(deliver(restore(resumed))).toBe(false);
+});
+
+test("foraging preserves the cargo and morale but costs the contract", () => {
+  const g = storm(undefined, true);
+  const cargo = g.cargo.slice();
+  expect(forage(g)).toBe(true);
+  expect(g.job?.due).toBe(g.day);
+  expect(pressOn(g, none)).toBe(false);
+  expect(flyDay(g)).toBe(true);
+  expect(g.job).toBeNull();
+  expect(g.morale).toBe(100);
+  expect(g.cargo).toEqual(cargo);
+  expect(g.books.voyages[0].profit).toBe(0);
+  expect(deliver(g)).toBe(false);
+});
+test.each([rations, goats])(
+  "only the missing meal incurs a penalty with a reserve of slot %i",
+  (extra) => {
+    const g = storm(extra);
+    expect(shortage(g).limit).toBe(extra === goats ? 650 : 350);
+    const drop = none.slice();
+    drop[extra] = 1;
+    expect(pressOn(g, drop)).toBe(false);
+    expect(pressOn(g, none)).toBe(true);
+    expect(g.morale).toBe(extra === rations ? 100 : 75);
+    expect(flyDay(g)).toBe(true);
+    expect(g.cargo).toEqual(none);
+    expect(deliver(g)).toBe(false);
+    expect(trade(g, 0, false, 5)).toBe(true);
+    expect(deliver(g)).toBe(true);
+  },
+);
+test("every port offers both kinds of work and a letter needs no hold space", () => {
+  const g = begin();
+  for (const port of ports) {
+    const jobs = offers({ ...g, port });
+    expect(jobs.map((j) => j.good === null)).toEqual([true, false]);
+    expect(jobs.every((j) => j.to !== port && j.due > g.day)).toBe(true);
+  }
+  expect(accept(g, 0)).toBe(true);
+  expect(load(g)).toBe(140);
+  expect(accept(g, 1)).toBe(false);
+  expect(deliver(g)).toBe(false);
+  expect(depart(g, "Goa")).toBe(true);
+  expect(flyDay(g)).toBe(true);
+  expect(deliver(g)).toBe(true);
+  expect(g.cash).toBe(1436);
+  expect(deliver(g)).toBe(false);
+});
+test("old saves start with full morale and a round requires cash", () => {
+  const { morale, job, ...old } = begin();
+  const g = restore(old);
+  expect(g.morale).toBe(morale);
+  expect(g.job).toBe(job);
+  expect(buyRound(g)).toBe(false);
+  g.morale = 90;
+  g.cash = 17;
+  expect(buyRound(g)).toBe(false);
+  g.cash = 18;
+  expect(buyRound(g)).toBe(true);
+  expect(g.morale).toBe(100);
+  expect(g.cash).toBe(0);
+});

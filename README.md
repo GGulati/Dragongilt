@@ -4,17 +4,22 @@ A single-player trading game for mobile and desktop browsers. Start with 1,400 s
 
 ## Play
 
-Tap a control or use **M** for Market, **C** for Cargo, **J** for Journal, **D** for Asha, **A** for Atlas and **Escape** to return. Cargo shows illustrated cards for the lots aboard and is read-only. In Market, tap a price to buy or sell one lot. Hold a price to increase the quantity, then release to trade the displayed total. Slide off the button to cancel. The total accounts for each lot moving the price as you trade. Undo reverses the last order while the Market stays open, including changes to stock and profit.
+Tap a control or use **M** for Market, **C** for Cargo, **J** for Journal, **T** for Tavern, **D** for Asha, **A** for Atlas and **Escape** to return. Cargo shows illustrated cards for the lots aboard and is read-only. In Market, tap a price to buy or sell one lot. Hold a price to increase the quantity, then release to trade the displayed total. Slide off the button to cancel. The total accounts for each lot moving the price as you trade. Undo reverses the last order while the Market stays open, including changes to stock and profit.
 
-Each port has its own stock. Scarce goods get more expensive and surpluses drive prices down. Local producers and buyers adjust supplies every game day. Cargo shows the average cost of each stack. Open the **Ledger** from Market or Cargo to see the last prices you saw at each port and a rumour about current demand. Check **Voyages** to compare the last six passages. Each row counts sales made at the arrival port until the next departure. Net per day subtracts the cost of goods sold and food consumed, then divides by elapsed travel days, including foraging. Starting supplies and goods from older saves use local purchase prices as their opening cost.
+Each port has its own stock. Scarce goods get more expensive and surpluses drive prices down. Local producers and buyers adjust supplies every game day. Cargo shows the average cost of each stack. Open the **Ledger** from Market or Cargo to see the last prices you saw at each port and a rumour about current demand. Check **Voyages** to compare the last six passages. Each row counts sales and delivery payments at the arrival port until the next departure. Net per day deducts the cost of goods sold, delivered or abandoned, crew rounds and food consumed, then divides by elapsed travel days, including foraging. Starting supplies and goods from older saves use local purchase prices as their opening cost.
 
 Market and Cargo show how many days of food the crew and Asha have separately. Select a destination in the Atlas to compare both supplies with that flight. The Market’s **Stock up** button buys just the missing provisions. Opening the Atlas again clears the route, as does arriving at a new port.
 
 Pack one lot of rations for the crew and one goat for Asha per flight day. Both take up space and can be traded. New captains start with two days of each. Older saves receive up to two days of food if space permits. At the atlas, select a port to check the hold. You can buy missing supplies at local market prices or sell cargo to free space. If you cannot afford supplies, a day of work at the roost earns 12 silver rupees. Departure has no fee.
 
-The Atlas shows seasonal winds, estimated flight time and storm risk. A diversion adds one flight day. After buying the essentials, choose **Reserve** to pack for a possible delay. Flight consumes one day of each food at a time. If either supply runs out before arrival, **Forage** replaces the missing food at the cost of a day ashore. Check the Journal for actual journey time. The expected arrival date includes any necessary foraging as soon as a diversion occurs. Short supplies turn amber. Markets continue to change while you forage.
+The Atlas shows seasonal winds, estimated flight time and storm risk. A diversion adds one flight day. After buying the essentials, choose **Reserve** to pack for a possible delay. Flight consumes one day of each food at a time. Short supplies turn amber. If food runs out, the clock stops and you can compare arrival dates.
 
-Use the pause or play icon to stop and resume. Choose **1×**, **2×** or **4×** to set the travel speed and resume immediately. Flights start at 1×. Reloading a flight or flying with reduced motion starts paused. When grounded, choose **Forage** to spend a day ashore and resume the journey.
+- **Forage** takes one day ashore. Keep your cargo and morale, but markets change and a delivery may expire.
+- **Press on** without rations and the crew loses 25 morale. Without a goat, Asha can carry only 350 kg until arrival. Both penalties can apply together. Select whole lots to abandon until the load fits. Check the loss at purchase cost and confirm with **Drop & fly**, or forage to keep everything.
+
+Visit the **Tavern** in Bombay, Goa or Colombo. A round costs 18 silver rupees and restores up to 25 morale. Accept one delivery at a time. Letters take no space. Supply goods orders from your own hold. The **Journal** tracks the destination, reward and deadline. Visit the destination tavern and tap **Deliver** by the end of the due date to collect payment. If you miss it, you keep the goods.
+
+Use the pause or play icon to stop and resume. Choose **1×**, **2×** or **4×** to set the travel speed and resume immediately. Flights start at 1×. Reloading a flight or flying with reduced motion starts paused.
 
 Sound starts on the first interaction for new players. Toggle sound or reduce motion in Settings.
 
@@ -22,7 +27,7 @@ The game saves automatically in this browser using IndexedDB. Clearing site data
 
 ## Roadmap
 
-[Phase 2](ROADMAP.md) covers flight, weather and the dynamic economy. The [Phase 2 backlog](ROADMAP.md#phase-2-backlog) includes hatching, naming and raising a dragon. Encounters remain deferred.
+[Phase 2](ROADMAP.md) covers flight, weather, the dynamic economy, shortages and tavern jobs. The [Phase 2 backlog](ROADMAP.md#phase-2-backlog) includes hatching, naming and raising a dragon. Encounters remain deferred.
 
 ## Develop
 
@@ -33,7 +38,7 @@ npm ci
 npm run dev
 ```
 
-The site uses TypeScript, Babylon.js and Babylon GUI. The interface draws into a single engine texture on demand. The illustrated harbors use a fixed camera with a shallow dragon mesh and animated shader effects. In flight, Asha and the rider use a painted relief with separate articulated wing meshes. The flight scene loads when the Atlas opens and shares the harbor’s Babylon.js scene. The simulation in `src/game.ts`, `src/weather.ts`, `src/world.ts` and `src/economy.ts` has no rendering dependencies. Forecasts are deterministic by route and day. The saved flight includes the storm outcome, elapsed days and food cost.
+The site uses TypeScript, Babylon.js and Babylon GUI. The interface draws into a single engine texture on demand. The illustrated harbors use a fixed camera with a shallow dragon mesh and animated shader effects. In flight, Asha and the rider use a painted relief with separate articulated wing meshes. The flight scene loads when the Atlas opens and shares the harbor’s Babylon.js scene. The simulation in `src/game.ts`, `src/weather.ts`, `src/world.ts`, `src/economy.ts` and `src/crew.ts` has no rendering dependencies. Forecasts are deterministic by route and day. The saved flight includes the storm outcome, elapsed days and food cost.
 
 ## Verify
 
@@ -45,7 +50,7 @@ npx playwright install --with-deps chromium
 npm run smoke
 ```
 
-For an existing Chromium installation, skip the browser download and set `CHROMIUM_PATH` to its executable. The smoke test uses the production output at both Pages path depths. It checks touch trading, Undo, flight speed and pause controls, an offline reload during a diversion, foraging and save isolation. Use `npm run preview` to inspect the built game.
+For an existing Chromium installation, skip the browser download and set `CHROMIUM_PATH` to its executable. The smoke test uses the production output at both Pages path depths. It checks touch trading, Undo, flight speed and pause controls, an offline reload during a diversion, foraging, cargo abandonment, tavern deliveries and save isolation. Use `npm run preview` to inspect the built game.
 
 ## GitHub Pages
 

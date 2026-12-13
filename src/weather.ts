@@ -37,6 +37,8 @@ export type Flight = ReturnType<typeof forecast> & {
   flown: number;
   stops: number;
   foodCost: number;
+  pressed?: boolean;
+  loss?: number;
 };
 export function delayed(f: Flight) {
   return f.stormAt !== null && f.flown >= f.stormAt;

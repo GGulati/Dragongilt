@@ -97,7 +97,7 @@ export function average(g: Game, i: number) {
 }
 // Allocate the book value one lot at a time so partial sales and repeated
 // taps round identically, including when the average is half a rupee.
-function costOf(g: Game, i: number, n: number) {
+export function costOf(g: Game, i: number, n: number) {
   const basis = g.books.basis[i];
   let left = basis;
   for (let j = 0; j < n; j++) left -= Math.round(left / (g.cargo[i] - j));

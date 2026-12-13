@@ -173,7 +173,7 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
   await tap(785, 714); // Select 4× to resume the saved flight.
   await expect(canvas).toHaveAttribute("data-flight", "4", { timeout: 6500 });
   await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,0,0");
-  await tap(680, 710); // Forage, then automatically complete the last day.
+  await tap(580, 710); // Forage, then automatically complete the last day.
   await view("Harbor");
   await expect(canvas).toHaveAttribute("data-day", "6");
   await expect(canvas).toHaveAttribute("data-port", "Colombo");
@@ -256,4 +256,65 @@ test("a storm resumes offline with reserve supplies and reduced motion", async (
   await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,0,0");
   await expect(canvas).toHaveAttribute("data-balance", "1364");
   expect(errors).toEqual([]);
+});
+
+test("a full hold, a hungry flight and an on-time tavern delivery", async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/Dragongilt/");
+  const canvas = page.locator("canvas");
+  const view = (name: string) =>
+    expect(canvas).toHaveAttribute("data-view", name, { timeout: 12000 });
+  const tap = async (x: number, y: number) => {
+    await page.touchscreen.tap(x, y);
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
+  };
+  await view("Harbor");
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await tap(220, 790);
+  await view("Tavern");
+  await tap(320, 780); // Five indigo due in Colombo.
+  await page.keyboard.press("m");
+  await view("Market");
+  for (let i = 0; i < 7; i++) await tap(55, 366);
+  for (let i = 0; i < 2; i++) await tap(245, 555);
+  await expect(canvas).toHaveAttribute("data-balance", "660");
+  await page.keyboard.press("a");
+  await view("Atlas");
+  await tap(290, 547);
+  await tap(235, 810);
+  await tap(290, 810);
+  await view("Flight");
+  await tap(297, 790);
+  await expect(canvas).toHaveAttribute("data-flight", "4", { timeout: 8000 });
+  await tap(286, 790); // Cannot continue 20 kg overweight.
+  await tap(341, 616); // Select one indigo lot, still aboard until confirmed.
+  await expect(canvas).toHaveAttribute("data-cargo", "7,0,0,2,0,0");
+  await tap(286, 790);
+  await view("Harbor");
+  await expect(canvas).toHaveAttribute("data-day", "5");
+  await expect(canvas).toHaveAttribute("data-cargo", "6,0,0,2,0,0");
+  await context.setOffline(true);
+  await page.reload();
+  await view("Harbor");
+  await page.keyboard.press("t");
+  await view("Tavern");
+  await page.evaluate(async () => {
+    const art = new Image();
+    art.src = "./tavern.webp";
+    await art.decode();
+  });
+  await tap(300, 520);
+  await expect(canvas).toHaveAttribute("data-balance", "618");
+  await tap(320, 656);
+  await expect(canvas).toHaveAttribute("data-balance", "1018");
+  await expect(canvas).toHaveAttribute("data-cargo", "1,0,0,2,0,0");
 });

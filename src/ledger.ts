@@ -132,7 +132,7 @@ export function ledger(
     info(rumour(g), mid, foot + (short ? 21 : 46), green, short ? 15 : 18);
   } else {
     info(
-      "Realized trading profit   " +
+      "Market profit   " +
         (g.books.realized < 0 ? "−" : "") +
         money(Math.abs(g.books.realized)),
       mid,
@@ -141,7 +141,7 @@ export function ledger(
       size + 1,
     );
     info("Passage", left, tableTop, gold, size, "left");
-    ["Trade", "Food", "Net / day"].forEach((title, j) =>
+    ["Income", "Food", "Net / day"].forEach((title, j) =>
       info(title, column(j), tableTop, gold, narrow ? 14 : size),
     );
     const row = tableTop + 17;
@@ -194,7 +194,7 @@ export function ledger(
     const foot = row + rows * rowHeight;
     line(foot);
     info(
-      "Sales at arrival port, less cargo and food costs.",
+      "Income includes jobs, lost cargo and rounds.",
       mid,
       foot + (short ? 19 : 23),
       muted,

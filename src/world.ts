@@ -40,3 +40,7 @@ export function hash(n: number) {
   x = Math.imul(x ^ (x >>> 16), 0x45d9f3b);
   return (x ^ (x >>> 16)) >>> 0;
 }
+
+export function record(g: { log: string[] }, line: string) {
+  g.log = [line, ...g.log].slice(0, 5);
+}

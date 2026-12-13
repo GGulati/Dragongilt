@@ -4,6 +4,9 @@ export const gold = "#edca83",
   cream = "#fff3d9",
   ink = "#111925";
 const paths = {
+  tavern:
+    "M4 8h13v11q0 2-2 2H6q-2 0-2-2ZM17 10h3q2 0 2 2v3q0 3-5 3M8 11v7m5-7v7M4 8a2.7 2.7 0 0 1 2-5 4 4 0 0 1 7 0 3.3 3.3 0 0 1 4 5",
+  letter: "M2 5h20v14H2zM2 5l10 8L22 5M2 19l7-8m13 8-7-8",
   Indigo:
     "M9 2h6v3H9zM10 5v3l-5 4v7l2 3h10l2-3v-7l-5-4V5M5 13q3-2 7 0t7 0M12 14.5q-4.5 5 0 5t0-5Z",
   Pepper:

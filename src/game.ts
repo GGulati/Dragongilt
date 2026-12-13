@@ -1,3 +1,4 @@
+import type { Contract } from "./crew";
 import { forecast, duration, delayed, type Flight } from "./weather";
 import {
   goods,
@@ -8,6 +9,7 @@ import {
   weight,
   money,
   roostWage,
+  record,
   type Port,
 } from "./world";
 import {
@@ -34,6 +36,8 @@ export function begin() {
     day: 0,
     flight: null as Flight | null,
     cash: 1400,
+    morale: 100,
+    job: null as Contract | null,
     cargo,
     books: openBooks("Bombay", 0, cargo),
     log: [] as string[],
@@ -42,8 +46,8 @@ export function begin() {
   };
 }
 export type Game = ReturnType<typeof begin>;
-type Save = Omit<Game, "books" | "flight"> &
-  Partial<Pick<Game, "books" | "flight">>;
+type Added = "books" | "flight" | "job" | "morale";
+type Save = Omit<Game, Added> & Partial<Pick<Game, Added>>;
 export function restore(saved?: Save): Game {
   if (!saved) return begin();
   // Old journals store completed trades as display strings.
@@ -85,9 +89,6 @@ export function trade(g: Game, i: number, sell: boolean, count = 1) {
     `${sell ? "Sold" : "Bought"} ${count} × ${goods[i]} · ${money(total)}`,
   );
   return true;
-}
-function record(g: Game, line: string) {
-  g.log = [line, ...g.log].slice(0, 5);
 }
 export function route(g: Game, to: Port, reserve = false) {
   const weather = forecast(g.port, to, g.day);
@@ -131,17 +132,22 @@ export function flightPlan(g: Game) {
   const f = g.flight!;
   const days = duration(f);
   const remaining = days - f.flown;
-  const ashore = Math.max(
-    0,
-    remaining - Math.min(g.cargo[rations], g.cargo[goats]),
-  );
+  const ashore = f.pressed
+    ? 0
+    : Math.max(0, remaining - Math.min(g.cargo[rations], g.cargo[goats]));
   return { days, remaining, ashore, arrival: g.day + remaining + ashore };
 }
 export function grounded(g: Game) {
-  return !!g.flight && (!g.cargo[rations] || !g.cargo[goats]);
+  return (
+    !!g.flight && !g.flight.pressed && (!g.cargo[rations] || !g.cargo[goats])
+  );
 }
 function advanceDay(g: Game) {
   g.day++;
+  if (g.job && g.day > g.job.due) {
+    record(g, "Delivery expired · " + g.job.to);
+    g.job = null;
+  }
   replenish(g);
   if (!g.flight) remember(g);
 }
@@ -158,7 +164,8 @@ export function forage(g: Game) {
 export function flyDay(g: Game) {
   const f = g.flight;
   if (!f || grounded(g)) return false;
-  f.foodCost += consume(g, rations, 1) + consume(g, goats, 1);
+  for (const i of [rations, goats])
+    if (g.cargo[i]) f.foodCost += consume(g, i, 1);
   f.flown++;
   advanceDay(g);
   if (f.flown === f.stormAt) record(g, "Storm diversion · 1 extra flight day");
@@ -175,7 +182,7 @@ export function flyDay(g: Game) {
       to: f.to,
       days: elapsed,
       food: f.foodCost,
-      profit: 0,
+      profit: f.loss ? -f.loss : 0,
     });
     g.books.voyages.length = Math.min(6, g.books.voyages.length);
     remember(g);

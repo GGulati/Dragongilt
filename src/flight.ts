@@ -1,5 +1,6 @@
-import { date, flightPlan, goats, grounded, rations, type Game } from "./game";
+import { date, flightPlan, goats, load, rations, type Game } from "./game";
 import { cream, gold, ink, Paint } from "./paint";
+import { shortage } from "./crew";
 import { delayed } from "./weather";
 
 const speeds = [1, 2, 4] as const;
@@ -70,13 +71,12 @@ export function flightView(
   paused: boolean,
   speed: FlightSpeed,
   change: (speed: FlightSpeed | null) => void,
-  forage: () => void,
 ) {
   const f = g.flight!;
   const { c, w, h } = p,
     mid = w / 2,
     short = h < 530;
-  const landed = grounded(g);
+
   const { days, remaining, ashore, arrival } = flightPlan(g);
   const shade = c.createLinearGradient(0, 0, 0, h);
   shade.addColorStop(0, "#071020fa");
@@ -109,10 +109,8 @@ export function flightView(
   const cy = h - (short ? 33 : 54);
   const sy = cy - (short ? 40 : 53);
   const statusY = sy - (short ? 25 : 37);
-  const eta = date({ day: arrival }, false);
-  const status = landed
-    ? "Forced landing"
-    : "Day " + (f.flown + 1) + " of " + days;
+  const eta = date({ day: arrival - ashore }, false);
+  const status = "Day " + (f.flown + 1) + " of " + days;
   p.text(
     status + "  ·  Due " + eta,
     mid,
@@ -121,10 +119,13 @@ export function flightView(
     cream,
   );
   if (delayed(f)) {
-    const note = landed
-      ? "Forage before the final flight day"
+    const { tired, limit } = shortage(g);
+    const note = f.pressed
+      ? tired
+        ? "Asha tired  ·  " + load(g) + " / " + limit + " kg"
+        : "Crew unfed  ·  Morale " + g.morale + "%"
       : ashore
-        ? "Storm +1 flight day  ·  Forage +1 day ashore"
+        ? "Storm +1 day  ·  Foraging would add a day"
         : f.stops
           ? "Foraged  ·  Back in flight"
           : "Storm +1 flight day  ·  Reserve packed";
@@ -158,16 +159,5 @@ export function flightView(
     );
   }
   c.shadowBlur = 0;
-  if (landed)
-    p.button(
-      "Forage  ·  1 day ashore",
-      mid - 138,
-      cy - 23,
-      276,
-      46,
-      forage,
-      true,
-      "Forage",
-    );
-  else controls(p, cy, paused, speed, change);
+  controls(p, cy, paused, speed, change);
 }
