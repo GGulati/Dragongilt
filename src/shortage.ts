@@ -3,7 +3,7 @@ import {
   disposable,
   missesDelivery,
   moraleStep,
-  sealed,
+  deliveryAfterDrop,
   shortage,
 } from "./crew";
 import { date, goods, load, money, weight, type Game } from "./game";
@@ -11,7 +11,7 @@ import { cream, gold, ink, type GoodsArt, type Paint } from "./paint";
 
 const brown = "#432817",
   seal = "#8a2e22";
-type Lot = { good: number; protected: boolean; marked: boolean };
+type Lot = { good: number; marked: boolean };
 
 function caption(
   p: Paint,
@@ -227,13 +227,12 @@ export class CargoChoice {
       detail,
       () => {
         if (!excess) return this.resolve(goods.map(() => 0));
-        this.lots = goods.flatMap((_, good) => {
-          const reserved = sealed(g, good);
-          return Array.from(
-            { length: reserved + disposable(g, good) },
-            (_, i) => ({ good, protected: i < reserved, marked: false }),
-          );
-        });
+        this.lots = goods.flatMap((_, good) =>
+          Array.from({ length: disposable(g, good) }, () => ({
+            good,
+            marked: false,
+          })),
+        );
         this.tick();
         this.redraw();
       },
@@ -365,39 +364,40 @@ export class CargoChoice {
       top + head - 3,
       "#b3884c",
     );
+    const delivery = deliveryAfterDrop(g, drop);
+    // Reassign seals to spare lots across the whole hold, including other pages.
+    const sealed = new Set(
+      delivery
+        ? this.lots
+            .filter((lot) => lot.good === delivery.good && !lot.marked)
+            .slice(0, delivery.quantity)
+        : [],
+    );
     this.lots.slice(page * size, (page + 1) * size).forEach((lot, i) => {
       const cx = mid + ((i % cols) - (cols - 1) / 2) * cell;
       const cy = top + head + (Math.floor(i / cols) + 0.5) * cell;
       const r = Math.min(cell * 0.34, (cell - 23) / 2);
       const id = "Lot " + (page * size + i);
       const hot =
-        !lot.protected &&
         (lot.marked || !ready) &&
         p.hit(id, cx - cell / 2, cy - cell / 2, cell, cell, () => {
           lot.marked = !lot.marked;
           this.tick();
           this.redraw();
         });
-      p.c.save();
-      if (lot.protected) p.c.globalAlpha = 0.62;
       this.art.draw(p, lot.good, cx, cy - 6, r);
-      p.c.restore();
-      if (lot.protected) {
+      if (hot) p.ring(cx, cy - 6, r + 3, seal);
+      if (lot.marked) {
+        p.ring(cx, cy - 6, r, seal, "#71221ac2");
+        const d = r * 0.39;
+        p.line(cx - d, cy - 6 - d, cx + d, cy - 6 + d, cream, 3);
+        p.line(cx - d, cy - 6 + d, cx + d, cy - 6 - d, cream, 3);
+      } else if (sealed.has(lot)) {
         p.ring(cx + r * 0.7, cy + r * 0.55, 11, gold, seal);
         p.icon("letter", cx + r * 0.7, cy + r * 0.55, 14, cream);
-      } else {
-        if (hot) p.ring(cx, cy - 6, r + 3, seal);
-        if (lot.marked) {
-          p.ring(cx, cy - 6, r, seal, "#71221ac2");
-          const d = r * 0.39;
-          p.line(cx - d, cy - 6 - d, cx + d, cy - 6 + d, cream, 3);
-          p.line(cx - d, cy - 6 + d, cx + d, cy - 6 - d, cream, 3);
-        }
-        caption(p, weight[lot.good] + " kg", cx, cy + r + 3, cell, brown, 14);
       }
+      caption(p, weight[lot.good] + " kg", cx, cy + r + 3, cell, brown, 14);
     });
-    const ordered = g.job?.good;
-    const reserved = ordered != null ? sealed(g, ordered) : 0;
     const sy = bottom - (compact ? 43 : 60);
     p.line(
       left + 24,
@@ -406,11 +406,25 @@ export class CargoChoice {
       bottom - foot + 2,
       "#b3884c",
     );
-    const note =
-      reserved && ordered != null
-        ? reserved + " × " + goods[ordered] + " sealed for delivery"
-        : "Asha can carry " + limit + " kg until landing.";
-    caption(p, note, mid, sy, width - 32, seal, compact ? 15 : 17);
+    let note = "Asha can carry " + limit + " kg until landing.";
+    if (delivery) {
+      const { good, quantity, remaining, short } = delivery;
+      note =
+        goods[good] +
+        " delivery   ·   " +
+        remaining +
+        " left   ·   " +
+        (short ? short + " short" : quantity + " needed");
+    }
+    caption(
+      p,
+      note,
+      mid,
+      sy,
+      width - 32,
+      delivery?.short ? seal : brown,
+      compact ? 15 : 17,
+    );
     caption(
       p,
       "Aboard " +

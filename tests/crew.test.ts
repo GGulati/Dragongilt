@@ -19,7 +19,7 @@ import {
 import {
   abandonCost,
   accept,
-  sealed,
+  deliveryAfterDrop,
   missesDelivery,
   disposable,
   buyRound,
@@ -154,16 +154,38 @@ test("old saves start with full morale and a round requires cash", () => {
   expect(g.cash).toBe(0);
 });
 
-test("the dyers’ five lots are sealed until the delivery is out of reach", () => {
+test("dropping a delivery lot leaves the order open for replacement goods", () => {
+  const g = begin();
+  expect(accept(g, 1)).toBe(true);
+  expect(provision(g, "Colombo")).toBe(true);
+  expect(trade(g, 0, false, 5)).toBe(true);
+  expect(trade(g, 1, false, 4)).toBe(true);
+  expect(trade(g, 3, false, 2)).toBe(true);
+  expect(depart(g, "Colombo")).toBe(true);
+  for (let i = 0; i < 4; i++) expect(flyDay(g)).toBe(true);
+  const drop = [1, 0, 0, 0, 0, 0];
+  expect(disposable(g, 0)).toBe(5);
+  expect(deliveryAfterDrop(g, drop)).toEqual({
+    good: 0,
+    quantity: 5,
+    remaining: 4,
+    short: 1,
+  });
+  expect(pressOn(g, drop)).toBe(true);
+  expect(flyDay(g)).toBe(true);
+  expect(g.cargo[0]).toBe(4);
+  expect(deliver(g)).toBe(false);
+  expect(trade(g, 0, false)).toBe(true);
+  expect(deliver(g)).toBe(true);
+  expect(g.cargo[0]).toBe(0);
+});
+test("spare lots cover a marked delivery lot", () => {
   const g = storm(undefined, true);
-  expect(sealed(g, 0)).toBe(5);
-  expect(disposable(g, 0)).toBe(2);
-  const snapshot = structuredClone(g);
-  expect(pressOn(g, [3, 0, 0, 0, 0, 0])).toBe(false);
-  expect(g).toEqual(snapshot);
-  g.job!.due = g.day;
   expect(disposable(g, 0)).toBe(7);
-  expect(pressOn(g, [3, 0, 0, 0, 0, 0])).toBe(true);
+  expect(deliveryAfterDrop(g, [1, 0, 0, 0, 0, 0])).toMatchObject({
+    remaining: 6,
+    short: 0,
+  });
 });
 test("an exact fit can leave both crystals without breaking a seal", () => {
   const g = storm(undefined, true);
@@ -179,8 +201,8 @@ test("the order needs time for an onward flight when landing elsewhere", () => {
   const g = storm(undefined, true);
   g.flight!.to = "Goa";
   expect(missesDelivery(g, g.day + 1)).toBe(true);
-  expect(sealed(g, 0)).toBe(0);
+  expect(deliveryAfterDrop(g, none)).toBeNull();
   g.job!.due += 5;
   expect(missesDelivery(g, g.day + 1)).toBe(false);
-  expect(sealed(g, 0)).toBe(5);
+  expect(deliveryAfterDrop(g, none)?.quantity).toBe(5);
 });

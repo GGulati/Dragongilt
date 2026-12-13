@@ -135,16 +135,21 @@ export function missesDelivery(g: Game, arrival: number) {
   return arrival + onward > g.job.due;
 }
 
-export function sealed(g: Game, i: number) {
-  return g.job?.good === i && !missesDelivery(g, g.day + 1)
-    ? Math.min(g.cargo[i], g.job.quantity)
-    : 0;
+// The tavern accepts any matching lots, including replacements bought on arrival.
+export function deliveryAfterDrop(g: Game, drop: number[]) {
+  const job = g.job;
+  if (!job || job.good === null || missesDelivery(g, g.day + 1)) return null;
+  const { good, quantity } = job;
+  const remaining = g.cargo[good] - drop[good];
+  return {
+    good,
+    quantity,
+    remaining,
+    short: Math.max(0, quantity - remaining),
+  };
 }
 export function disposable(g: Game, i: number) {
-  return Math.max(
-    0,
-    g.cargo[i] - sealed(g, i) - Number(i === goats || i === rations),
-  );
+  return Math.max(0, g.cargo[i] - Number(i === goats || i === rations));
 }
 export function abandonCost(g: Game, drop: number[]) {
   return drop.reduce((sum, n, i) => sum + costOf(g, i, n), 0);

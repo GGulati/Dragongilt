@@ -304,7 +304,6 @@ test("a full hold, a hungry flight and an on-time tavern delivery", async ({
   await tap(297, 790);
   await expect(canvas).toHaveAttribute("data-flight", "4", { timeout: 8000 });
   await tap(195, 643); // Press on opens the hold.
-  await tap(87, 255); // Sealed indigo cannot be dropped.
   await tap(195, 471); // One 10 kg crystal is too little.
   await tap(195, 687); // Drop is disabled.
   await tap(303, 471); // Both crystals would cover the shortfall.
@@ -315,7 +314,7 @@ test("a full hold, a hungry flight and an on-time tavern delivery", async ({
   await tap(303, 363); // Select one spare indigo.
   await tap(303, 363); // Restore it.
   await tap(195, 687); // Still cannot fly.
-  await tap(87, 471); // Select a different spare indigo.
+  await tap(87, 255); // Drop a sealed indigo. A spare can fill the order.
   await expect(canvas).toHaveAttribute("data-cargo", "7,0,0,2,0,0");
   await tap(195, 687); // Confirm the 50 kg loss.
   await view("Harbor");
