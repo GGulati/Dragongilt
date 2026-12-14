@@ -18,6 +18,7 @@ const coords = {
 };
 export function atlas(
   p: Paint,
+  wash: HTMLImageElement,
   g: Game,
   selected: Port | null,
   choose: (port: Port) => void,
@@ -49,56 +50,75 @@ export function atlas(
     y = (lat: number) => top + (h - bar - top) * 0.5 + (13 - lat) * s;
   const pos = (port: Port) => [x(coords[port][0]), y(coords[port][1])] as const;
   c.save();
-  const sea = c.createRadialGradient(
-    w / 2,
-    h / 2,
-    10,
-    w / 2,
-    h / 2,
-    Math.max(w, h) * 0.68,
-  );
-  sea.addColorStop(0, "#35636a");
-  sea.addColorStop(1, "#0b1e30");
-  c.fillStyle = sea;
-  c.fillRect(0, 0, w, h);
+  // Two washes share one sheet. Clip the ochre wash to the projected land
+  // so the ink coastline always tracks the ports as the chart resizes.
+  function paper(land: boolean) {
+    const half = wash.naturalHeight / 2;
+    if (half) {
+      c.drawImage(
+        wash,
+        0,
+        (land ? half : 0) + half * 0.04,
+        wash.naturalWidth,
+        half * 0.92,
+        0,
+        top - 8,
+        w,
+        h - bar - top + 10,
+      );
+    } else {
+      c.fillStyle = land ? "#f2dea9" : "#93ccce";
+      c.fillRect(0, 0, w, h);
+    }
+  }
+  paper(false);
   c.save();
+  const page = c.getTransform();
   c.translate(x(0), y(0));
   c.scale(s, -s);
-  for (const n of [16, 10, 5, 2]) {
+  for (const n of [18, 9, 4]) {
     c.lineWidth = n / s;
-    c.strokeStyle = "#c8ddb037";
+    c.strokeStyle = "#ffffed55";
     c.stroke(coast);
   }
-  c.fillStyle = "#cdb784";
-  c.fill(coast);
-  c.strokeStyle = "#714624";
-  c.lineWidth = 1.6 / s;
+  c.save();
+  c.clip(coast);
+  c.setTransform(page);
+  paper(true);
+  c.restore();
+  c.strokeStyle = "#584338";
+  c.lineWidth = 1.3 / s;
   c.stroke(coast);
   c.clip(coast);
+  c.lineWidth = 7 / s;
+  c.strokeStyle = "#bb702736";
+  c.stroke(coast);
   let seed = 117;
   function r() {
     seed = (seed * 16807) % 2147483647;
     return seed / 2147483647;
   }
-  for (let i = 0; i < 370; i++) {
-    const a = 19 - r() * 11,
-      b = 74 + (19 - a) * 0.35 + r() * 1.2,
-      l = 0.08 + r() * 0.29;
-    c.fillStyle = "#78552855";
+  // Draw the Western Ghats north to south, overlapping the shaded slopes.
+  c.lineWidth = 0.8 / s;
+  c.strokeStyle = "#504333aa";
+  for (let i = 0; i < 128; i++) {
+    const a = 20 - i * 0.091,
+      b = 73.25 + (20 - a) * 0.34 + r() * 1.35,
+      l = 0.15 + r() * 0.34;
+    c.fillStyle = "#46786366";
     c.beginPath();
     c.moveTo(b - l, a);
+    c.lineTo(b - l * 0.42, a + l * 0.28);
     c.lineTo(b, a + l);
     c.lineTo(b + l, a);
-    c.lineTo(b, a + l * 0.6);
+    c.stroke();
+    c.lineTo(b + l * 0.23, a + l * 0.21);
+    c.lineTo(b, a + l * 0.86);
     c.fill();
   }
   c.restore();
-  for (let i = 54; i < 102; i += 2) p.line(x(i), 0, x(i), h, "#eee1b625");
-  for (let i = -8; i < 32; i += 2) p.line(0, y(i), w, y(i), "#eee1b625");
-  for (let i = 0; i < 14500; i++) {
-    c.fillStyle = i % 2 ? "#64432318" : "#ffeeb718";
-    c.fillRect(r() * w, r() * h, 1.7, 1.3);
-  }
+  for (let i = 54; i < 102; i += 2) p.line(x(i), 0, x(i), h, "#30484521");
+  for (let i = -8; i < 32; i += 2) p.line(0, y(i), w, y(i), "#30484521");
   p.text(
     "INDIA",
     x(79),
@@ -115,22 +135,26 @@ export function atlas(
       x(71.8),
       y(10),
       Math.min(24, w * 0.042),
-      "#f9e7cbaa",
+      "#18425b",
       "center",
       "EB Garamond",
       1,
     );
   if (w > 640)
-    p.icon("compass", w * 0.12, h * 0.47, Math.min(118, h * 0.21), "#dfca8aaf");
+    p.icon("compass", w * 0.12, h * 0.47, Math.min(118, h * 0.21), "#22445acc");
   if (selected) {
     const [a, b] = pos(g.port),
       [d, e] = pos(selected);
-    c.strokeStyle = "#ffe19a";
-    c.lineWidth = 2.5;
-    c.setLineDash([6, 6]);
     c.beginPath();
     c.moveTo(a, b);
     c.quadraticCurveTo((a + d) / 2 - s * 1.6, (b + e) / 2, d, e);
+    // Reserve a pale strip under the ink where the route crosses the hills.
+    c.strokeStyle = "#fff9e2bb";
+    c.lineWidth = 5;
+    c.stroke();
+    c.strokeStyle = "#952e29";
+    c.lineWidth = 2.5;
+    c.setLineDash([6, 6]);
     c.stroke();
     c.setLineDash([]);
   }

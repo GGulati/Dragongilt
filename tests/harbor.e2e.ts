@@ -146,9 +146,14 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
   await expect(canvas).toHaveAttribute("data-balance", "1462");
   await tap(48, 790);
   await view("Market");
-  expect(
-    await page.evaluate(async () => (await fetch("./goods.webp")).ok),
-  ).toBe(true);
+  // Both sheets must decode offline even if the UI can draw a fallback.
+  await page.evaluate(async () => {
+    for (const src of ["./goods.webp", "./wash.webp"]) {
+      const image = new Image();
+      image.src = src;
+      await image.decode();
+    }
+  });
   await context.setOffline(false);
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto("/Dragongilt/pr/42/");

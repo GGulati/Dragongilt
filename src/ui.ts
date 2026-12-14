@@ -55,6 +55,7 @@ export class Interface extends Control {
   private market: Market;
   private goodsArt = new GoodsArt(() => this.redraw());
   private tavernArt = new Image();
+  private atlasArt = new Image();
   get flightTime() {
     return this.view === "Flight" ? (this.game.still ? 0 : this.elapsed) : null;
   }
@@ -141,7 +142,13 @@ export class Interface extends Control {
     this.market.reset();
     this.hover = "";
     this.page = 0;
-    if (view === "Atlas") this.destination = null;
+    if (view === "Atlas") {
+      this.destination = null;
+      if (!this.atlasArt.src) {
+        this.atlasArt.onload = () => this.redraw();
+        this.atlasArt.src = "./wash.webp";
+      }
+    }
     if (view !== "Harbor" && view !== "Flight") this.play("open");
     this.navigate(view);
   }
@@ -178,6 +185,7 @@ export class Interface extends Control {
     } else if (this.view === "Atlas") {
       atlas(
         p,
+        this.atlasArt,
         this.game,
         this.destination,
         (d) => {
