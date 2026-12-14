@@ -27,7 +27,7 @@ The game saves automatically in this browser using IndexedDB. Clearing site data
 
 ## Roadmap
 
-[Phase 2](ROADMAP.md) covers flight, weather, the dynamic economy, shortages and tavern jobs. The [Phase 2 backlog](ROADMAP.md#phase-2-backlog) includes hatching, naming and raising a dragon. Encounters remain deferred.
+[Phase 2](ROADMAP.md) covers flight, weather, the dynamic economy, shortages and tavern jobs. The [Phase 2 backlog](ROADMAP.md#phase-2-backlog) covers a general quest system and an independent simulation for hatching, raising and evolving a dragon. Encounters remain deferred.
 
 ## Develop
 

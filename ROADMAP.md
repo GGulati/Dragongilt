@@ -38,6 +38,17 @@ Give the captain a reason to risk a hungry flight. A delivery due tomorrow might
 
 ## Phase 2 backlog
 
+### 2.5 Quest and narrative foundations
+
+Let captains combine tavern work with longer stories. Start by moving the existing message and goods deliveries into a general quest system.
+
+- **Definitions and progress.** Use the same format for authored stories and generated contracts. Define prerequisites, objectives, branching stages, optional deadlines, rewards and consequences. Give each accepted quest its own saved progress and history.
+- **Journal.** Show multiple active quests, the next step for each and any deadlines. Keep completed and expired quests in a separate history.
+- **Deliveries.** Preserve existing contracts and their original deadlines and payouts when loading older saves. Cargo stays tradeable and droppable. Count matching goods at hand-in, so replacements work. When two orders need the same goods, handing in one consumes those lots and updates the other.
+- **Simulation events.** Let the game report arrivals, elapsed days and player choices to the quest system. A quest can react to these events and offer rewards. The system responsible for each reward applies it once.
+
+**First playable check.** Accept a letter and a goods order together. Deliver the letter, replace a dropped lot and complete the order. Reload between steps and verify each reward is paid once. Let one timed quest expire while an untimed story continues.
+
 ### 2.6 Raising a dragon from the egg
 
 Start with an egg or a newly hatched dragon. Let the player name their companion, feed them as they grow and see how their care shapes the journeys they can make together.
@@ -51,7 +62,17 @@ Start with an egg or a newly hatched dragon. Let the player name their companion
 
 **Open question.** How does the captain earn a living before the hatchling can carry them? A shipboard opening could let the player trade and feed the hatchling while working toward their first flight.
 
+#### How dragon evolution and quests interact
+
+The dragon simulation owns hatching, naming, age, feeding history, growth, traits and abilities. It advances through care and elapsed game time, even when the captain has no active quests. Flight and trade read carrying capacity and food needs from the dragon. Keep dragon state and quest progress in separate sections of the same local save.
+
+Quests can read the dragon’s current abilities and react to milestones such as `DragonHatched` or `DragonEvolved`. A quest can add rare food to the hold as a reward. The player decides whether to feed it, and the dragon simulation determines the effect. Only that simulation changes the dragon’s development.
+
+For example, an egg might hatch during a courier job. The quest can branch into a decision about reporting the hatchling. The same egg can hatch outside the job. A later quest that requires a hatchling checks the current dragon, so the player never has to repeat a milestone.
+
+**Independence check.** Raise identical eggs with the same care and elapsed days, once with a courier quest and once without. Abandon the quest, save and reload. Both dragons should reach the same milestones and retain the same traits.
+
 ## Later phases
 
 - **2.3 Encounters** moves out of Phase 2. Defer the encounter system and narrative events, including pirates, wild dragons, rescues and inspections.
-- **2.5 Progression and world expansion** remains on the backlog. Its timing is open.
+- **Progression and world expansion** remains on the backlog. Its timing is open.
