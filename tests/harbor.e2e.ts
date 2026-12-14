@@ -115,7 +115,7 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
   expect((await goa).ok()).toBe(true);
   await page.keyboard.press("Escape");
   await view("Harbor");
-  await tap(111, 792);
+  await tap(153, 792);
   await view("Cargo");
   await tap(141, 366); // An occupied Cargo card cannot sell.
   await tap(55, 366);
@@ -286,7 +286,7 @@ test("a full hold, a hungry flight and an on-time tavern delivery", async ({
   await view("Harbor");
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   const bombay = page.waitForResponse("**/tavern-bombay.webp");
-  await tap(220, 790);
+  await tap(98, 790);
   await view("Tavern");
   expect((await bombay).ok()).toBe(true);
   await tap(320, 780); // Five indigo due in Colombo.

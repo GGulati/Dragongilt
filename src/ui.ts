@@ -361,9 +361,9 @@ export class Interface extends Control {
     const cy = by + bh / 2 - (mobile ? 9 : 12);
     const actions: [Icon, Panel][] = [
       ["market", "Market"],
+      ["tavern", "Tavern"],
       ["cargo", "Cargo"],
       ["journal", "Journal"],
-      ["tavern", "Tavern"],
     ];
     actions.forEach(([key, name], i) => {
       const x = mobile ? margin + gap * (i + 0.43) : bx - gap * (4.1 - i);
