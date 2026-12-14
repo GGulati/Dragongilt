@@ -1,3 +1,4 @@
+import { deliveries, type Order } from "./quests";
 import type { Game } from "./game";
 import { consume, costOf } from "./economy";
 import {
@@ -9,7 +10,6 @@ import {
   rations,
   record,
   weight,
-  type Port,
 } from "./world";
 import { duration, forecast } from "./weather";
 
@@ -22,92 +22,9 @@ export const taverns = {
   Colombo: "The Cinnamon Moon",
 };
 
-type Job = {
-  title: string;
-  to: Port;
-  reward: number;
-  good: number | null;
-  quantity: number;
-};
-export type Contract = Job & { due: number };
-const board: Record<Port, Job[]> = {
-  Bombay: [
-    {
-      title: "A letter for the pilot",
-      to: "Goa",
-      reward: 36,
-      good: null,
-      quantity: 0,
-    },
-    {
-      title: "The dyers’ order",
-      to: "Colombo",
-      reward: 400,
-      good: 0,
-      quantity: 5,
-    },
-  ],
-  Goa: [
-    {
-      title: "A chart for the harbourmaster",
-      to: "Colombo",
-      reward: 84,
-      good: null,
-      quantity: 0,
-    },
-    {
-      title: "Pepper for the kitchens",
-      to: "Bombay",
-      reward: 234,
-      good: 1,
-      quantity: 4,
-    },
-  ],
-  Colombo: [
-    {
-      title: "The jeweller’s seal",
-      to: "Bombay",
-      reward: 92,
-      good: null,
-      quantity: 0,
-    },
-    {
-      title: "The spice merchant",
-      to: "Goa",
-      reward: 296,
-      good: 2,
-      quantity: 4,
-    },
-  ],
-};
-
-export function offers(g: Game): Contract[] {
-  return board[g.port].map((job) => {
-    const { days, risk } = forecast(g.port, job.to, g.day);
-    return { ...job, due: g.day + days + Number(risk > 0) };
-  });
-}
-export function accept(g: Game, index: number) {
-  const job = offers(g)[index];
-  if (!job || g.flight || g.job) return false;
-  g.job = job;
-  record(g, "Accepted · " + job.title);
-  return true;
-}
 function voyageIncome(g: Game, amount: number) {
   const voyage = g.books.voyages[0];
   if (voyage) voyage.profit += amount;
-}
-export function deliver(g: Game) {
-  const job = g.job;
-  if (!job || g.flight || g.port !== job.to || g.day > job.due) return false;
-  if (job.good !== null && g.cargo[job.good] < job.quantity) return false;
-  const cost = job.good === null ? 0 : consume(g, job.good, job.quantity);
-  voyageIncome(g, job.reward - cost);
-  g.cash += job.reward;
-  g.job = null;
-  record(g, "Delivered to " + job.to + " · " + money(job.reward));
-  return true;
 }
 export function buyRound(g: Game) {
   if (g.flight || g.morale >= 100 || g.cash < roundCost) return false;
@@ -129,24 +46,26 @@ export function shortage(g: Game) {
   return { tired, hungry, limit, excess };
 }
 // When the order is for a different port, allow time for the onward flight.
-export function missesDelivery(g: Game, arrival: number) {
-  if (!g.job || !g.flight) return false;
-  const onward = forecast(g.flight.to, g.job.to, arrival).days;
-  return arrival + onward > g.job.due;
+export function missesDelivery(g: Game, arrival: number, q: Order) {
+  if (q.due === undefined || !g.flight) return false;
+  const onward = forecast(g.flight.to, q.step.to, arrival).days;
+  return arrival + onward > q.due;
 }
 
-// The tavern accepts any matching lots, including replacements bought on arrival.
-export function deliveryAfterDrop(g: Game, drop: number[]) {
-  const job = g.job;
-  if (!job || job.good === null || missesDelivery(g, g.day + 1)) return null;
-  const { good, quantity } = job;
-  const remaining = g.cargo[good] - drop[good];
-  return {
-    good,
-    quantity,
-    remaining,
-    short: Math.max(0, quantity - remaining),
-  };
+// A lot can only cover one order. Reassign spare lots after every change.
+export function deliveriesAfterDrop(g: Game, drop: number[]) {
+  const required = goods.map(() => 0);
+  for (const q of deliveries(g)) {
+    if (q.step.good !== null && !missesDelivery(g, g.day + 1, q))
+      required[q.step.good] += q.step.quantity;
+  }
+  return required.flatMap((quantity, good) => {
+    if (!quantity) return [];
+    const remaining = g.cargo[good] - drop[good];
+    return [
+      { good, quantity, remaining, short: Math.max(0, quantity - remaining) },
+    ];
+  });
 }
 export function disposable(g: Game, i: number) {
   return Math.max(0, g.cargo[i] - Number(i === goats || i === rations));

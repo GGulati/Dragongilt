@@ -1,0 +1,175 @@
+import { expect, test } from "vitest";
+import {
+  begin,
+  restore,
+  trade,
+  provision,
+  depart,
+  flyDay,
+  forage,
+  grounded,
+  type Game,
+  type Port,
+} from "../src/game";
+import {
+  accept,
+  choose,
+  deliver,
+  deliveries,
+  missing,
+  nextStory,
+  sharedShortfall,
+  offers,
+} from "../src/quests";
+import { deliveriesAfterDrop, pressOn } from "../src/crew";
+
+const reload = (g: Game) => restore(structuredClone(g));
+function fly(g: Game, to: Port) {
+  provision(g, to, true);
+  expect(depart(g, to)).toBe(true);
+  while (g.flight) expect(flyDay(g)).toBe(true);
+}
+function start() {
+  const g = begin();
+  for (const q of [...offers(g), nextStory(g)!]) {
+    expect(accept(g, q.key)).toBe(true);
+    expect(accept(g, q.key)).toBe(false);
+  }
+  expect(g.quests.active.map((q) => q.id)).toEqual([1, 2, 3]);
+  return g;
+}
+
+test("accept both jobs and a story, deliver the letter, replace a dropped lot and pay each order once", () => {
+  let g = start();
+  expect(trade(g, 0, false, 7)).toBe(true);
+  expect(trade(g, 3, false, 2)).toBe(true);
+  expect(choose(g, 3, 0)).toBe(false);
+  fly(g, "Goa");
+  g = reload(g);
+  expect(g.quests.active[2].step.kind).toBe("choice");
+  const cash = g.cash;
+  expect(deliver(g, 1)).toBe(true);
+  g = reload(g);
+  expect(deliver(g, 1)).toBe(false);
+  expect(g.cash).toBe(cash + 36);
+  expect(choose(g, 3, 9)).toBe(false);
+  expect(choose(g, 3, 1)).toBe(true);
+  g = reload(g);
+  expect(choose(g, 3, 0)).toBe(false);
+  expect(g.quests.active[1].step).toMatchObject({
+    good: 0,
+    quantity: 2,
+    to: "Colombo",
+  });
+  expect(provision(g, "Colombo")).toBe(true);
+  expect(depart(g, "Colombo")).toBe(true);
+  expect(deliver(g, 3)).toBe(false);
+  expect(accept(g, offers(g)[0].key)).toBe(false);
+  // Force the possible diversion on this three-day crossing.
+  g.flight!.stormAt = 1;
+  for (let i = 0; i < 3; i++) expect(flyDay(g)).toBe(true);
+  expect(grounded(g)).toBe(true);
+  const drop = [1, 0, 0, 0, 0, 0];
+  expect(deliveriesAfterDrop(g, drop)).toEqual([
+    { good: 0, remaining: 6, quantity: 7, short: 1 },
+  ]);
+  expect(pressOn(g, drop)).toBe(true);
+  g = reload(g);
+  expect(flyDay(g)).toBe(true);
+  expect(g.day).toBe(5);
+  expect(sharedShortfall(g, 0)).toBe(1);
+  const before = g.cash;
+  expect(deliver(g, 2)).toBe(true);
+  g = reload(g);
+  expect(deliver(g, 2)).toBe(false);
+  expect(g.cash).toBe(before + 400);
+  expect(g.cargo[0]).toBe(1);
+  expect(missing(g, deliveries(g)[0].step)).toBe(1);
+  expect(deliver(g, 3)).toBe(false);
+  expect(trade(g, 0, false)).toBe(true);
+  const paid = g.cash + 240;
+  expect(deliver(g, 3)).toBe(true);
+  g = reload(g);
+  expect(deliver(g, 3)).toBe(false);
+  expect(g.cash).toBe(paid);
+  expect(g.cargo[0]).toBe(0);
+  expect(g.books.basis[0]).toBe(0);
+  expect(g.quests.active).toEqual([]);
+  expect(g.quests.history.map((q) => q.id)).toEqual([3, 2, 1]);
+  expect(g.quests.history[0].entries.at(-1)?.text).toBe("Print a hundred");
+  expect(accept(g, "night-school")).toBe(true);
+  expect(trade(g, 2, false, 2)).toBe(true);
+  fly(g, "Goa");
+  expect(deliver(g, 4)).toBe(true);
+  expect(nextStory(reload(g))).toBeUndefined();
+});
+
+test("a late letter and a foraging delay leave the untimed story alone", () => {
+  let g = start();
+  provision(g, "Colombo");
+  depart(g, "Colombo");
+  for (let i = 0; i < 4; i++) expect(flyDay(g)).toBe(true);
+  expect(forage(g)).toBe(true);
+  expect(g.quests.history[0]).toMatchObject({
+    id: 1,
+    ended: 2,
+    result: "Expired",
+  });
+  expect(flyDay(g)).toBe(true);
+  g = reload(g);
+  expect(g.quests.history[0]).toMatchObject({
+    id: 2,
+    ended: 6,
+    result: "Expired",
+  });
+  expect(g.quests.active).toHaveLength(1);
+  expect(g.quests.active[0].step.kind).toBe("arrival");
+  expect(accept(g, "night-school")).toBe(false);
+  expect(deliver(g, 2)).toBe(false);
+  fly(g, "Goa");
+  expect(choose(g, 3, 0)).toBe(true);
+  fly(g, "Bombay");
+  const cash = g.cash;
+  expect(deliver(g, 3)).toBe(true);
+  expect(g.cash).toBe(cash + 90);
+  expect(g.books.voyages[0].profit).toBe(90);
+  expect(accept(g, "name-in-ink")).toBe(false);
+  expect(accept(g, "night-school")).toBe(false);
+  expect(accept(g, offers(g)[0].key)).toBe(true);
+  expect(g.quests.active[0].id).toBe(4);
+  fly(g, "Goa");
+  expect(deliver(g, 1)).toBe(false);
+  expect(deliver(g, 4)).toBe(true);
+});
+
+test("legacy deliveries migrate in flight without renegotiating or duplicating the contract", () => {
+  const { quests, ...save } = begin();
+  const job = {
+    title: "The dyers’ order",
+    to: "Colombo" as const,
+    reward: 527,
+    quantity: 3,
+    good: 0,
+    due: 17,
+  };
+  const old = restore({ ...save, job });
+  expect(accept(old, offers(old)[1].key)).toBe(false);
+  trade(old, 0, false, 3);
+  provision(old, "Colombo", true);
+  depart(old, "Colombo");
+  flyDay(old);
+  const { quests: _, ...midair } = old;
+  const g = restore({ ...midair, job });
+  expect(g).not.toHaveProperty("job");
+  expect(g.quests.active[0]).toMatchObject({
+    due: 17,
+    step: { reward: 527, quantity: 3 },
+  });
+  expect(reload(g)).toEqual(g);
+  while (g.flight) expect(flyDay(g)).toBe(true);
+  const before = g.cash;
+  expect(deliver(g, 1)).toBe(true);
+  expect(g.cash).toBe(before + 527);
+  expect(deliver(reload(g), 1)).toBe(false);
+  expect(restore({ ...g, job }).quests.active).toHaveLength(0);
+});

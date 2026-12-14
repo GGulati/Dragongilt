@@ -1,6 +1,7 @@
 import { CargoChoice } from "./shortage";
 import { pressOn } from "./crew";
-import { tavern, jobLabel } from "./tavern";
+import { tavern, tavernState, storyHere, handIns } from "./tavern";
+import { Journal } from "./journal";
 import { rumour } from "./economy";
 import { flightView, type FlightSpeed } from "./flight";
 import { Market } from "./market";
@@ -12,7 +13,6 @@ import {
   gold,
   cream,
   ink,
-  silver,
   type Hit,
   type Icon,
 } from "./paint";
@@ -55,6 +55,9 @@ export class Interface extends Control {
   private market: Market;
   private goodsArt = new GoodsArt(() => this.redraw());
   private tavernArt = new Image();
+  private storyArt = new Image();
+  private board!: ReturnType<typeof tavernState>;
+  private journal = new Journal();
   private atlasArt = new Image();
   get flightTime() {
     return this.view === "Flight" ? (this.game.still ? 0 : this.elapsed) : null;
@@ -129,7 +132,13 @@ export class Interface extends Control {
       this.daySeconds = 0;
       this.speed = 1;
     }
+    if (view === "Journal") this.journal = new Journal();
     if (view === "Tavern") {
+      this.board = tavernState(this.game);
+      if (!this.storyArt.src) {
+        this.storyArt.onload = () => this.redraw();
+        this.storyArt.src = "./vara.webp";
+      }
       const src = "./tavern-" + this.game.port.toLowerCase() + ".webp";
       if (this.tavernArt.getAttribute("src") !== src) {
         const art = new Image();
@@ -220,10 +229,14 @@ export class Interface extends Control {
       tavern(
         p,
         this.game,
-        this.tavernArt,
+        this.board.tab === 2 && this.storyArt.naturalWidth
+          ? this.storyArt
+          : this.tavernArt,
+        this.board,
         (cue) => {
           this.play(cue);
-          this.change();
+          if (cue === "tick") this.redraw();
+          else this.change();
         },
         () => this.open("Harbor"),
       );
@@ -388,7 +401,10 @@ export class Interface extends Control {
       );
       p.ring(x, cy, r - 3, "#dcaf6544");
       p.icon(key, x, cy, r, hot ? cream : gold);
-      if (name === "Tavern" && (g.job?.to === g.port || g.morale < 100)) {
+      if (
+        name === "Tavern" &&
+        (handIns(g).length || storyHere(g) || g.morale < 100)
+      ) {
         const dx = x + r * 0.74,
           dy = cy - r * 0.74;
         p.ring(dx, dy, 8, ink, gold);
@@ -523,41 +539,20 @@ export class Interface extends Control {
       );
       p.text("Dragongilt    ·    The Monsoon Trade", mid, y + ph - 40, 16);
     } else if (name === "Journal") {
-      p.small(date(g), mid, y + 90);
-      const lines = g.job
-        ? [
-            jobLabel(g.job) + " → " + g.job.to + " tavern",
-            "Due " +
-              date({ day: g.job.due }, false) +
-              " · " +
-              money(g.job.reward),
-            ...g.log.slice(0, 3),
-          ]
-        : g.log.length
-          ? g.log
-          : [
-              "Our first voyage",
-              "Buy indigo in Bombay.",
-              "Sell it in Goa for a profit.",
-              "Bring pepper home to Bombay.",
-              "Pack one lot of each food per day.",
-            ];
-      lines.forEach((s, i) =>
-        p.text(
-          s,
-          mid,
-          y + 120 + (i * (ph - 175)) / 5,
-          pw < 390 ? 17 : 21,
-          g.job && i < 2 ? gold : cream,
-          "center",
-          "EB Garamond",
-          0,
-          400,
-          pw - 38,
-        ),
+      this.journal.draw(
+        p,
+        g,
+        left,
+        right,
+        y + head,
+        y + ph - 16,
+        () => this.redraw(),
+        (story) => {
+          this.open("Tavern");
+          if (story) this.board.tab = 2;
+          else if (handIns(g).length) this.board.tab = 1;
+        },
       );
-      p.line(left, y + ph - 52, right, y + ph - 52, "#b18c54a8");
-      p.text(money(g.cash, true), mid, y + ph - 27, 19, silver);
     } else {
       const lines = this.page
         ? [

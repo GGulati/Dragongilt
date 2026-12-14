@@ -1,9 +1,10 @@
+import { deliveries, objective } from "./quests";
 import {
   abandonCost,
   disposable,
   missesDelivery,
   moraleStep,
-  deliveryAfterDrop,
+  deliveriesAfterDrop,
   shortage,
 } from "./crew";
 import { date, goods, load, money, weight, type Game } from "./game";
@@ -155,15 +156,16 @@ export class CargoChoice {
         : hungry
           ? "Out of rations"
           : "Out of goats";
-    const job = g.job;
-    const due = job
-      ? (job.good === null
-          ? "Letter"
-          : job.quantity + " × " + goods[job.good]) +
-        " due in " +
-        job.to +
+    const jobs = deliveries(g);
+    const timed = jobs
+      .filter((q) => q.due !== undefined)
+      .sort((a, b) => a.due! - b.due!);
+    const first = timed[0];
+    const due = first
+      ? objective(first.step) +
         " by " +
-        date({ day: job.due }, false)
+        date({ day: first.due! }, false) +
+        (timed.length > 1 ? "  ·  +" + (timed.length - 1) + " more" : "")
       : "A storm has added a day to the flight.";
     if (!short)
       p.small(
@@ -186,8 +188,10 @@ export class CargoChoice {
       short ? 16 : 18,
     );
 
-    const late = missesDelivery(g, g.day + 2);
-    const noTime = missesDelivery(g, g.day + 1);
+    const missed = (days: number) => {
+      const n = timed.filter((q) => missesDelivery(g, g.day + days, q)).length;
+      return n ? "Miss " + n + (n === 1 ? " delivery." : " deliveries.") : "";
+    };
     courseCard(
       p,
       this.coast,
@@ -198,17 +202,17 @@ export class CargoChoice {
       "Land & forage",
       date({ day: g.day + 2 }, false),
       "Keep all cargo. Feed everyone.",
-      late ? "Miss the delivery." : "Spend one day ashore.",
+      missed(2) || "Spend one day ashore.",
       () => this.resolve(),
     );
 
     const loss = hungry ? Math.min(moraleStep, g.morale) : 0;
     const morale = loss ? "Lose " + loss + " morale." : "Morale unchanged.";
-    const effect = noTime
-      ? "Miss the delivery. "
-      : job?.to === to
-        ? "Arrive on time. "
-        : "Fly hungry. ";
+    const effect =
+      (missed(1) ||
+        (timed.some((q) => q.step.to === to)
+          ? "Arrive on time."
+          : "Fly hungry.")) + " ";
     const detail = excess
       ? "Choose at least " + excess + " kg to leave."
       : tired
@@ -364,14 +368,14 @@ export class CargoChoice {
       top + head - 3,
       "#b3884c",
     );
-    const delivery = deliveryAfterDrop(g, drop);
+    const orders = deliveriesAfterDrop(g, drop);
     // Reassign seals to spare lots across the whole hold, including other pages.
     const sealed = new Set(
-      delivery
-        ? this.lots
-            .filter((lot) => lot.good === delivery.good && !lot.marked)
-            .slice(0, delivery.quantity)
-        : [],
+      orders.flatMap((delivery) =>
+        this.lots
+          .filter((lot) => lot.good === delivery.good && !lot.marked)
+          .slice(0, delivery.quantity),
+      ),
     );
     this.lots.slice(page * size, (page + 1) * size).forEach((lot, i) => {
       const cx = mid + ((i % cols) - (cols - 1) / 2) * cell;
@@ -407,14 +411,18 @@ export class CargoChoice {
       "#b3884c",
     );
     let note = "Asha can carry " + limit + " kg until landing.";
-    if (delivery) {
-      const { good, quantity, remaining, short } = delivery;
-      note =
-        goods[good] +
-        " delivery   ·   " +
-        remaining +
-        " left   ·   " +
-        (short ? short + " short" : quantity + " needed");
+    if (orders.length) {
+      const short = orders.filter((o) => o.short);
+      note = (short.length ? short : orders)
+        .map(
+          (o) =>
+            goods[o.good] +
+            " " +
+            (o.short
+              ? o.short + " short"
+              : o.remaining + "/" + o.quantity + " aboard"),
+        )
+        .join("  ·  ");
     }
     caption(
       p,
@@ -422,7 +430,7 @@ export class CargoChoice {
       mid,
       sy,
       width - 32,
-      delivery?.short ? seal : brown,
+      orders.some((o) => o.short) ? seal : brown,
       compact ? 15 : 17,
     );
     caption(

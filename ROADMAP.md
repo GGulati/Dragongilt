@@ -36,11 +36,9 @@ Give the captain a reason to risk a hungry flight. A delivery due tomorrow might
 
 **Delivery check.** Accept the dyers’ order. Leave Bombay for Colombo with four days of supplies, seven lots of indigo and two of chrysalisk. That fills the 650 kg hold. After four flight days, 370 kg remains. With a tired limit of 350 kg, the captain could lose one 50 kg indigo lot or both 10 kg chrysalisk lots to meet a deadline. Compare that with arriving a day later with the entire shipment. Verify that buying a round restores morale and reloading never repeats a loss or a reward.
 
-## Phase 2 backlog
+### Fourth · 2.5 Quest and narrative foundations
 
-### 2.5 Quest and narrative foundations
-
-Let captains combine tavern work with longer stories. Start by moving the existing message and goods deliveries into a general quest system.
+Captains can take multiple jobs and follow a story on the same flight. Bombay’s **A Name in Ink** leads to a choice in Goa. Completing either branch unlocks **The Night School** in Colombo.
 
 - **Definitions and progress.** Use the same format for authored stories and generated contracts. Define prerequisites, objectives, branching stages, optional deadlines, rewards and consequences. Give each accepted quest its own saved progress and history.
 - **Journal.** Show multiple active quests, the next step for each and any deadlines. Keep completed and expired quests in a separate history.
@@ -48,6 +46,8 @@ Let captains combine tavern work with longer stories. Start by moving the existi
 - **Simulation events.** Let the game report arrivals, elapsed days and player choices to the quest system. A quest can react to these events and offer rewards. The system responsible for each reward applies it once.
 
 **First playable check.** Accept a letter and a goods order together. Deliver the letter, replace a dropped lot and complete the order. Reload between steps and verify each reward is paid once. Let one timed quest expire while an untimed story continues.
+
+## Phase 2 backlog
 
 ### 2.6 Raising a dragon from the egg
 

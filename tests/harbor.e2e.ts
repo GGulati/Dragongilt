@@ -349,3 +349,89 @@ test("a full hold, a hungry flight and an on-time tavern delivery", async ({
   await expect(canvas).toHaveAttribute("data-balance", "1018");
   await expect(canvas).toHaveAttribute("data-cargo", "1,0,0,2,0,0");
 });
+
+test("a letter, an order and Vara's branching story persist together offline", async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/Dragongilt/");
+  const canvas = page.locator("canvas");
+  const view = (name: string) =>
+    expect(canvas).toHaveAttribute("data-view", name, { timeout: 12000 });
+  const tap = async (x: number, y: number) => {
+    await page.touchscreen.tap(x, y);
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
+  };
+  const fly = async (x: number, y: number, port: string) => {
+    await page.keyboard.press("a");
+    await view("Atlas");
+    await tap(x, y);
+    await tap(195, 810);
+    await view("Flight");
+    await tap(297, 790);
+    await view("Harbor");
+    await expect(canvas).toHaveAttribute("data-port", port);
+  };
+  await view("Harbor");
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await tap(98, 790);
+  await view("Tavern");
+  await tap(320, 660);
+  await tap(320, 780);
+  await tap(315, 562);
+  await tap(195, 810);
+  await context.setOffline(true);
+  await page.reload();
+  await view("Harbor");
+  await page.evaluate(async () => {
+    const img = new Image();
+    img.src = "./vara.webp";
+    await img.decode();
+  });
+  await fly(136, 325, "Goa");
+  await page.keyboard.press("t");
+  await view("Tavern");
+  await tap(320, 660);
+  await expect(canvas).toHaveAttribute("data-balance", "1436");
+  await tap(315, 562);
+  await tap(192, 723); // File the original.
+  await page.reload();
+  await view("Harbor");
+  await fly(109, 231, "Bombay");
+  await page.keyboard.press("t");
+  await view("Tavern");
+  await tap(195, 810);
+  await expect(canvas).toHaveAttribute("data-balance", "1526");
+  await page.reload();
+  await view("Harbor");
+  await page.keyboard.press("j");
+  await view("Journal");
+  const quests = await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open("dragongilt:/Dragongilt/");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const data = db.transaction("saves").objectStore("saves").get("v1");
+    db.close();
+    return new Promise((resolve, reject) => {
+      data.onsuccess = () => resolve(data.result.quests);
+      data.onerror = () => reject(data.error);
+    });
+  });
+  expect(quests).toMatchObject({
+    active: [{ title: "The dyers’ order", due: 5 }],
+    history: [
+      { title: "A Name in Ink", result: "Completed", step: { reward: 90 } },
+      { title: "A letter for the pilot", result: "Completed" },
+    ],
+  });
+  await expect(canvas).toHaveAttribute("data-balance", "1526");
+});

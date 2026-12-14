@@ -18,20 +18,19 @@ import {
 } from "../src/game";
 import {
   abandonCost,
-  accept,
-  deliveryAfterDrop,
+  deliveriesAfterDrop,
   missesDelivery,
   disposable,
   buyRound,
-  deliver,
-  offers,
   pressOn,
   shortage,
 } from "../src/crew";
 
+import { accept, deliver, offers, deliveries } from "../src/quests";
+
 function storm(extra?: number, full = false) {
   const g = begin();
-  expect(accept(g, 1)).toBe(true);
+  expect(accept(g, offers(g)[1].key)).toBe(true);
   expect(provision(g, "Colombo")).toBe(true);
   if (extra !== undefined) expect(trade(g, extra, false)).toBe(true);
   if (full) {
@@ -84,26 +83,27 @@ test("a hungry leg needs a valid cargo selection and commits it only once across
   expect(buyRound(resumed)).toBe(true);
   expect(buyRound(resumed)).toBe(false);
   expect(resumed.morale).toBe(100);
-  expect(deliver(resumed)).toBe(true);
+  expect(deliver(resumed, 1)).toBe(true);
   expect(resumed.cash).toBe(snapshot.cash + 400 - 18);
   expect(resumed.cargo[0]).toBe(1);
   expect(resumed.books.basis[0]).toBe(45);
   expect(resumed.books.voyages[0].profit).toBe(-45 - 18 + 400 - 225);
-  expect(deliver(restore(resumed))).toBe(false);
+  expect(deliver(restore(resumed), 1)).toBe(false);
 });
 
 test("foraging preserves the cargo and morale but costs the contract", () => {
   const g = storm(undefined, true);
   const cargo = g.cargo.slice();
   expect(forage(g)).toBe(true);
-  expect(g.job?.due).toBe(g.day);
+  expect(g.quests.active[0]?.due).toBe(g.day);
   expect(pressOn(g, none)).toBe(false);
   expect(flyDay(g)).toBe(true);
-  expect(g.job).toBeNull();
+  expect(g.quests.active).toHaveLength(0);
+  expect(g.quests.history[0].result).toBe("Expired");
   expect(g.morale).toBe(100);
   expect(g.cargo).toEqual(cargo);
   expect(g.books.voyages[0].profit).toBe(0);
-  expect(deliver(g)).toBe(false);
+  expect(deliver(g, 1)).toBe(false);
 });
 test.each([rations, goats])(
   "only the missing meal incurs a penalty with a reserve of slot %i",
@@ -117,33 +117,36 @@ test.each([rations, goats])(
     expect(g.morale).toBe(extra === rations ? 100 : 75);
     expect(flyDay(g)).toBe(true);
     expect(g.cargo).toEqual(none);
-    expect(deliver(g)).toBe(false);
+    expect(deliver(g, 1)).toBe(false);
     expect(trade(g, 0, false, 5)).toBe(true);
-    expect(deliver(g)).toBe(true);
+    expect(deliver(g, 1)).toBe(true);
   },
 );
 test("every port offers both kinds of work and a letter needs no hold space", () => {
   const g = begin();
   for (const port of ports) {
     const jobs = offers({ ...g, port });
-    expect(jobs.map((j) => j.good === null)).toEqual([true, false]);
-    expect(jobs.every((j) => j.to !== port && j.due > g.day)).toBe(true);
+    expect(
+      jobs.map((j) => j.step.kind === "delivery" && j.step.good === null),
+    ).toEqual([true, false]);
+    expect(jobs.every((j) => j.step.to !== port && j.due! > g.day)).toBe(true);
   }
-  expect(accept(g, 0)).toBe(true);
+  expect(accept(g, offers(g)[0].key)).toBe(true);
   expect(load(g)).toBe(140);
-  expect(accept(g, 1)).toBe(false);
-  expect(deliver(g)).toBe(false);
+  expect(accept(g, offers(g)[0].key)).toBe(false);
+  expect(accept(g, offers(g)[1].key)).toBe(true);
+  expect(deliver(g, 1)).toBe(false);
   expect(depart(g, "Goa")).toBe(true);
   expect(flyDay(g)).toBe(true);
-  expect(deliver(g)).toBe(true);
+  expect(deliver(g, 1)).toBe(true);
   expect(g.cash).toBe(1436);
-  expect(deliver(g)).toBe(false);
+  expect(deliver(g, 1)).toBe(false);
 });
 test("old saves start with full morale and a round requires cash", () => {
-  const { morale, job, ...old } = begin();
+  const { morale, quests, ...old } = begin();
   const g = restore(old);
   expect(g.morale).toBe(morale);
-  expect(g.job).toBe(job);
+  expect(g.quests).toEqual(quests);
   expect(buyRound(g)).toBe(false);
   g.morale = 90;
   g.cash = 17;
@@ -156,7 +159,7 @@ test("old saves start with full morale and a round requires cash", () => {
 
 test("dropping a delivery lot leaves the order open for replacement goods", () => {
   const g = begin();
-  expect(accept(g, 1)).toBe(true);
+  expect(accept(g, offers(g)[1].key)).toBe(true);
   expect(provision(g, "Colombo")).toBe(true);
   expect(trade(g, 0, false, 5)).toBe(true);
   expect(trade(g, 1, false, 4)).toBe(true);
@@ -165,7 +168,7 @@ test("dropping a delivery lot leaves the order open for replacement goods", () =
   for (let i = 0; i < 4; i++) expect(flyDay(g)).toBe(true);
   const drop = [1, 0, 0, 0, 0, 0];
   expect(disposable(g, 0)).toBe(5);
-  expect(deliveryAfterDrop(g, drop)).toEqual({
+  expect(deliveriesAfterDrop(g, drop)[0]).toEqual({
     good: 0,
     quantity: 5,
     remaining: 4,
@@ -174,15 +177,15 @@ test("dropping a delivery lot leaves the order open for replacement goods", () =
   expect(pressOn(g, drop)).toBe(true);
   expect(flyDay(g)).toBe(true);
   expect(g.cargo[0]).toBe(4);
-  expect(deliver(g)).toBe(false);
+  expect(deliver(g, 1)).toBe(false);
   expect(trade(g, 0, false)).toBe(true);
-  expect(deliver(g)).toBe(true);
+  expect(deliver(g, 1)).toBe(true);
   expect(g.cargo[0]).toBe(0);
 });
 test("spare lots cover a marked delivery lot", () => {
   const g = storm(undefined, true);
   expect(disposable(g, 0)).toBe(7);
-  expect(deliveryAfterDrop(g, [1, 0, 0, 0, 0, 0])).toMatchObject({
+  expect(deliveriesAfterDrop(g, [1, 0, 0, 0, 0, 0])[0]).toMatchObject({
     remaining: 6,
     short: 0,
   });
@@ -193,16 +196,16 @@ test("an exact fit can leave both crystals without breaking a seal", () => {
   expect(load(g)).toBe(350);
   expect(g.flight?.loss).toBe(425);
   expect(flyDay(g)).toBe(true);
-  expect(deliver(g)).toBe(true);
+  expect(deliver(g, 1)).toBe(true);
   expect(g.cargo[0]).toBe(2);
 });
 
 test("the order needs time for an onward flight when landing elsewhere", () => {
   const g = storm(undefined, true);
   g.flight!.to = "Goa";
-  expect(missesDelivery(g, g.day + 1)).toBe(true);
-  expect(deliveryAfterDrop(g, none)).toBeNull();
-  g.job!.due += 5;
-  expect(missesDelivery(g, g.day + 1)).toBe(false);
-  expect(deliveryAfterDrop(g, none)?.quantity).toBe(5);
+  expect(missesDelivery(g, g.day + 1, deliveries(g)[0])).toBe(true);
+  expect(deliveriesAfterDrop(g, none)).toEqual([]);
+  g.quests.active[0].due! += 5;
+  expect(missesDelivery(g, g.day + 1, deliveries(g)[0])).toBe(false);
+  expect(deliveriesAfterDrop(g, none)[0]?.quantity).toBe(5);
 });

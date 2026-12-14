@@ -17,7 +17,15 @@ The Atlas shows seasonal winds, estimated flight time and storm risk. A diversio
 - **Land & forage** takes one day ashore. Keep your cargo and morale, but markets change and a delivery may expire.
 - **Press on** without rations and the crew loses 25 morale. Without a goat, Asha can carry only 350 kg until arrival. Both penalties can apply together. If the load fits, the flight resumes immediately. Otherwise tap illustrated lots to mark them for abandonment. Tap again to restore them. Wax seals mark delivery goods. You can drop them too. The hold shows any shortfall before you confirm. Replace missing goods before the deadline to collect payment. Check the weight and purchase cost of the marked lots, then confirm with **Drop & fly**. **Back** or **Escape** clears the marks and returns to the two courses.
 
-Visit the **Tavern** in Bombay, Goa or Colombo. A round costs 18 silver rupees and restores up to 25 morale. Accept one delivery at a time. Letters take no space. Supply goods orders from your own hold. The **Journal** tracks the destination, reward and deadline. Visit the destination tavern and tap **Deliver** by the end of the due date to collect payment. If you miss it, you keep the goods.
+## Tavern and Journal
+
+Visit the **Tavern** in Bombay, Goa or Colombo. A round costs 18 silver rupees and restores up to 25 morale. **Jobs** offers a letter and a goods order. Take both if you like. Each job keeps the date and payment you accepted, including jobs carried over from older saves.
+
+Open **Hand in** at the destination tavern and tap **Deliver** by the end of the due date. Letters take no space. Goods come from your hold at hand-in. Sell or drop them along the way and you can buy replacements. When two orders call for indigo, handing in one reduces the stock available to the other. Expired orders leave the goods aboard.
+
+For an untimed story, open **Story** in Bombay and begin **A Name in Ink**. Meet Vara at The Pepper Pot in Goa and choose where her signed chart should go. Return to **Story** at the destination tavern to finish. Either ending unlocks **The Night School** in Colombo.
+
+Open the **Journal** to see active quests in deadline order. Tap an entry for its next stop, cargo needs and decisions. **History** keeps completed and expired quests. **Log** shows recent trading and flight events.
 
 Use the pause or play icon to stop and resume. Choose **1×**, **2×** or **4×** to set the travel speed and resume immediately. Flights start at 1×. Reloading a flight or flying with reduced motion starts paused.
 
@@ -27,7 +35,7 @@ The game saves automatically in this browser using IndexedDB. Clearing site data
 
 ## Roadmap
 
-[Phase 2](ROADMAP.md) covers flight, weather, the dynamic economy, shortages and tavern jobs. The [Phase 2 backlog](ROADMAP.md#phase-2-backlog) covers a general quest system and an independent simulation for hatching, raising and evolving a dragon. Encounters remain deferred.
+[Phase 2](ROADMAP.md) covers flight, weather, the dynamic economy, shortages, tavern jobs and branching stories. The [Phase 2 backlog](ROADMAP.md#phase-2-backlog) covers an independent simulation for hatching, raising and evolving a dragon. Encounters remain deferred.
 
 ## Develop
 
@@ -39,6 +47,8 @@ npm run dev
 ```
 
 The site uses TypeScript, Babylon.js and Babylon GUI. The interface draws into a single engine texture on demand. The illustrated harbors use a fixed camera with a shallow dragon mesh and animated shader effects. In flight, Asha and the rider use a painted relief with separate articulated wing meshes. The flight scene loads when the Atlas opens and shares the harbor’s Babylon.js scene. The simulation in `src/game.ts`, `src/weather.ts`, `src/world.ts`, `src/economy.ts` and `src/crew.ts` has no rendering dependencies. Forecasts are deterministic by route and day. The saved flight includes the storm outcome, elapsed days and food cost.
+
+Quest definitions in `src/quests.ts` share arrival, choice and delivery objectives. Each accepted instance stores its own terms, remaining branches and dated decisions under `quests`. Flight and work advance the clock, and arrival events advance the relevant objectives. The economy settles delivery payments and cargo cost together. Dragon development remains independent of quest progress.
 
 ## Verify
 

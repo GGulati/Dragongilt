@@ -238,6 +238,35 @@ export class Paint {
     c.lineWidth = 1;
     c.stroke();
   }
+  tabs(
+    labels: string[],
+    selected: number,
+    x: number,
+    y: number,
+    width: number,
+    select: (tab: number) => void,
+  ) {
+    const w = width / labels.length;
+    this.line(x, y + 42, x + width, y + 42, "#b18c5466");
+    labels.forEach((label, i) => {
+      const left = x + i * w;
+      const hot = this.hit(label, left, y, w, 42, () => select(i));
+      if (selected === i)
+        this.line(left + 5, y + 41, left + w - 5, y + 41, gold, 3);
+      this.text(
+        label,
+        left + w / 2,
+        y + 21,
+        16,
+        selected === i ? gold : hot ? cream : silver,
+        "center",
+        "Assistant",
+        0,
+        600,
+        w - 6,
+      );
+    });
+  }
   button(
     label: string,
     x: number,

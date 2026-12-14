@@ -1,4 +1,4 @@
-import type { Contract } from "./crew";
+import { openQuests, onQuestEvent, type LegacyJob } from "./quests";
 import { forecast, duration, delayed, type Flight } from "./weather";
 import {
   goods,
@@ -37,7 +37,7 @@ export function begin() {
     flight: null as Flight | null,
     cash: 1400,
     morale: 100,
-    job: null as Contract | null,
+    quests: openQuests(),
     cargo,
     books: openBooks("Bombay", 0, cargo),
     log: [] as string[],
@@ -46,8 +46,9 @@ export function begin() {
   };
 }
 export type Game = ReturnType<typeof begin>;
-type Added = "books" | "flight" | "job" | "morale";
-type Save = Omit<Game, Added> & Partial<Pick<Game, Added>>;
+type Added = "books" | "flight" | "quests" | "morale";
+type Save = Omit<Game, Added> &
+  Partial<Pick<Game, Added>> & { job?: LegacyJob | null };
 export function restore(saved?: Save): Game {
   if (!saved) return begin();
   // Old journals store completed trades as display strings.
@@ -63,9 +64,11 @@ export function restore(saved?: Save): Game {
     );
     saved = { ...saved, cargo: [...saved.cargo, days, days] };
   }
+  const { job, ...state } = saved;
   return {
     ...begin(),
-    ...saved,
+    ...state,
+    quests: saved.quests ?? openQuests(job, saved.port),
     flight: saved.flight ?? null,
     log,
     books: saved.books ?? openBooks(saved.port, saved.day, saved.cargo),
@@ -144,10 +147,7 @@ export function grounded(g: Game) {
 }
 function advanceDay(g: Game) {
   g.day++;
-  if (g.job && g.day > g.job.due) {
-    record(g, "Delivery expired · " + g.job.to);
-    g.job = null;
-  }
+  onQuestEvent(g, "day");
   replenish(g);
   if (!g.flight) remember(g);
 }
@@ -186,6 +186,7 @@ export function flyDay(g: Game) {
     });
     g.books.voyages.length = Math.min(6, g.books.voyages.length);
     remember(g);
+    onQuestEvent(g, "arrival");
   }
   return true;
 }

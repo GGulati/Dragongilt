@@ -1,3 +1,4 @@
+import type { Delivery } from "./quests";
 import type { Game } from "./game";
 import {
   hash,
@@ -114,6 +115,13 @@ export function consume(g: Game, i: number, n: number) {
   g.cargo[i] -= n;
   return cost;
 }
+export function settleDelivery(g: Game, d: Delivery) {
+  const cost = d.good === null ? 0 : consume(g, d.good, d.quantity);
+  g.cash += d.reward;
+  const voyage = g.books.voyages[0];
+  if (voyage) voyage.profit += d.reward - cost;
+}
+
 // Both trade and resupply validate the whole order before settling any lots.
 export function settle(g: Game, i: number, sell: boolean, n: number) {
   const total = orderTotal(g, i, sell, n);
