@@ -1,211 +1,67 @@
 import type { Game } from "./game";
-import { settleDelivery } from "./economy";
-import { goods, money, ports, record, type Port } from "./world";
-import { forecast } from "./weather";
+import { settleMilestone } from "./economy";
+import { goods, money, record } from "./world";
+import {
+  contracts,
+  stories,
+  type Definition,
+  type Delivery,
+  type Objective,
+  type Reward,
+  type Milestone,
+} from "./questData";
+import type { Quest, PastQuest } from "./questSave";
+export type { Quest, PastQuest } from "./questSave";
+export type { Definition, Delivery } from "./questData";
 
-export type Delivery = {
-  kind: "delivery";
-  to: Port;
-  good: number | null;
-  quantity: number;
-  reward: number;
-  description?: string;
-  outcome?: string;
-};
-type Objective =
-  | Delivery
-  | { kind: "arrival"; to: Port; next: Objective; description: string }
-  | {
-      kind: "choice";
-      to: Port;
-      prompt: string;
-      options: { label: string; next: Objective }[];
-    };
-
-// A definition is plain data. Snapshot its remaining branches on acceptance
-// so a later change to the board can't renegotiate a captain's terms.
-export type Definition = {
-  key: string;
-  title: string;
-  from: Port;
-  intro?: string;
-  requires?: string;
-  repeatable?: boolean;
-  due?: number;
-  step: Objective;
-};
-export type Quest = Definition & {
-  id: number;
-  entries: { day: number; text: string }[];
-};
-export type PastQuest = Quest & {
-  result: "Completed" | "Expired";
-  ended: number;
-};
-export type QuestBook = { active: Quest[]; history: PastQuest[] };
-export type LegacyJob = Omit<Delivery, "kind"> & { title: string; due: number };
-const board: Record<Port, Omit<LegacyJob, "due">[]> = {
-  Bombay: [
-    {
-      title: "A letter for the pilot",
-      to: "Goa",
-      reward: 36,
-      good: null,
-      quantity: 0,
-    },
-    {
-      title: "The dyers’ order",
-      to: "Colombo",
-      reward: 400,
-      good: 0,
-      quantity: 5,
-    },
-  ],
-  Goa: [
-    {
-      title: "A chart for the harbourmaster",
-      to: "Colombo",
-      reward: 84,
-      good: null,
-      quantity: 0,
-    },
-    {
-      title: "Pepper for the kitchens",
-      to: "Bombay",
-      reward: 234,
-      good: 1,
-      quantity: 4,
-    },
-  ],
-  Colombo: [
-    {
-      title: "The jeweller’s seal",
-      to: "Bombay",
-      reward: 92,
-      good: null,
-      quantity: 0,
-    },
-    {
-      title: "The spice merchant",
-      to: "Goa",
-      reward: 296,
-      good: 2,
-      quantity: 4,
-    },
-  ],
-};
-
-const stories: Definition[] = [
-  {
-    key: "name-in-ink",
-    title: "A Name in Ink",
-    from: "Bombay",
-    intro:
-      "A reef chart lies open on the bar. The pilot signed it. The captain signed it. Vara, the dragon who mapped the reef, appears only on the cargo list.",
-    step: {
-      kind: "arrival",
-      to: "Goa",
-      description:
-        "The chart is safe in your Journal. Find Vara at The Pepper Pot in Goa.",
-      next: {
-        kind: "choice",
-        to: "Goa",
-        prompt:
-          "Vara dips a claw in ink. “One copy for the registry, or a hundred for the pilots? Where would you put my name?”",
-        options: [
-          {
-            label: "File the original",
-            next: {
-              kind: "delivery",
-              to: "Bombay",
-              good: null,
-              quantity: 0,
-              reward: 90,
-              description:
-                "Carry Vara’s signed chart back to the registry. Her clerk waits at The Gilded Kite.",
-              outcome:
-                "The clerk strikes out ‘cargo’. Vara signs as chartmaker.",
-            },
-          },
-          {
-            label: "Print a hundred",
-            next: {
-              kind: "delivery",
-              to: "Colombo",
-              good: 0,
-              quantity: 2,
-              reward: 240,
-              description:
-                "The printers need indigo. Two lots will put Vara’s name on a hundred charts.",
-              outcome:
-                "A hundred charts dry on the quay. Each bears Vara’s print.",
-            },
-          },
-        ],
-      },
-    },
-  },
-  {
-    key: "night-school",
-    requires: "name-in-ink",
-    title: "The Night School",
-    from: "Colombo",
-    intro:
-      "Vara has a classroom above the quay in Goa. Her pupils work until dusk. The spice merchants offer to pay for lessons if you bring cinnamon to the school.",
-    step: {
-      kind: "delivery",
-      to: "Goa",
-      good: 2,
-      quantity: 2,
-      reward: 156,
-      description:
-        "Meet the spice merchant at The Pepper Pot in Goa. Bring two lots of cinnamon for Vara’s pupils.",
-      outcome: "Vara sets out the cinnamon sticks to teach the tides.",
-    },
-  },
-];
-
-function contract(from: Port, job: LegacyJob): Definition {
-  const { title, due, ...terms } = job;
-  return {
-    key: from + "/" + title,
-    from,
-    title,
-    due,
-    repeatable: true,
-    step: { kind: "delivery", ...terms },
-  };
+export function milestone(def: Definition, id?: string): Milestone {
+  const key = id ?? ("current" in def ? def.current : def.milestones[0].id);
+  const step = def.milestones.find((m) => m.id === key);
+  if (!step) throw new Error("Unknown milestone in " + def.key);
+  return step;
 }
-export function openQuests(
-  legacy?: LegacyJob | null,
-  port: Port = "Bombay",
-): QuestBook {
-  if (!legacy) return { active: [], history: [] };
-  // Old saves did not record when the job was taken. Never invent a date.
-  const from =
-    ports.find((port) => board[port].some((j) => j.title === legacy.title)) ??
-    port;
-  return {
-    active: [{ ...contract(from, legacy), id: 1, entries: [] }],
-    history: [],
-  };
+
+export function dueOn(m: Milestone, day: number) {
+  const d = m.deadline;
+  return d && ("day" in d ? d.day : day + d.days);
+}
+export function rewardText(rewards: Reward[] = []) {
+  const labels: string[] = [];
+  let silver = 0;
+  for (const reward of rewards) {
+    if (reward.kind === "silver") silver += reward.amount;
+    else if (reward.kind === "goods")
+      labels.push(reward.quantity + " × " + goods[reward.good]);
+    else labels.push("+" + reward.amount + " reputation");
+  }
+  if (silver) labels.push(money(silver));
+  return labels.join("  ·  ");
 }
 
 export function offers(g: Game) {
-  return board[g.port].map((job) => {
-    const { days, risk } = forecast(g.port, job.to, g.day);
-    return contract(g.port, { ...job, due: g.day + days + Number(risk > 0) });
-  });
+  return contracts(g.port, g.day);
 }
 function eligible(g: Game, def: Definition) {
-  const completed = (key: string) =>
-    g.quests.history.some((q) => q.key === key && q.result === "Completed");
+  const { active, history, reputation, flags } = g.quests;
+  if (active.some((q) => q.key === def.key)) return false;
+  // Authored stories are one-shot, including any payments kept on expiry.
+  if (!def.repeatable && history.some((q) => q.key === def.key)) return false;
   return (
-    (!def.requires || completed(def.requires)) &&
-    (def.repeatable || !completed(def.key)) &&
-    !g.quests.active.some((q) => q.key === def.key)
+    def.prerequisites?.every((condition) => {
+      switch (condition.kind) {
+        case "completed":
+          return history.some(
+            (q) => q.key === condition.key && q.result === "Completed",
+          );
+        case "flag":
+          return flags[condition.flag] === condition.value;
+        case "reputation":
+          return reputation >= condition.minimum;
+      }
+    }) ?? true
   );
 }
+// Successors declare their predecessors. Unlocking one never accepts it.
 export function nextStory(g: Game) {
   return stories.find((s) => eligible(g, s));
 }
@@ -217,9 +73,12 @@ export function accept(g: Game, key: string) {
   if (!def || g.flight || def.from !== g.port || !eligible(g, def))
     return false;
   const { active, history } = g.quests;
+  const first = milestone(def);
   active.push({
     ...structuredClone(def),
     id: active.length + history.length + 1,
+    current: first.id,
+    due: dueOn(first, g.day),
     entries: [{ day: g.day, text: "Accepted in " + g.port }],
   });
   record(g, "Accepted · " + def.title);
@@ -231,8 +90,42 @@ function close(g: Game, q: Quest, result: PastQuest["result"]) {
   book.history.unshift({ ...q, result, ended: g.day });
 }
 
-// Day changes happen before arrival, even on a stop to forage. The entire
-// due date is playable. Only the simulation emits these two events.
+// Validate the transition before exchanging anything. The receipt, flags,
+// payout and cursor change are persisted together by the caller's one save.
+function complete(g: Game, q: Quest, choice?: number) {
+  const m = milestone(q);
+  const d = m.objective;
+  if (g.flight || d.to !== g.port || (q.due !== undefined && g.day > q.due))
+    return false;
+  const branch =
+    d.kind === "choice" && choice !== undefined ? d.options[choice] : undefined;
+  if (d.kind === "choice" && !branch) return false;
+  const target = branch?.next ?? m.next;
+  const next = target === undefined ? undefined : milestone(q, target);
+  if (
+    next &&
+    (next.id === m.id || q.entries.some((e) => e.milestone === next.id))
+  )
+    return false;
+  if (!settleMilestone(g, m)) return false;
+  for (const effect of [
+    ...(m.consequences ?? []),
+    ...(branch?.consequences ?? []),
+  ])
+    g.quests.flags[effect.flag] = effect.value;
+  const text =
+    branch?.label ??
+    (d.kind === "arrival" ? "Arrived in " : "Delivered to ") + g.port;
+  q.entries.push({ day: g.day, text, milestone: m.id, rewards: m.rewards });
+  if (next) {
+    q.current = next.id;
+    q.due = dueOn(next, g.day);
+  } else close(g, q, "Completed");
+  const reward = rewardText(m.rewards);
+  record(g, q.title + " · " + (reward || text));
+  return true;
+}
+
 export function onQuestEvent(g: Game, event: "day" | "arrival") {
   for (const q of [...g.quests.active]) {
     if (event === "day" && q.due !== undefined && g.day > q.due) {
@@ -240,30 +133,41 @@ export function onQuestEvent(g: Game, event: "day" | "arrival") {
       record(g, "Expired · " + q.title);
     } else if (
       event === "arrival" &&
-      q.step.kind === "arrival" &&
-      q.step.to === g.port
+      milestone(q).objective.kind === "arrival"
     ) {
-      q.entries.push({ day: g.day, text: "Arrived in " + g.port });
-      q.step = q.step.next;
-      record(g, q.title + " · Visit the tavern in " + g.port);
+      complete(g, q);
     }
   }
 }
-export function choose(g: Game, id: number, choice: number) {
+
+// Buttons supply the milestone they rendered so a stale tap cannot turn
+// in a different objective, even for consecutive jobs in the same port.
+export function choose(g: Game, id: number, choice: number, expected?: string) {
   const q = g.quests.active.find((q) => q.id === id);
-  if (!q || g.flight || q.step.kind !== "choice" || q.step.to !== g.port)
-    return false;
-  const option = q.step.options[choice];
-  if (!option) return false;
-  q.entries.push({ day: g.day, text: option.label });
-  q.step = option.next;
-  record(g, q.title + " · " + option.label);
-  return true;
+  return (
+    !!q &&
+    (expected === undefined || q.current === expected) &&
+    milestone(q).objective.kind === "choice" &&
+    complete(g, q, choice)
+  );
+}
+export function deliver(g: Game, id: number, expected?: string) {
+  const q = g.quests.active.find((q) => q.id === id);
+  return (
+    !!q &&
+    (expected === undefined || q.current === expected) &&
+    milestone(q).objective.kind === "delivery" &&
+    complete(g, q)
+  );
 }
 
+// A read-only projection for the cargo and deadline previews.
 export type Order = Quest & { step: Delivery };
-export function deliveries(g: Game) {
-  return g.quests.active.filter((q): q is Order => q.step.kind === "delivery");
+export function deliveries(g: Game): Order[] {
+  return g.quests.active.flatMap((q) => {
+    const step = milestone(q).objective;
+    return step.kind === "delivery" ? [{ ...q, step }] : [];
+  });
 }
 export function missing(g: Game, d: Delivery) {
   return d.good === null ? 0 : Math.max(0, d.quantity - g.cargo[d.good]);
@@ -276,23 +180,6 @@ export function sharedShortfall(g: Game, good: number) {
     0,
   );
   return Math.max(0, total - g.cargo[good]);
-}
-export function deliver(g: Game, id: number) {
-  const q = deliveries(g).find((q) => q.id === id);
-  if (
-    !q ||
-    g.flight ||
-    q.step.to !== g.port ||
-    missing(g, q.step) ||
-    (q.due !== undefined && g.day > q.due)
-  )
-    return false;
-  // The instance leaves the active set in the same synchronous transaction
-  // as the cargo and silver. A replay with that id cannot pay a second time.
-  close(g, q, "Completed");
-  settleDelivery(g, q.step);
-  record(g, "Delivered to " + g.port + " · " + money(q.step.reward));
-  return true;
 }
 export function objective(step: Objective) {
   switch (step.kind) {

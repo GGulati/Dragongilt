@@ -18,6 +18,7 @@ import {
   deliveries,
   missing,
   nextStory,
+  milestone,
   sharedShortfall,
   offers,
 } from "../src/quests";
@@ -46,7 +47,7 @@ test("accept both jobs and a story, deliver the letter, replace a dropped lot an
   expect(choose(g, 3, 0)).toBe(false);
   fly(g, "Goa");
   g = reload(g);
-  expect(g.quests.active[2].step.kind).toBe("choice");
+  expect(milestone(g.quests.active[2]).objective.kind).toBe("choice");
   const cash = g.cash;
   expect(deliver(g, 1)).toBe(true);
   g = reload(g);
@@ -56,7 +57,7 @@ test("accept both jobs and a story, deliver the letter, replace a dropped lot an
   expect(choose(g, 3, 1)).toBe(true);
   g = reload(g);
   expect(choose(g, 3, 0)).toBe(false);
-  expect(g.quests.active[1].step).toMatchObject({
+  expect(milestone(g.quests.active[1]).objective).toMatchObject({
     good: 0,
     quantity: 2,
     to: "Colombo",
@@ -96,12 +97,12 @@ test("accept both jobs and a story, deliver the letter, replace a dropped lot an
   expect(g.books.basis[0]).toBe(0);
   expect(g.quests.active).toEqual([]);
   expect(g.quests.history.map((q) => q.id)).toEqual([3, 2, 1]);
-  expect(g.quests.history[0].entries.at(-1)?.text).toBe("Print a hundred");
+  expect(g.quests.history[0].entries.at(-2)?.text).toBe("Print a hundred");
   expect(accept(g, "night-school")).toBe(true);
   expect(trade(g, 2, false, 2)).toBe(true);
   fly(g, "Goa");
   expect(deliver(g, 4)).toBe(true);
-  expect(nextStory(reload(g))).toBeUndefined();
+  expect(nextStory(reload(g))?.key).toBe("lantern-run");
 });
 
 test("a late letter and a foraging delay leave the untimed story alone", () => {
@@ -123,7 +124,7 @@ test("a late letter and a foraging delay leave the untimed story alone", () => {
     result: "Expired",
   });
   expect(g.quests.active).toHaveLength(1);
-  expect(g.quests.active[0].step.kind).toBe("arrival");
+  expect(milestone(g.quests.active[0]).objective.kind).toBe("arrival");
   expect(accept(g, "night-school")).toBe(false);
   expect(deliver(g, 2)).toBe(false);
   fly(g, "Goa");
@@ -163,7 +164,12 @@ test("legacy deliveries migrate in flight without renegotiating or duplicating t
   expect(g).not.toHaveProperty("job");
   expect(g.quests.active[0]).toMatchObject({
     due: 17,
-    step: { reward: 527, quantity: 3 },
+    milestones: [
+      {
+        objective: { quantity: 3 },
+        rewards: [{ kind: "silver", amount: 527 }],
+      },
+    ],
   });
   expect(reload(g)).toEqual(g);
   while (g.flight) expect(flyDay(g)).toBe(true);

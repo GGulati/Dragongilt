@@ -47,6 +47,14 @@ Captains can take multiple jobs and follow a story on the same flight. Bombay’
 
 **First playable check.** Accept a letter and a goods order together. Deliver the letter, replace a dropped lot and complete the order. Reload between steps and verify each reward is paid once. Let one timed quest expire while an untimed story continues.
 
+### 2.5.1 Milestones and incremental rewards
+
+Each regular job uses one milestone. A longer quest can pay on arrival, branch on a decision and pay again at hand-in. The Journal shows the current objective and dated receipts while keeping later stages hidden. Successor quests can require completed stories, particular choices or a reputation threshold.
+
+**The Lantern Run** unlocks in Goa after **The Night School**. The keeper pays for a signal code in Bombay, then starts a new deadline for a lens delivery in Colombo. Expiry ends this story and leaves earlier rewards intact. Accepted jobs and stories from earlier versions keep their terms.
+
+**Playable check.** Reload between hand-ins. Confirm the first payment appears only once, the new deadline starts at hand-in and the final reward includes silver, rations and reputation. In a second playthrough, miss the final deadline and check the earlier receipt in History.
+
 ## Phase 2 backlog
 
 ### 2.6 Raising a dragon from the egg

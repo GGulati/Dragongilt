@@ -1,4 +1,4 @@
-import type { Delivery } from "./quests";
+import type { Milestone } from "./questData";
 import type { Game } from "./game";
 import {
   hash,
@@ -115,11 +115,33 @@ export function consume(g: Game, i: number, n: number) {
   g.cargo[i] -= n;
   return cost;
 }
-export function settleDelivery(g: Game, d: Delivery) {
-  const cost = d.good === null ? 0 : consume(g, d.good, d.quantity);
-  g.cash += d.reward;
+// Check the hold after handing over the order. A gifted lot has no
+// acquisition cost and leaves the book value of any existing lots intact.
+export function rewardSpace(g: Game, m: Milestone) {
+  const d = m.objective;
+  const freed =
+    d.kind === "delivery" && d.good !== null ? weight[d.good] * d.quantity : 0;
+  let kg = load(g) - freed;
+  for (const r of m.rewards ?? [])
+    if (r.kind === "goods") kg += weight[r.good] * r.quantity;
+  return Math.max(0, kg - capacity);
+}
+export function settleMilestone(g: Game, m: Milestone) {
+  const d = m.objective;
+  const delivery = d.kind === "delivery" && d.good !== null ? d : null;
+  if (delivery && g.cargo[delivery.good!] < delivery.quantity) return false;
+  if (rewardSpace(g, m)) return false;
+  const cost = delivery ? consume(g, delivery.good!, delivery.quantity) : 0;
+  let silver = 0;
+  for (const r of m.rewards ?? []) {
+    if (r.kind === "goods") g.cargo[r.good] += r.quantity;
+    else if (r.kind === "silver") silver += r.amount;
+    else g.quests.reputation += r.amount;
+  }
+  g.cash += silver;
   const voyage = g.books.voyages[0];
-  if (voyage) voyage.profit += d.reward - cost;
+  if (voyage) voyage.profit += silver - cost;
+  return true;
 }
 
 // Both trade and resupply validate the whole order before settling any lots.

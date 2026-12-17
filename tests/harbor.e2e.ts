@@ -392,14 +392,16 @@ test("a letter, an order and Vara's branching story persist together offline", a
   await view("Harbor");
   await page.evaluate(async () => {
     const img = new Image();
-    img.src = "./vara.webp";
-    await img.decode();
+    for (const art of ["vara", "lantern"]) {
+      img.src = "./" + art + ".webp";
+      await img.decode();
+    }
   });
   await fly(136, 325, "Goa");
   await page.keyboard.press("t");
   await view("Tavern");
   await tap(320, 660);
-  await expect(canvas).toHaveAttribute("data-balance", "1436");
+  await expect(canvas).toHaveAttribute("data-balance", "1454");
   await tap(315, 562);
   await tap(192, 723); // File the original.
   await page.reload();
@@ -408,7 +410,7 @@ test("a letter, an order and Vara's branching story persist together offline", a
   await page.keyboard.press("t");
   await view("Tavern");
   await tap(195, 810);
-  await expect(canvas).toHaveAttribute("data-balance", "1526");
+  await expect(canvas).toHaveAttribute("data-balance", "1544");
   await page.reload();
   await view("Harbor");
   await page.keyboard.press("j");
@@ -429,9 +431,19 @@ test("a letter, an order and Vara's branching story persist together offline", a
   expect(quests).toMatchObject({
     active: [{ title: "The dyers’ order", due: 5 }],
     history: [
-      { title: "A Name in Ink", result: "Completed", step: { reward: 90 } },
+      {
+        title: "A Name in Ink",
+        result: "Completed",
+        current: "registry",
+        entries: [
+          { text: "Accepted in Bombay" },
+          { milestone: "passage", rewards: [{ kind: "silver", amount: 18 }] },
+          { milestone: "signature" },
+          { milestone: "registry", rewards: [{ kind: "silver", amount: 90 }] },
+        ],
+      },
       { title: "A letter for the pilot", result: "Completed" },
     ],
   });
-  await expect(canvas).toHaveAttribute("data-balance", "1526");
+  await expect(canvas).toHaveAttribute("data-balance", "1544");
 });

@@ -6,7 +6,7 @@ A single-player trading game for mobile and desktop browsers. Start with 1,400 s
 
 Tap a control or use **M** for Market, **C** for Cargo, **J** for Journal, **T** for Tavern, **D** for Asha, **A** for Atlas and **Escape** to return. Cargo shows illustrated cards for the lots aboard and is read-only. In Market, tap a price to buy or sell one lot. Hold a price to increase the quantity, then release to trade the displayed total. Slide off the button to cancel. The total accounts for each lot moving the price as you trade. Undo reverses the last order while the Market stays open, including changes to stock and profit.
 
-Each port has its own stock. Scarce goods get more expensive and surpluses drive prices down. Local producers and buyers adjust supplies every game day. Cargo shows the average cost of each stack. Open the **Ledger** from Market or Cargo to see the last prices you saw at each port and a rumour about current demand. Check **Voyages** to compare the last six passages. Each row counts sales and delivery payments at the arrival port until the next departure. Net per day deducts the cost of goods sold, delivered or abandoned, crew rounds and food consumed, then divides by elapsed travel days, including foraging. Starting supplies and goods from older saves use local purchase prices as their opening cost.
+Each port has its own stock. Scarce goods get more expensive and surpluses drive prices down. Local producers and buyers adjust supplies every game day. Cargo shows the average cost of each stack. Open the **Ledger** from Market or Cargo to see the last prices you saw at each port and a rumour about current demand. Check **Voyages** to compare the last six passages. Each row counts sales and quest payments at the arrival port until the next departure. Net per day deducts the cost of goods sold, delivered or abandoned, crew rounds and food consumed, then divides by elapsed travel days, including foraging. Starting supplies and goods from older saves use local purchase prices as their opening cost.
 
 Market and Cargo show how many days of food the crew and Asha have separately. Select a destination in the Atlas to compare both supplies with that flight. The Market’s **Stock up** button buys just the missing provisions. Opening the Atlas again clears the route, as does arriving at a new port.
 
@@ -23,9 +23,11 @@ Visit the **Tavern** in Bombay, Goa or Colombo. A round costs 18 silver rupees a
 
 Open **Hand in** at the destination tavern and tap **Deliver** by the end of the due date. Letters take no space. Goods come from your hold at hand-in. Sell or drop them along the way and you can buy replacements. When two orders call for indigo, handing in one reduces the stock available to the other. Expired orders leave the goods aboard.
 
-For an untimed story, open **Story** in Bombay and begin **A Name in Ink**. Meet Vara at The Pepper Pot in Goa and choose where her signed chart should go. Return to **Story** at the destination tavern to finish. Either ending unlocks **The Night School** in Colombo.
+For an untimed story, open **Story** in Bombay and begin **A Name in Ink**. Newly accepted copies pay 18 silver rupees when you arrive in Goa. Meet Vara at The Pepper Pot and choose where her signed chart should go. Return to **Story** at the destination tavern to finish. Either ending unlocks **The Night School** in Colombo.
 
-Open the **Journal** to see active quests in deadline order. Tap an entry for its next stop, cargo needs and decisions. **History** keeps completed and expired quests. **Log** shows recent trading and flight events.
+Finish **The Night School** and open **Story** in Goa for **The Lantern Run**. You get one attempt. Hand the code to the keeper in Bombay within three days for 48 silver rupees. That hand-in starts a fresh six-day deadline to bring one lot of chrysalisk to Colombo. Your final payment includes 284 silver rupees, one lot of rations and one point of reputation. If time runs out, you keep earlier payments.
+
+Open the **Journal** to see active quests in deadline order. Tap an entry for its next stop, cargo needs, decisions and dated payments. **History** keeps completed and expired quests. **Log** shows recent trading and flight events and your reputation.
 
 Use the pause or play icon to stop and resume. Choose **1×**, **2×** or **4×** to set the travel speed and resume immediately. Flights start at 1×. Reloading a flight or flying with reduced motion starts paused.
 
@@ -48,7 +50,9 @@ npm run dev
 
 The site uses TypeScript, Babylon.js and Babylon GUI. The interface draws into a single engine texture on demand. The illustrated harbors use a fixed camera with a shallow dragon mesh and animated shader effects. In flight, Asha and the rider use a painted relief with separate articulated wing meshes. The flight scene loads when the Atlas opens and shares the harbor’s Babylon.js scene. The simulation in `src/game.ts`, `src/weather.ts`, `src/world.ts`, `src/economy.ts` and `src/crew.ts` has no rendering dependencies. Forecasts are deterministic by route and day. The saved flight includes the storm outcome, elapsed days and food cost.
 
-Quest definitions in `src/quests.ts` share arrival, choice and delivery objectives. Each accepted instance stores its own terms, remaining branches and dated decisions under `quests`. Flight and work advance the clock, and arrival events advance the relevant objectives. The economy settles delivery payments and cargo cost together. Dragon development remains independent of quest progress.
+Define quests in `src/questData.ts`. A tavern job has one milestone. Stories can link several by ID, starting with the first in the list. Each milestone has an arrival, choice or delivery objective and can specify a deadline, rewards, consequences and a next milestone. Choice options can direct the player to different milestones. A successor quest declares its prerequisites and waits for the player to accept it.
+
+`src/quests.ts` advances the current milestone and records its dated receipt. Deadlines can be fixed dates or durations measured from entry. The economy checks cargo space after the hand-in, then applies the exchange and updates voyage profit. Gifted goods have zero acquisition cost. `src/questSave.ts` preserves accepted terms, including the remaining steps of older stories. Dragon development remains independent of quest progress.
 
 ## Verify
 

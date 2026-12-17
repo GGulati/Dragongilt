@@ -26,7 +26,14 @@ import {
   shortage,
 } from "../src/crew";
 
-import { accept, deliver, offers, deliveries } from "../src/quests";
+import {
+  accept,
+  deliver,
+  offers,
+  deliveries,
+  milestone,
+  dueOn,
+} from "../src/quests";
 
 function storm(extra?: number, full = false) {
   const g = begin();
@@ -127,9 +134,17 @@ test("every port offers both kinds of work and a letter needs no hold space", ()
   for (const port of ports) {
     const jobs = offers({ ...g, port });
     expect(
-      jobs.map((j) => j.step.kind === "delivery" && j.step.good === null),
+      jobs
+        .map((j) => milestone(j).objective)
+        .map((d) => d.kind === "delivery" && d.good === null),
     ).toEqual([true, false]);
-    expect(jobs.every((j) => j.step.to !== port && j.due! > g.day)).toBe(true);
+    expect(
+      jobs.every(
+        (j) =>
+          milestone(j).objective.to !== port &&
+          dueOn(milestone(j), g.day)! > g.day,
+      ),
+    ).toBe(true);
   }
   expect(accept(g, offers(g)[0].key)).toBe(true);
   expect(load(g)).toBe(140);

@@ -1,6 +1,7 @@
 import { CargoChoice } from "./shortage";
 import { pressOn } from "./crew";
 import { tavern, tavernState, storyHere, handIns } from "./tavern";
+import { activeStory, nextStory } from "./quests";
 import { Journal } from "./journal";
 import { rumour } from "./economy";
 import { flightView, type FlightSpeed } from "./flight";
@@ -135,10 +136,6 @@ export class Interface extends Control {
     if (view === "Journal") this.journal = new Journal();
     if (view === "Tavern") {
       this.board = tavernState(this.game);
-      if (!this.storyArt.src) {
-        this.storyArt.onload = () => this.redraw();
-        this.storyArt.src = "./vara.webp";
-      }
       const src = "./tavern-" + this.game.port.toLowerCase() + ".webp";
       if (this.tavernArt.getAttribute("src") !== src) {
         const art = new Image();
@@ -226,6 +223,16 @@ export class Interface extends Control {
         () => this.open("Market"),
       );
     } else if (this.view === "Tavern") {
+      if (this.board.tab === 2) {
+        const story =
+          this.board.ending ?? activeStory(this.game) ?? nextStory(this.game);
+        const src = story?.art === "lantern" ? "./lantern.webp" : "./vara.webp";
+        if (this.storyArt.getAttribute("src") !== src) {
+          this.storyArt = new Image();
+          this.storyArt.onload = () => this.redraw();
+          this.storyArt.src = src;
+        }
+      }
       tavern(
         p,
         this.game,

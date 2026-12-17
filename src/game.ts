@@ -1,4 +1,6 @@
-import { openQuests, onQuestEvent, type LegacyJob } from "./quests";
+import { onQuestEvent } from "./quests";
+import { openQuests, type OldBook, type QuestBook } from "./questSave";
+import type { LegacyJob } from "./questData";
 import { forecast, duration, delayed, type Flight } from "./weather";
 import {
   goods,
@@ -48,7 +50,10 @@ export function begin() {
 export type Game = ReturnType<typeof begin>;
 type Added = "books" | "flight" | "quests" | "morale";
 type Save = Omit<Game, Added> &
-  Partial<Pick<Game, Added>> & { job?: LegacyJob | null };
+  Partial<Pick<Game, Exclude<Added, "quests">>> & {
+    quests?: OldBook | QuestBook;
+    job?: LegacyJob | null;
+  };
 export function restore(saved?: Save): Game {
   if (!saved) return begin();
   // Old journals store completed trades as display strings.
@@ -68,7 +73,7 @@ export function restore(saved?: Save): Game {
   return {
     ...begin(),
     ...state,
-    quests: saved.quests ?? openQuests(job, saved.port),
+    quests: openQuests(saved.quests, job, saved.port),
     flight: saved.flight ?? null,
     log,
     books: saved.books ?? openBooks(saved.port, saved.day, saved.cargo),
