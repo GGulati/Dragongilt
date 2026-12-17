@@ -297,9 +297,9 @@ test("a full hold, a hungry flight and an on-time tavern delivery", async ({
   await tap(320, 780); // Five indigo due in Colombo.
   await page.keyboard.press("m");
   await view("Market");
-  for (let i = 0; i < 7; i++) await tap(55, 366);
+  for (let i = 0; i < 2; i++) await tap(55, 366);
   for (let i = 0; i < 2; i++) await tap(245, 555);
-  await expect(canvas).toHaveAttribute("data-balance", "660");
+  await expect(canvas).toHaveAttribute("data-balance", "837");
   await page.keyboard.press("a");
   await view("Atlas");
   await tap(290, 547);
@@ -344,9 +344,9 @@ test("a full hold, a hungry flight and an on-time tavern delivery", async ({
     );
   });
   await tap(300, 520);
-  await expect(canvas).toHaveAttribute("data-balance", "618");
+  await expect(canvas).toHaveAttribute("data-balance", "795");
   await tap(320, 656);
-  await expect(canvas).toHaveAttribute("data-balance", "1018");
+  await expect(canvas).toHaveAttribute("data-balance", "1268");
   await expect(canvas).toHaveAttribute("data-cargo", "1,0,0,2,0,0");
 });
 
@@ -401,7 +401,7 @@ test("a letter, an order and Vara's branching story persist together offline", a
   await page.keyboard.press("t");
   await view("Tavern");
   await tap(320, 660);
-  await expect(canvas).toHaveAttribute("data-balance", "1454");
+  await expect(canvas).toHaveAttribute("data-balance", "1401");
   await tap(315, 562);
   await tap(192, 723); // File the original.
   await page.reload();
@@ -410,7 +410,7 @@ test("a letter, an order and Vara's branching story persist together offline", a
   await page.keyboard.press("t");
   await view("Tavern");
   await tap(195, 810);
-  await expect(canvas).toHaveAttribute("data-balance", "1544");
+  await expect(canvas).toHaveAttribute("data-balance", "1491");
   await page.reload();
   await view("Harbor");
   await page.keyboard.press("j");
@@ -442,8 +442,77 @@ test("a letter, an order and Vara's branching story persist together offline", a
           { milestone: "registry", rewards: [{ kind: "silver", amount: 90 }] },
         ],
       },
-      { title: "A letter for the pilot", result: "Completed" },
+      { title: "The pilot’s warning", result: "Completed" },
     ],
   });
-  await expect(canvas).toHaveAttribute("data-balance", "1544");
+  await expect(canvas).toHaveAttribute("data-balance", "1491");
+});
+
+test("inspect a seal safely, then open it from Cargo and persist the consequences offline", async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/Dragongilt/");
+  const canvas = page.locator("canvas");
+  const view = (name: string) =>
+    expect(canvas).toHaveAttribute("data-view", name, { timeout: 12000 });
+  const tap = async (x: number, y: number) => {
+    await page.touchscreen.tap(x, y);
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
+  };
+  const saved = () =>
+    page.evaluate(async () => {
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const req = indexedDB.open("dragongilt:/Dragongilt/");
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      const query = db.transaction("saves").objectStore("saves").get("v1");
+      db.close();
+      return new Promise((resolve, reject) => {
+        query.onsuccess = () => resolve(query.result.quests);
+        query.onerror = () => reject(query.error);
+      });
+    });
+  await view("Harbor");
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await page.keyboard.press("t");
+  await view("Tavern");
+  await tap(320, 660);
+  await page.keyboard.press("c");
+  await view("Cargo");
+  await tap(160, 236);
+  await tap(105, 632);
+  await expect.poll(saved).toMatchObject({
+    history: [],
+    active: [{ dispatch: { to: "Goa", good: null } }],
+  });
+  await tap(160, 236);
+  await tap(284, 632);
+  await expect
+    .poll(saved)
+    .toMatchObject({ active: [], trust: { Bombay: -2, Goa: -1, Colombo: 0 } });
+  await context.setOffline(true);
+  await page.reload();
+  await view("Harbor");
+  expect(await saved()).toMatchObject({
+    history: [
+      {
+        result: "Failed",
+        intelligence: [
+          expect.stringContaining("Indigo"),
+          expect.stringContaining("Goa"),
+          expect.stringContaining("Bombay"),
+        ],
+      },
+    ],
+  });
+  await expect(canvas).toHaveAttribute("data-balance", "1400");
 });

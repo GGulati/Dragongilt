@@ -1,8 +1,11 @@
+import { offers } from "./jobs";
+export { offers } from "./jobs";
+import { loadDispatch, owned, release, requiredSpace, terms } from "./freight";
+import { forecast } from "./weather";
 import type { Game } from "./game";
-import { settleMilestone } from "./economy";
-import { goods, money, record } from "./world";
+import { marketLetter, settleMilestone } from "./economy";
+import { date, goods, money, record } from "./world";
 import {
-  contracts,
   stories,
   type Definition,
   type Delivery,
@@ -38,8 +41,53 @@ export function rewardText(rewards: Reward[] = []) {
   return labels.join("  ·  ");
 }
 
-export function offers(g: Game) {
-  return contracts(g.port, g.day);
+export function deliveryDeadline(g: Game, m: Milestone) {
+  const due = dueOn(m, g.day);
+  const d = m.objective;
+  if (due !== undefined || d.kind !== "delivery") return due;
+  const trip = forecast(g.port, d.to, g.day);
+  return g.day + trip.days + Number(trip.risk > 0) + 1;
+}
+export function blocked(g: Game, m: Milestone) {
+  const d = m.objective;
+  if (d.kind !== "delivery" || d.good === null) return "";
+  const space = requiredSpace(g, d);
+  if (space) return "Free " + space + " kg incl. food";
+  const short = terms(g, d).deposit - g.cash;
+  return short > 0 ? "Short " + money(short) : "";
+}
+function issue(g: Game, q: Quest, m: Milestone) {
+  q.current = m.id;
+  q.due = q.legacy ? dueOn(m, g.day) : deliveryDeadline(g, m);
+  q.dispatch = undefined;
+  const d = m.objective;
+  if (d.kind !== "delivery") return;
+  if (blocked(g, m)) {
+    // The preceding milestone is already paid. Never undo it because
+    // another consignment cannot yet be loaded.
+    q.pickup = g.port;
+    return;
+  }
+  q.pickup = undefined;
+  q.dispatch = terms(g, d);
+  loadDispatch(g, q.dispatch);
+}
+export function pickup(g: Game, id: number) {
+  const q = g.quests.active.find((q) => q.id === id);
+  if (
+    !q ||
+    g.flight ||
+    q.pickup !== g.port ||
+    (q.due !== undefined && g.day > q.due)
+  )
+    return false;
+  const m = milestone(q);
+  if (m.objective.kind !== "delivery" || blocked(g, m)) return false;
+  q.dispatch = terms(g, m.objective);
+  loadDispatch(g, q.dispatch);
+  q.pickup = undefined;
+  record(g, "Loaded · " + q.title);
+  return true;
 }
 function eligible(g: Game, def: Definition) {
   const { active, history, reputation, flags } = g.quests;
@@ -74,13 +122,16 @@ export function accept(g: Game, key: string) {
     return false;
   const { active, history } = g.quests;
   const first = milestone(def);
-  active.push({
+  if (blocked(g, first)) return false;
+  const q: Quest = {
     ...structuredClone(def),
     id: active.length + history.length + 1,
     current: first.id,
-    due: dueOn(first, g.day),
     entries: [{ day: g.day, text: "Accepted in " + g.port }],
-  });
+  };
+  issue(g, q, first);
+  active.push(q);
+  if (q.post) g.quests.posts[q.post] = (g.quests.posts[q.post] ?? 0) + 1;
   record(g, "Accepted · " + def.title);
   return true;
 }
@@ -90,12 +141,72 @@ function close(g: Game, q: Quest, result: PastQuest["result"]) {
   book.history.unshift({ ...q, result, ended: g.day });
 }
 
+export function standing(m: Milestone, failed = false) {
+  const fee =
+    m.rewards?.reduce(
+      (sum, r) => sum + (r.kind === "silver" ? r.amount : 0),
+      0,
+    ) ?? 0;
+  const destination = Math.max(1, Math.ceil(fee / 50)) * (failed ? -1 : 1);
+  return { origin: destination * 2, destination };
+}
+function adjustTrust(g: Game, q: Quest, failed = false) {
+  const m = milestone(q);
+  const from = q.dispatch?.from ?? q.pickup ?? q.from;
+  const to = m.objective.to;
+  const { origin, destination } = standing(m, failed);
+  g.quests.trust[from] += origin;
+  g.quests.trust[to] += destination;
+  const sign = failed ? "" : "+";
+  return from + " " + sign + origin + "  ·  " + to + " " + sign + destination;
+}
+function fail(g: Game, q: Quest, opened: boolean) {
+  const deposit = q.dispatch?.deposit ?? 0;
+  if (q.dispatch) release(g, q.dispatch);
+  if (g.flight) g.flight.loss = (g.flight.loss ?? 0) + deposit;
+  else if (g.books.voyages.length) g.books.voyages[0].profit -= deposit;
+  q.entries.push({
+    day: g.day,
+    text: opened ? "Seal broken" : "Expired",
+    standing: adjustTrust(g, q, true),
+    refund: -deposit,
+  });
+  close(g, q, opened ? "Failed" : "Expired");
+  record(g, (opened ? "Seal broken · " : "Expired · ") + q.title);
+}
+export function openLetter(g: Game, id: number, expected: string) {
+  const q = g.quests.active.find((q) => q.id === id);
+  if (
+    !q ||
+    g.flight ||
+    q.current !== expected ||
+    q.dispatch?.good !== null ||
+    (q.due !== undefined && g.day > q.due)
+  )
+    return false;
+  const to = q.dispatch.to === g.port ? q.dispatch.from : q.dispatch.to;
+  const days = forecast(g.port, to, g.day).days;
+  const hint = marketLetter(g, to, days);
+  q.intelligence = [
+    hint.good + " · " + date({ day: hint.day }, false),
+    to + " expected bid · " + money(hint.bid),
+    g.port + " ask today · " + (hint.ask ? money(hint.ask) : "sold out"),
+  ];
+  fail(g, q, true);
+  return true;
+}
+
 // Validate the transition before exchanging anything. The receipt, flags,
 // payout and cursor change are persisted together by the caller's one save.
 function complete(g: Game, q: Quest, choice?: number) {
   const m = milestone(q);
   const d = m.objective;
-  if (g.flight || d.to !== g.port || (q.due !== undefined && g.day > q.due))
+  if (
+    q.pickup ||
+    g.flight ||
+    d.to !== g.port ||
+    (q.due !== undefined && g.day > q.due)
+  )
     return false;
   const branch =
     d.kind === "choice" && choice !== undefined ? d.options[choice] : undefined;
@@ -107,7 +218,8 @@ function complete(g: Game, q: Quest, choice?: number) {
     (next.id === m.id || q.entries.some((e) => e.milestone === next.id))
   )
     return false;
-  if (!settleMilestone(g, m)) return false;
+  if (branch && next && blocked(g, next)) return false;
+  if (!settleMilestone(g, m, q.dispatch)) return false;
   for (const effect of [
     ...(m.consequences ?? []),
     ...(branch?.consequences ?? []),
@@ -116,10 +228,16 @@ function complete(g: Game, q: Quest, choice?: number) {
   const text =
     branch?.label ??
     (d.kind === "arrival" ? "Arrived in " : "Delivered to ") + g.port;
-  q.entries.push({ day: g.day, text, milestone: m.id, rewards: m.rewards });
+  q.entries.push({
+    day: g.day,
+    text,
+    milestone: m.id,
+    rewards: m.rewards,
+    standing: d.kind === "delivery" ? adjustTrust(g, q) : undefined,
+    refund: q.dispatch?.deposit,
+  });
   if (next) {
-    q.current = next.id;
-    q.due = dueOn(next, g.day);
+    issue(g, q, next);
   } else close(g, q, "Completed");
   const reward = rewardText(m.rewards);
   record(g, q.title + " · " + (reward || text));
@@ -129,8 +247,7 @@ function complete(g: Game, q: Quest, choice?: number) {
 export function onQuestEvent(g: Game, event: "day" | "arrival") {
   for (const q of [...g.quests.active]) {
     if (event === "day" && q.due !== undefined && g.day > q.due) {
-      close(g, q, "Expired");
-      record(g, "Expired · " + q.title);
+      fail(g, q, false);
     } else if (
       event === "arrival" &&
       milestone(q).objective.kind === "arrival"
@@ -166,14 +283,15 @@ export type Order = Quest & { step: Delivery };
 export function deliveries(g: Game): Order[] {
   return g.quests.active.flatMap((q) => {
     const step = milestone(q).objective;
-    return step.kind === "delivery" ? [{ ...q, step }] : [];
+    return !q.pickup && step.kind === "delivery" ? [{ ...q, step }] : [];
   });
 }
-export function missing(g: Game, d: Delivery) {
-  return d.good === null ? 0 : Math.max(0, d.quantity - g.cargo[d.good]);
+export function missing(g: Game, q: Quest) {
+  const d = milestone(q).objective;
+  if (d.kind !== "delivery" || d.good === null) return 0;
+  return Math.max(0, d.quantity - (q.dispatch?.held ?? 0) - owned(g, d.good));
 }
-// Each order can be paid with any matching lots, but the Journal must
-// distinguish being able to fill one order from having enough for all.
+// Personal replacements can cover either damaged order, but only once.
 export function sharedShortfall(g: Game, good: number) {
   const total = deliveries(g).reduce(
     (sum, { step }) => (step.good === good ? sum + step.quantity : sum),

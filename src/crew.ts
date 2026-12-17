@@ -1,3 +1,4 @@
+import { owned } from "./freight";
 import { deliveries, type Order } from "./quests";
 import type { Game } from "./game";
 import { consume, costOf } from "./economy";
@@ -94,8 +95,23 @@ export function pressOn(g: Game, drop: number[]) {
   f.pressed = true;
   if (hungry) g.morale = Math.max(0, g.morale - moraleStep);
   if (shed) {
-    f.loss = drop.reduce((sum, n, i) => sum + consume(g, i, n), 0);
-    record(g, "Abandoned " + shed + " kg · " + money(f.loss));
+    const abandoned = drop.reduce((sum, n, i) => {
+      const personal = Math.min(n, owned(g, i));
+      const loss = consume(g, i, personal);
+      let remaining = n - personal;
+      for (const q of g.quests.active) {
+        if (!remaining) break;
+        const freight = q.dispatch;
+        if (freight?.good !== i) continue;
+        const count = Math.min(remaining, freight.held);
+        freight.held -= count;
+        g.cargo[i] -= count;
+        remaining -= count;
+      }
+      return sum + loss;
+    }, 0);
+    f.loss = (f.loss ?? 0) + abandoned;
+    record(g, "Abandoned " + shed + " kg · " + money(abandoned));
   }
   record(
     g,

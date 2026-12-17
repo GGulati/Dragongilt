@@ -17,6 +17,7 @@ import {
   milestone,
   nextStory,
   onQuestEvent,
+  pickup,
 } from "../src/quests";
 import type { OldBook } from "../src/questSave";
 
@@ -55,16 +56,16 @@ test("a paid arrival survives reloading and records the selected branch exactly 
   expect(nextStory(g)).toBeUndefined();
 });
 
-function signal() {
+function signal(canAfford = true) {
   const g = begin();
   accept(g, "name-in-ink");
   fly(g, "Goa");
   choose(g, 1, 1);
-  trade(g, 0, false, 2);
+  expect(g.cargo[0]).toBe(2);
   fly(g, "Colombo");
   deliver(g, 1);
   accept(g, "night-school");
-  trade(g, 2, false, 2);
+  expect(g.cargo[2]).toBe(2);
   fly(g, "Goa");
   expect(accept(g, "lantern-run")).toBe(false);
   expect(deliver(g, 2)).toBe(true);
@@ -73,9 +74,10 @@ function signal() {
   expect(g.quests.active[0].due).toBe(g.day + 3);
   expect(deliver(g, 3)).toBe(false);
   fly(g, "Bombay");
+  if (!canAfford) g.cash = 0;
   const cash = g.cash;
   expect(deliver(g, 3, "signal")).toBe(true);
-  expect(g.cash).toBe(cash + 48);
+  expect(g.cash).toBe(cash + 48 - (canAfford ? 53 : 0));
   expect(g.books.voyages[0].profit).toBe(48);
   expect(g.quests.active[0]).toMatchObject({
     current: "lenses",
@@ -86,7 +88,7 @@ function signal() {
 
 test("a fresh timer and a mixed reward settle only the current milestone, including voyage costs", () => {
   let g = signal();
-  expect(trade(g, 3, false)).toBe(true);
+  expect(g.cargo[3]).toBe(1);
   fly(g, "Colombo");
   const cash = g.cash,
     food = g.cargo[rations],
@@ -96,7 +98,7 @@ test("a fresh timer and a mixed reward settle only the current milestone, includ
   expect(deliver(g, 3, "lenses")).toBe(true);
   g = reload(g);
   expect(deliver(g, 3)).toBe(false);
-  expect(g.cash).toBe(cash + 284);
+  expect(g.cash).toBe(cash + 284 + 53);
   expect(g.books.voyages[0].profit).toBe(284 - cost);
   expect(g.cargo[3]).toBe(0);
   expect(g.cargo[rations]).toBe(food + 1);
@@ -136,6 +138,7 @@ test("the deadline is inclusive and expiry preserves earlier receipts without re
     entries: [
       { day: expect.any(Number) },
       { milestone: "signal", rewards: [{ amount: 48 }] },
+      { text: "Expired", refund: -53 },
     ],
   });
   expect(g.cash).toBe(cash);
@@ -229,4 +232,20 @@ test("old remaining branches and paid history migrate without changing the balan
   expect(deliver(g, 2)).toBe(true);
   expect(g.cash).toBe(cash + 123);
   expect(nextStory(reload(g))?.key).toBe("night-school");
+});
+
+test("the first hand-in always pays, even if the next deposit is out of reach", () => {
+  const g = signal(false);
+  const q = g.quests.active[0];
+  expect(q.pickup).toBe("Bombay");
+  expect(g.cargo[3]).toBe(0);
+  expect(pickup(g, q.id)).toBe(false);
+  expect(deliver(g, q.id)).toBe(false);
+  const due = q.due;
+  g.cash += 5;
+  expect(pickup(g, q.id)).toBe(true);
+  expect(pickup(g, q.id)).toBe(false);
+  expect(q.due).toBe(due);
+  expect(g.cash).toBe(0);
+  expect(reload(g).cargo[3]).toBe(1);
 });

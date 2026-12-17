@@ -1,33 +1,48 @@
 import {
   contract,
-  contracts,
+  oldOrigins,
   type Definition,
   type LegacyJob,
   type Milestone,
   type Reward,
   type Delivery,
 } from "./questData";
-import { ports, type Port } from "./world";
+import { type Port } from "./world";
 
+export type Dispatch = {
+  from: Port;
+  to: Port;
+  good: number | null;
+  held: number;
+  deposit: number;
+};
 type Entry = {
   day: number;
   text: string;
   milestone?: string;
   rewards?: Reward[];
+  standing?: string;
+  refund?: number;
 };
 export type Quest = Definition & {
   id: number;
   current: string;
+  dispatch?: Dispatch;
+  pickup?: Port;
+  legacy?: boolean;
+  intelligence?: string[];
   due?: number;
   entries: Entry[];
 };
-type Result = { result: "Completed" | "Expired"; ended: number };
+type Result = { result: "Completed" | "Expired" | "Failed"; ended: number };
 export type PastQuest = Quest & Result;
 export type QuestBook = {
   active: Quest[];
   history: PastQuest[];
   flags: Record<string, string>;
   reputation: number;
+  trust: Record<Port, number>;
+  posts: Record<string, number>;
 };
 
 // Phase 2.5 stored the remaining objective tree, sometimes mid-branch.
@@ -85,14 +100,23 @@ function migrate({ step, ...q }: OldQuest): Quest {
   return { ...q, current, milestones };
 }
 
+type PreviousBook = Omit<QuestBook, "trust" | "posts">;
 export function openQuests(
-  saved?: QuestBook | OldBook,
+  saved?: QuestBook | PreviousBook | OldBook,
   legacy?: LegacyJob | null,
   port: Port = "Bombay",
 ): QuestBook {
-  if (saved && "flags" in saved) return saved;
-  const book: QuestBook = { active: [], history: [], flags: {}, reputation: 0 };
-  if (saved) {
+  if (saved && "trust" in saved) return saved;
+  const book: QuestBook = {
+    active: [],
+    history: [],
+    flags: {},
+    reputation: 0,
+    trust: { Bombay: 0, Goa: 0, Colombo: 0 },
+    posts: {},
+  };
+  if (saved && "flags" in saved) Object.assign(book, saved);
+  else if (saved) {
     book.active = saved.active.map(migrate);
     book.history = saved.history.map((old) => {
       const q = migrate(old);
@@ -110,10 +134,7 @@ export function openQuests(
       return { ...q, result: old.result, ended: old.ended };
     });
   } else if (legacy) {
-    const from =
-      ports.find((p) =>
-        contracts(p, 0).some((j) => j.title === legacy.title),
-      ) ?? port;
+    const from = oldOrigins[legacy.title] ?? port;
     const def = contract(from, legacy);
     book.active.push({
       ...def,
@@ -122,6 +143,20 @@ export function openQuests(
       due: legacy.due,
       entries: [],
     });
+  }
+  // Preserve the cargo obligations of accepted orders. Never issue a second
+  // shipment just because an old save was opened in the new build.
+  for (const q of book.active) {
+    q.legacy = true;
+    const d = q.milestones.find((m) => m.id === q.current)?.objective;
+    if (d?.kind === "delivery" && d.good === null)
+      q.dispatch = {
+        from: q.key === "name-in-ink" ? "Goa" : q.from,
+        to: d.to,
+        good: null,
+        held: 0,
+        deposit: 0,
+      };
   }
   return book;
 }

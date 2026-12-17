@@ -1,4 +1,3 @@
-import { forecast } from "./weather";
 import { rations, type Port } from "./world";
 
 export type Delivery = {
@@ -46,6 +45,7 @@ export type Definition = {
   art?: string;
   prerequisites?: Condition[];
   repeatable?: boolean;
+  post?: string;
   // The first milestone is the entry point. All other links use stable IDs.
   milestones: Milestone[];
 };
@@ -54,55 +54,14 @@ export type LegacyJob = Omit<Delivery, "kind"> & {
   due: number;
   reward: number;
 };
-const board: Record<Port, Omit<LegacyJob, "due">[]> = {
-  Bombay: [
-    {
-      title: "A letter for the pilot",
-      to: "Goa",
-      reward: 36,
-      good: null,
-      quantity: 0,
-    },
-    {
-      title: "The dyers’ order",
-      to: "Colombo",
-      reward: 400,
-      good: 0,
-      quantity: 5,
-    },
-  ],
-  Goa: [
-    {
-      title: "A chart for the harbourmaster",
-      to: "Colombo",
-      reward: 84,
-      good: null,
-      quantity: 0,
-    },
-    {
-      title: "Pepper for the kitchens",
-      to: "Bombay",
-      reward: 234,
-      good: 1,
-      quantity: 4,
-    },
-  ],
-  Colombo: [
-    {
-      title: "The jeweller’s seal",
-      to: "Bombay",
-      reward: 92,
-      good: null,
-      quantity: 0,
-    },
-    {
-      title: "The spice merchant",
-      to: "Goa",
-      reward: 296,
-      good: 2,
-      quantity: 4,
-    },
-  ],
+// The original single-job saves stored titles without their port.
+export const oldOrigins: Record<string, Port> = {
+  "A letter for the pilot": "Bombay",
+  "The dyers’ order": "Bombay",
+  "A chart for the harbourmaster": "Goa",
+  "Pepper for the kitchens": "Goa",
+  "The jeweller’s seal": "Colombo",
+  "The spice merchant": "Colombo",
 };
 
 export function contract(from: Port, job: LegacyJob): Definition {
@@ -121,16 +80,6 @@ export function contract(from: Port, job: LegacyJob): Definition {
       },
     ],
   };
-}
-
-export function contracts(from: Port, day: number) {
-  return board[from].map((job) => {
-    const trip = forecast(from, job.to, day);
-    return contract(from, {
-      ...job,
-      due: day + trip.days + Number(trip.risk > 0),
-    });
-  });
 }
 
 export const stories: Definition[] = [
@@ -194,7 +143,7 @@ export const stories: Definition[] = [
           good: 0,
           quantity: 2,
           description:
-            "The printers need indigo. Two lots will put Vara’s name on a hundred charts.",
+            "The printers sent two lots of indigo. Take them to Colombo to put Vara’s name on a hundred charts.",
           outcome: "A hundred charts dry on the quay. Each bears Vara’s print.",
         },
         rewards: [{ kind: "silver", amount: 240 }],
@@ -217,7 +166,7 @@ export const stories: Definition[] = [
           good: 2,
           quantity: 2,
           description:
-            "Meet the spice merchant at The Pepper Pot in Goa. Bring two lots of cinnamon for Vara’s pupils.",
+            "The merchant has loaded two lots of cinnamon. Meet Vara’s pupils at The Pepper Pot in Goa.",
           outcome: "Vara sets out the cinnamon sticks to teach the tides.",
         },
         rewards: [{ kind: "silver", amount: 156 }],
@@ -255,7 +204,7 @@ export const stories: Definition[] = [
           good: 3,
           quantity: 1,
           description:
-            "Bring chrysalisk to The Cinnamon Moon. The last beacon needs a new lens.",
+            "Take the keeper’s chrysalisk to The Cinnamon Moon. The last beacon needs a new lens.",
           outcome:
             "Three green flashes answer from the reef. Vara’s pupils guide the last ship home.",
         },

@@ -1,3 +1,5 @@
+import { Mail } from "./mail";
+import { entrusted } from "./freight";
 import { average, margin, orderTotal } from "./economy";
 import { ledger, type Page } from "./ledger";
 import {
@@ -52,6 +54,7 @@ function label(
 }
 
 export class Market {
+  private mail: Mail;
   private order?: Order;
   private report?: Page;
   private undoState?: Pick<Game, "cash" | "cargo" | "log" | "books">;
@@ -65,10 +68,15 @@ export class Market {
     private change: () => void,
     private play: (cue: Cue) => void,
   ) {
+    this.mail = new Mail(redraw, () => {
+      this.play("work");
+      this.change();
+    });
     this.skyline.onload = redraw;
   }
 
   reset() {
+    this.mail.reset();
     this.report = undefined;
     this.order = undefined;
     this.undoState = undefined;
@@ -217,11 +225,18 @@ export class Market {
     const active = this.order?.i === i ? this.order : null;
     const total = weight[i] * n;
     const stock = this.game.books.stock[this.game.port][i];
-    const meta = market
-      ? weight[i] + " kg  ·  " + stock + (compact ? " left" : " in port")
-      : total +
-        " kg  ·  Avg " +
-        money(Math.round(10 * average(this.game, i)) / 10);
+    const locked = entrusted(this.game, i);
+    const meta = locked
+      ? (market ? stock + " left" : total + " kg") +
+        (n > locked && !compact ? " · " + (n - locked) + " yours" : "") +
+        " · " +
+        locked +
+        " freight"
+      : market
+        ? weight[i] + " kg  ·  " + stock + (compact ? " left" : " in port")
+        : total +
+          " kg  ·  Avg " +
+          money(Math.round(10 * average(this.game, i)) / 10);
     const amount = active
       ? "× " +
         active.quantity +
@@ -573,6 +588,7 @@ export class Market {
   }
 
   draw(p: Paint, market: boolean, to: Port | null, close: () => void) {
+    if (!market && this.mail.draw(p, this.game)) return;
     if (this.report) {
       ledger(p, this.game, this.report, (page) => {
         this.report = page;
@@ -591,7 +607,9 @@ export class Market {
     const head = compact ? 44 : Math.min(112, Math.max(58, h * 0.22 - 82));
     const info = compact ? 76 : h < 700 ? 86 : 102;
     const footer = compact ? 46 : h < 700 ? 50 : 60;
-    const top = y + head + info,
+    const letters = market ? [] : this.mail.letters(this.game);
+    const mailH = letters.length ? (compact ? 48 : 62) : 0;
+    const top = y + head + info + mailH,
       bottom = y + h - footer;
     const items = goods
       .map((_, i) => i)
@@ -607,13 +625,14 @@ export class Market {
     p.c.fillRect(x, y, w, h);
     this.banner(p, market, to, x, y, w, head, close);
     this.supplies(p, market, to, x, y + head, w, info);
+    if (mailH) this.mail.banner(p, letters, x, top - mailH, w, mailH);
     p.line(x + 12, top, x + w - 12, top, rule);
     items.forEach((i, index) => {
       const left = x + gap + (index % columns) * (cw + gap);
       const rowY = top + gap + Math.floor(index / columns) * (ch + gap);
       this.card(p, i, market, left, rowY, cw, ch);
     });
-    if (!items.length) {
+    if (!items.length && !letters.length) {
       p.icon("cargo", p.w / 2, (top + bottom) / 2 - 23, 40);
       p.text("Your hold is empty", p.w / 2, (top + bottom) / 2 + 22, 24);
     }

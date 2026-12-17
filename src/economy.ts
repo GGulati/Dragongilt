@@ -1,3 +1,5 @@
+import { owned, release } from "./freight";
+import type { Dispatch } from "./questSave";
 import type { Milestone } from "./questData";
 import type { Game } from "./game";
 import {
@@ -80,7 +82,7 @@ export function orderTotal(
 }
 export function limit(g: Game, i: number, sell: boolean) {
   if (g.flight || !Number.isInteger(i) || !goods[i]) return 0;
-  if (sell) return g.cargo[i];
+  if (sell) return owned(g, i);
   const used = load(g);
   const max = Math.min(
     g.books.stock[g.port][i],
@@ -94,14 +96,17 @@ export function limit(g: Game, i: number, sell: boolean) {
   return max;
 }
 export function average(g: Game, i: number) {
-  return g.cargo[i] ? g.books.basis[i] / g.cargo[i] : 0;
+  const n = owned(g, i);
+  return n ? g.books.basis[i] / n : 0;
 }
 // Allocate the book value one lot at a time so partial sales and repeated
 // taps round identically, including when the average is half a rupee.
 export function costOf(g: Game, i: number, n: number) {
   const basis = g.books.basis[i];
   let left = basis;
-  for (let j = 0; j < n; j++) left -= Math.round(left / (g.cargo[i] - j));
+  const count = owned(g, i);
+  for (let j = 0; j < Math.min(n, count); j++)
+    left -= Math.round(left / (count - j));
   return basis - left;
 }
 export function margin(g: Game, i: number, n: number) {
@@ -126,12 +131,17 @@ export function rewardSpace(g: Game, m: Milestone) {
     if (r.kind === "goods") kg += weight[r.good] * r.quantity;
   return Math.max(0, kg - capacity);
 }
-export function settleMilestone(g: Game, m: Milestone) {
+export function settleMilestone(g: Game, m: Milestone, shipment?: Dispatch) {
   const d = m.objective;
   const delivery = d.kind === "delivery" && d.good !== null ? d : null;
-  if (delivery && g.cargo[delivery.good!] < delivery.quantity) return false;
+  const need = delivery ? delivery.quantity - (shipment?.held ?? 0) : 0;
+  if (delivery && owned(g, delivery.good!) < need) return false;
   if (rewardSpace(g, m)) return false;
-  const cost = delivery ? consume(g, delivery.good!, delivery.quantity) : 0;
+  const cost = delivery ? consume(g, delivery.good!, need) : 0;
+  if (shipment) {
+    release(g, shipment);
+    g.cash += shipment.deposit;
+  }
   let silver = 0;
   for (const r of m.rewards ?? []) {
     if (r.kind === "goods") g.cargo[r.good] += r.quantity;
@@ -193,4 +203,31 @@ export function rumour(g: Game) {
     });
   }
   return text;
+}
+
+// Project the normal supply cycle as of the day the seal is broken.
+// Further trading can still move the actual bid before arrival.
+export function marketLetter(g: Game, to: Port, days: number) {
+  const simulation = {
+    ...g,
+    books: { ...g.books, stock: structuredClone(g.books.stock) },
+  };
+  for (let i = 0; i < days; i++) {
+    simulation.day++;
+    replenish(simulation);
+  }
+  const bids = snapshot(to, simulation.day, simulation.books.stock[to]).sell;
+  const stocks = g.books.stock[g.port];
+  const options = bids
+    .slice(0, rations)
+    .map((bid, i) => ({ i, bid, spread: bid - quote(g, i) }))
+    .filter((o) => stocks[o.i])
+    .sort((a, b) => b.spread - a.spread);
+  const { i, bid } = options[0] ?? { i: 0, bid: bids[0] };
+  return {
+    good: goods[i],
+    bid,
+    ask: stocks[i] ? quote(g, i) : 0,
+    day: simulation.day,
+  };
 }

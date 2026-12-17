@@ -1,4 +1,4 @@
-import { date, goods, money, type Game } from "./game";
+import { date, ports, goods, money, type Game } from "./game";
 import {
   missing,
   milestone,
@@ -25,8 +25,9 @@ function progress(g: Game, q: Entry) {
   const d = milestone(q).objective;
   if (d.kind !== "delivery") return objective(d);
   const label = objective(d);
+  if (q.pickup && !("result" in q)) return "Collect freight in " + q.pickup;
   if ("result" in q) return label;
-  const short = missing(g, d);
+  const short = missing(g, q);
   if (short) return label + " · " + short + " short";
   if (d.good !== null && sharedShortfall(g, d.good)) return label + " · Shared";
   return label + (d.to === g.port ? " · Ready" : " · Aboard");
@@ -76,20 +77,36 @@ export class Journal {
       const lines = q.entries.flatMap((e) => {
         const rewards = rewardText(e.rewards);
         const line = shortDate(e.day) + "  ·  " + e.text;
-        if ((e.rewards?.length ?? 0) > 1) return [line, "Paid · " + rewards];
-        return [line + (rewards ? "   + " + rewards : "")];
+        const receipt =
+          (e.rewards?.length ?? 0) > 1
+            ? [line, "Paid · " + rewards]
+            : [line + (rewards ? "   + " + rewards : "")];
+        if (e.refund)
+          receipt.push(
+            (e.refund < 0 ? "Deposit lost · " : "Deposit returned · ") +
+              money(Math.abs(e.refund)),
+          );
+        if (e.standing) receipt.push("Trust · " + e.standing);
+        return receipt;
       });
       if (past && q.result === "Completed") {
         if (step.kind === "delivery" && step.outcome)
           lines.push(...step.outcome.split(/(?<=\.) /));
       } else if (past) {
-        lines.push("Deadline missed · " + shortDate(q.due!));
+        if (q.intelligence) lines.push(...q.intelligence);
+        else if (q.due !== undefined)
+          lines.push("Deadline missed · " + shortDate(q.due));
       } else {
-        if (step.kind !== "arrival")
+        if (q.pickup) lines.push("Collect at " + taverns[q.pickup]);
+        else if (step.kind !== "arrival")
           lines.push("Visit " + taverns[step.to] + " in " + step.to);
-        if (step.kind === "delivery" && step.good !== null) {
+        if (q.dispatch?.deposit)
+          lines.push("Refundable deposit · " + money(q.dispatch.deposit));
+        if (q.dispatch?.good === null)
+          lines.push("Sealed letter · Inspect in Cargo");
+        if (!q.pickup && step.kind === "delivery" && step.good !== null) {
           const gap = sharedShortfall(g, step.good);
-          if (gap > missing(g, step))
+          if (gap > missing(g, q))
             lines.push("All orders need " + gap + " more " + goods[step.good]);
         }
         if (m.rewards?.length)
@@ -114,7 +131,7 @@ export class Journal {
       lines.forEach((line, i) =>
         info(line, start + (i + 0.5) * dy, silver, Math.min(16, dy)),
       );
-      const here = !past && step.to === g.port;
+      const here = !past && (q.pickup ?? step.to) === g.port;
       p.button(
         "Back",
         left,
@@ -149,12 +166,19 @@ export class Journal {
             "Bring pepper home to Bombay.",
             "Pack one lot of each food per day.",
           ];
-      p.small(date(g), mid, top + 12);
+      p.small(date(g), mid, top + 10);
+      info(
+        "Trust · " +
+          ports.map((port) => port + " " + g.quests.trust[port]).join("  ·  "),
+        top + 33,
+        gold,
+        15,
+      );
       lines.forEach((s, i) =>
         p.text(
           s,
           mid,
-          top + 30 + ((i + 0.5) * (height - 65)) / 5,
+          top + 49 + ((i + 0.5) * (height - 80)) / 5,
           19,
           cream,
           "center",
@@ -237,7 +261,7 @@ export class Journal {
       const m = milestone(item);
       const past = "result" in item;
       const hint = past
-        ? item.result === "Expired"
+        ? item.result !== "Completed"
           ? coral
           : mint
         : item.due === g.day

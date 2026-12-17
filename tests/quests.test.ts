@@ -42,7 +42,7 @@ function start() {
 
 test("accept both jobs and a story, deliver the letter, replace a dropped lot and pay each order once", () => {
   let g = start();
-  expect(trade(g, 0, false, 7)).toBe(true);
+  expect(g.cargo[0]).toBe(5);
   expect(trade(g, 3, false, 2)).toBe(true);
   expect(choose(g, 3, 0)).toBe(false);
   fly(g, "Goa");
@@ -80,15 +80,19 @@ test("accept both jobs and a story, deliver the letter, replace a dropped lot an
   expect(g.day).toBe(5);
   expect(sharedShortfall(g, 0)).toBe(1);
   const before = g.cash;
+  // The dropped lot belonged to the first consignment. The printers’ two
+  // supplied lots are reserved and cannot be used for the older order.
+  expect(deliver(g, 2)).toBe(false);
+  expect(missing(g, deliveries(g)[0])).toBe(1);
+  expect(trade(g, 0, false)).toBe(true);
+  const replacement = g.cash - before;
   expect(deliver(g, 2)).toBe(true);
   g = reload(g);
   expect(deliver(g, 2)).toBe(false);
-  expect(g.cash).toBe(before + 400);
-  expect(g.cargo[0]).toBe(1);
-  expect(missing(g, deliveries(g)[0].step)).toBe(1);
-  expect(deliver(g, 3)).toBe(false);
-  expect(trade(g, 0, false)).toBe(true);
-  const paid = g.cash + 240;
+  expect(g.cash).toBe(before + replacement + 420 + 53);
+  expect(g.cargo[0]).toBe(2);
+  expect(missing(g, deliveries(g)[0])).toBe(0);
+  const paid = g.cash + 240 + 33;
   expect(deliver(g, 3)).toBe(true);
   g = reload(g);
   expect(deliver(g, 3)).toBe(false);
@@ -99,7 +103,7 @@ test("accept both jobs and a story, deliver the letter, replace a dropped lot an
   expect(g.quests.history.map((q) => q.id)).toEqual([3, 2, 1]);
   expect(g.quests.history[0].entries.at(-2)?.text).toBe("Print a hundred");
   expect(accept(g, "night-school")).toBe(true);
-  expect(trade(g, 2, false, 2)).toBe(true);
+  expect(g.cargo[2]).toBe(2);
   fly(g, "Goa");
   expect(deliver(g, 4)).toBe(true);
   expect(nextStory(reload(g))?.key).toBe("lantern-run");
@@ -138,7 +142,7 @@ test("a late letter and a foraging delay leave the untimed story alone", () => {
   expect(accept(g, "night-school")).toBe(false);
   expect(accept(g, offers(g)[0].key)).toBe(true);
   expect(g.quests.active[0].id).toBe(4);
-  fly(g, "Goa");
+  fly(g, milestone(g.quests.active[0]).objective.to);
   expect(deliver(g, 1)).toBe(false);
   expect(deliver(g, 4)).toBe(true);
 });
@@ -154,7 +158,7 @@ test("legacy deliveries migrate in flight without renegotiating or duplicating t
     due: 17,
   };
   const old = restore({ ...save, job });
-  expect(accept(old, offers(old)[1].key)).toBe(false);
+  expect(accept(old, old.quests.active[0].key)).toBe(false);
   trade(old, 0, false, 3);
   provision(old, "Colombo", true);
   depart(old, "Colombo");

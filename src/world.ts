@@ -44,3 +44,12 @@ export function hash(n: number) {
 export function record(g: { log: string[] }, line: string) {
   g.log = [line, ...g.log].slice(0, 5);
 }
+
+export function date(g: { day: number }, includeYear = true) {
+  return new Date(Date.UTC(1805, 5, g.day + 1)).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: includeYear ? "numeric" : undefined,
+    timeZone: "UTC",
+  });
+}

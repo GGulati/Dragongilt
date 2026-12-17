@@ -41,7 +41,7 @@ function storm(extra?: number, full = false) {
   expect(provision(g, "Colombo")).toBe(true);
   if (extra !== undefined) expect(trade(g, extra, false)).toBe(true);
   if (full) {
-    expect(trade(g, 0, false, 7)).toBe(true);
+    expect(trade(g, 0, false, 2)).toBe(true);
     expect(trade(g, 3, false, 2)).toBe(true);
     expect(load(g)).toBe(650);
   }
@@ -73,7 +73,7 @@ test("a hungry leg needs a valid cargo selection and commits it only once across
     expect(g).toEqual(snapshot);
   }
   const drop = [1, 0, 0, 0, 0, 0];
-  expect(abandonCost(g, drop)).toBe(45);
+  expect(abandonCost(g, drop)).toBe(43);
   expect(abandonCost(g, [0, 0, 0, 2, 0, 0])).toBe(425);
   expect(pressOn(g, drop)).toBe(true);
   const resumed = restore(structuredClone(g));
@@ -86,19 +86,19 @@ test("a hungry leg needs a valid cargo selection and commits it only once across
   expect(buyRound(resumed)).toBe(false);
   expect(flyDay(resumed)).toBe(true);
   expect(holdLabel(resumed)).toBe("320 / 650 kg");
-  expect(resumed.books.voyages[0].profit).toBe(-45);
+  expect(resumed.books.voyages[0].profit).toBe(-43);
   expect(buyRound(resumed)).toBe(true);
   expect(buyRound(resumed)).toBe(false);
   expect(resumed.morale).toBe(100);
   expect(deliver(resumed, 1)).toBe(true);
-  expect(resumed.cash).toBe(snapshot.cash + 400 - 18);
+  expect(resumed.cash).toBe(snapshot.cash + 420 + 53 - 18);
   expect(resumed.cargo[0]).toBe(1);
-  expect(resumed.books.basis[0]).toBe(45);
-  expect(resumed.books.voyages[0].profit).toBe(-45 - 18 + 400 - 225);
+  expect(resumed.books.basis[0]).toBe(42);
+  expect(resumed.books.voyages[0].profit).toBe(-43 - 18 + 420);
   expect(deliver(restore(resumed), 1)).toBe(false);
 });
 
-test("foraging preserves the cargo and morale but costs the contract", () => {
+test("foraging preserves personal cargo and morale but loses the freight and deposit", () => {
   const g = storm(undefined, true);
   const cargo = g.cargo.slice();
   expect(forage(g)).toBe(true);
@@ -108,8 +108,9 @@ test("foraging preserves the cargo and morale but costs the contract", () => {
   expect(g.quests.active).toHaveLength(0);
   expect(g.quests.history[0].result).toBe("Expired");
   expect(g.morale).toBe(100);
+  cargo[0] -= 5;
   expect(g.cargo).toEqual(cargo);
-  expect(g.books.voyages[0].profit).toBe(0);
+  expect(g.books.voyages[0].profit).toBe(-53);
   expect(deliver(g, 1)).toBe(false);
 });
 test.each([rations, goats])(
@@ -123,9 +124,7 @@ test.each([rations, goats])(
     expect(pressOn(g, none)).toBe(true);
     expect(g.morale).toBe(extra === rations ? 100 : 75);
     expect(flyDay(g)).toBe(true);
-    expect(g.cargo).toEqual(none);
-    expect(deliver(g, 1)).toBe(false);
-    expect(trade(g, 0, false, 5)).toBe(true);
+    expect(g.cargo).toEqual([5, 0, 0, 0, 0, 0]);
     expect(deliver(g, 1)).toBe(true);
   },
 );
@@ -146,15 +145,17 @@ test("every port offers both kinds of work and a letter needs no hold space", ()
       ),
     ).toBe(true);
   }
-  expect(accept(g, offers(g)[0].key)).toBe(true);
+  const first = offers(g)[0].key;
+  expect(accept(g, first)).toBe(true);
   expect(load(g)).toBe(140);
-  expect(accept(g, offers(g)[0].key)).toBe(false);
+  expect(accept(g, first)).toBe(false);
+  expect(offers(g)[0].key).not.toBe(first);
   expect(accept(g, offers(g)[1].key)).toBe(true);
   expect(deliver(g, 1)).toBe(false);
   expect(depart(g, "Goa")).toBe(true);
   expect(flyDay(g)).toBe(true);
   expect(deliver(g, 1)).toBe(true);
-  expect(g.cash).toBe(1436);
+  expect(g.cash).toBe(1436 - 53);
   expect(deliver(g, 1)).toBe(false);
 });
 test("old saves start with full morale and a round requires cash", () => {
@@ -176,7 +177,7 @@ test("dropping a delivery lot leaves the order open for replacement goods", () =
   const g = begin();
   expect(accept(g, offers(g)[1].key)).toBe(true);
   expect(provision(g, "Colombo")).toBe(true);
-  expect(trade(g, 0, false, 5)).toBe(true);
+  expect(g.cargo[0]).toBe(5);
   expect(trade(g, 1, false, 4)).toBe(true);
   expect(trade(g, 3, false, 2)).toBe(true);
   expect(depart(g, "Colombo")).toBe(true);

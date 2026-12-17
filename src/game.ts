@@ -1,5 +1,5 @@
 import { onQuestEvent } from "./quests";
-import { openQuests, type OldBook, type QuestBook } from "./questSave";
+import { openQuests } from "./questSave";
 import type { LegacyJob } from "./questData";
 import { forecast, duration, delayed, type Flight } from "./weather";
 import {
@@ -51,7 +51,7 @@ export type Game = ReturnType<typeof begin>;
 type Added = "books" | "flight" | "quests" | "morale";
 type Save = Omit<Game, Added> &
   Partial<Pick<Game, Exclude<Added, "quests">>> & {
-    quests?: OldBook | QuestBook;
+    quests?: Parameters<typeof openQuests>[0];
     job?: LegacyJob | null;
   };
 export function restore(saved?: Save): Game {
@@ -78,14 +78,6 @@ export function restore(saved?: Save): Game {
     log,
     books: saved.books ?? openBooks(saved.port, saved.day, saved.cargo),
   };
-}
-export function date(g: Pick<Game, "day">, includeYear = true) {
-  return new Date(Date.UTC(1805, 5, g.day + 1)).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "long",
-    year: includeYear ? "numeric" : undefined,
-    timeZone: "UTC",
-  });
 }
 export function trade(g: Game, i: number, sell: boolean, count = 1) {
   if (!Number.isInteger(count) || count < 1 || count > limit(g, i, sell))

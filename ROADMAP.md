@@ -42,7 +42,7 @@ Captains can take multiple jobs and follow a story on the same flight. Bombay’
 
 - **Definitions and progress.** Use the same format for authored stories and generated contracts. Define prerequisites, objectives, branching stages, optional deadlines, rewards and consequences. Give each accepted quest its own saved progress and history.
 - **Journal.** Show multiple active quests, the next step for each and any deadlines. Keep completed and expired quests in a separate history.
-- **Deliveries.** Preserve existing contracts and their original deadlines and payouts when loading older saves. Cargo stays tradeable and droppable. Count matching goods at hand-in, so replacements work. When two orders need the same goods, handing in one consumes those lots and updates the other.
+- **Deliveries.** Preserve existing contracts and their original deadlines and payouts when loading older saves. Personal cargo stays tradeable. Delivery lots can be dropped and replaced before hand-in.
 - **Simulation events.** Let the game report arrivals, elapsed days and player choices to the quest system. A quest can react to these events and offer rewards. The system responsible for each reward applies it once.
 
 **First playable check.** Accept a letter and a goods order together. Deliver the letter, replace a dropped lot and complete the order. Reload between steps and verify each reward is paid once. Let one timed quest expire while an untimed story continues.
@@ -54,6 +54,14 @@ Each regular job uses one milestone. A longer quest can pay on arrival, branch o
 **The Lantern Run** unlocks in Goa after **The Night School**. The keeper pays for a signal code in Bombay, then starts a new deadline for a lens delivery in Colombo. Expiry ends this story and leaves earlier rewards intact. Accepted jobs and stories from earlier versions keep their terms.
 
 **Playable check.** Reload between hand-ins. Confirm the first payment appears only once, the new deadline starts at hand-in and the final reward includes silver, rations and reputation. In a second playthrough, miss the final deadline and check the earlier receipt in History.
+
+### 2.5.2 Generated work, local trust and sealed mail
+
+Every tavern replenishes its board after acceptance. Longer flights and storm risk raise courier fees. Freight earns a premium for weight, value and trading opportunities forgone. The sender supplies goods, and each dispatch has a fixed fee and deadline. Trust at the pickup port determines the refundable deposit. Completing a delivery builds trust at both ends, with twice the gain at the origin.
+
+**Cargo** separates personal stock from entrusted lots. Breaking a letter’s seal reveals a projected market bid and permanently fails that delivery. The Journal records the information, lost trust and any payments already earned.
+
+**Playable check.** Compare the same run at all three trust levels. The up-front payment changes while the net fee stays fixed. Accept several orders, drop a lot, replace it and return the correct shipment. Inspect one letter safely, break another and reload offline to verify the consequences.
 
 ## Phase 2 backlog
 
