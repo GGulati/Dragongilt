@@ -1,15 +1,13 @@
 import { type Game, date, goods, weight, money } from "./game";
-import { terms, depositRate } from "./freight";
+import { terms } from "./freight";
 import { rewardSpace } from "./economy";
 import { buyRound, roundCost, moraleStep, taverns } from "./crew";
 import {
   accept,
-  activeStory,
   nextStory,
   choose,
   deliver,
-  deliveries,
-  offers,
+  tavernJobs,
   missing,
   milestone,
   deliveryDeadline,
@@ -27,15 +25,15 @@ import type { Cue } from "./audio";
 
 const mint = "#a8e0c6",
   coral = "#ffb88c";
-export function handIns(g: Game) {
-  return deliveries(g).filter((q) => !q.intro && q.step.to === g.port);
+function nextLoad(g: Game, q: Quest) {
+  const m = milestone(q);
+  if (!m.next) return;
+  const next = milestone(q, m.next).objective;
+  if (next.kind !== "delivery" || next.good === null) return;
+  const { deposit } = terms(g, next, m.objective.to, standing(m).destination);
+  return { name: goods[next.good], deposit };
 }
-export function storyHere(g: Game) {
-  const q = activeStory(g);
-  return q
-    ? (q.pickup ?? milestone(q).objective.to) === g.port
-    : nextStory(g)?.from === g.port;
-}
+
 function storyTerms(
   g: Game,
   tale: Definition,
@@ -63,35 +61,27 @@ function storyTerms(
       );
     }
   }
-  if (active && m.next) {
-    const next = milestone(active, m.next).objective;
-    if (next.kind === "delivery" && next.good !== null) {
-      const s = terms(g, next, d.to, standing(m).destination);
-      lines.push(
-        "Next load · " +
-          goods[next.good] +
-          " · " +
-          (s.deposit ? "Deposit " + money(s.deposit) : "No deposit"),
-      );
-    }
-  }
+  const next = active && nextLoad(g, active);
+  if (next)
+    lines.push(
+      "Next load · " +
+        next.name +
+        " · " +
+        (next.deposit ? "Deposit " + money(next.deposit) : "No deposit"),
+    );
   return lines;
 }
 
-export function tavernState(g: Game) {
-  const active = activeStory(g);
-  return {
-    tab: handIns(g).length
-      ? 1
-      : active && (active.pickup ?? milestone(active).objective.to) === g.port
-        ? 2
-        : 0,
-    ending: undefined as PastQuest | undefined,
-    receipt: "",
-    page: 0,
-  };
+type State = {
+  detail?: Definition | Quest | PastQuest;
+  focus?: number;
+  receipt: string;
+  page: number;
+};
+export function tavernState(): State {
+  return { receipt: "", page: 0 };
 }
-type State = ReturnType<typeof tavernState>;
+
 export function tavern(
   p: Paint,
   g: Game,
@@ -160,170 +150,65 @@ export function tavern(
     left,
     head + (compact ? 0 : 10),
     compact ? 24 : 29,
-    width - 95,
+    width - 168,
   );
   const hot = p.hit("Close", right - 38, head - 23, 48, 46, close);
   p.ring(right - 14, head, 17, gold, hot ? "#514134" : ink);
   p.icon("close", right - 14, head, 21);
-  const ry = y + (compact ? 76 : 105);
-  p.line(left, ry - 30, right, ry - 30, "#bc965b77");
-  const buttonW = Math.min(185, width * 0.46);
-  const story = state.tab === 2;
-  const active = activeStory(g);
-  const tale = state.ending ?? active ?? nextStory(g);
-  const orders = handIns(g);
-  const stage = tale && milestone(tale);
-  const here = (active?.pickup ?? stage?.objective.to) === g.port;
-  const due = active
-    ? active.due
-    : tale?.from === g.port && stage
-      ? deliveryDeadline(g, stage)
-      : undefined;
-  const latest = rewardText(active?.entries.at(-1)?.rewards);
-  const when =
-    due === undefined ? "Untimed" : "By " + date({ day: due }, false);
-  const trust = g.quests.trust[g.port];
-  const pages = Math.ceil(orders.length / 2);
-  state.page = Math.min(state.page, Math.max(0, pages - 1));
-  if (story) {
-    text(
-      tale?.title ?? "Vara’s charts",
-      left,
-      ry - 1,
-      compact ? 22 : 26,
-      width - 150,
-      gold,
-    );
-    info(
-      state.ending
-        ? "Complete"
-        : !tale
-          ? "History"
-          : latest
-            ? "Paid · " + latest
-            : when,
-      right,
-      ry,
-      cream,
-      15,
-      110,
-      "right",
-    );
-  } else if (state.tab === 1 && pages > 1) {
-    info(
-      state.receipt || "Deliveries in " + g.port,
-      left,
-      ry - 10,
-      mint,
-      16,
-      width - 170,
-    );
-    info("Page " + (state.page + 1) + " / " + pages, left, ry + 11);
-    for (const dir of [-1, 1]) {
-      const next = state.page + dir;
-      p.button(
-        dir === 1 ? "›" : "‹",
-        right - (dir === 1 ? 55 : 118),
-        ry - 22,
-        55,
-        44,
-        next < 0 || next >= pages
-          ? null
-          : () => {
-              state.page = next;
-              commit("tick");
-            },
-      );
-    }
-  } else {
-    info(
-      state.receipt ||
-        (g.morale < 100
-          ? "Morale " +
-            g.morale +
-            "%  ·  +" +
-            Math.min(moraleStep, 100 - g.morale)
-          : "Full morale"),
-      left,
-      ry - 10,
-      g.morale < 100 ? coral : mint,
-      16,
-      width - buttonW - 40,
-    );
-    info(
-      "Trust " + trust + "  ·  " + money(g.cash),
-      left,
-      ry + 11,
-      cream,
-      16,
-      width - buttonW - 40,
-    );
-    const full = g.morale >= 100;
-    if (full) {
-      info(
-        depositRate(trust) + "% freight deposit",
-        right,
-        ry - 10,
-        gold,
-        16,
-        buttonW,
-        "right",
-      );
-      info(
-        "No deposit at +6 trust",
-        right,
-        ry + 11,
-        cream,
-        14,
-        buttonW,
-        "right",
-      );
-    } else
-      p.button(
-        "Round · " + money(roundCost),
-        right - buttonW,
-        ry - 22,
-        buttonW,
-        44,
-        g.cash < roundCost
-          ? null
-          : () => {
-              if (buyRound(g)) commit("buy");
-            },
-        true,
-        "Round",
-      );
-  }
-  const tabsY = ry + 23;
-  p.tabs(
-    [
-      "Jobs",
-      "Hand in" + (orders.length ? " · " + orders.length : ""),
-      "Story" + (storyHere(g) && !story ? " ◆" : ""),
-    ],
-    state.tab,
-    left,
-    tabsY,
-    width - 32,
-    (tab) => {
-      state.tab = tab;
-      state.page = 0;
-      state.receipt = "";
-      state.ending = undefined;
-      commit("tick");
-    },
+  p.text(
+    money(g.cash),
+    right - 46,
+    head + (compact ? 0 : 10),
+    18,
+    cream,
+    "right",
+    "EB Garamond",
+    0,
+    400,
+    78,
   );
-  const top = tabsY + 9 + 42;
+  const ry = y + (compact ? 74 : 102);
+  p.line(left, ry - 28, right, ry - 28, "#bc965b77");
   const bottom = y + panel - 12;
-  if (story) {
-    const step = stage?.objective;
-    const ending = state.ending;
+  const top = ry + 31;
+  const back = () => {
+    state.detail = undefined;
+    commit("tick");
+  };
+  const finish = (q: Quest, stageId: string) => {
+    const pay = rewardText(milestone(q).rewards);
+    if (!deliver(g, q.id, stageId)) return;
+    state.receipt = "Delivered  ·  " + pay;
+    if (q.intro)
+      state.detail = g.quests.history[0]?.id === q.id ? g.quests.history[0] : q;
+    commit("sell");
+  };
 
-    let storyText =
-      tale?.intro ??
-      (g.quests.flags.reef === "lit"
-        ? "Vara’s pupils keep watch over the reef. Three green flashes guide the pilots home."
-        : "The pilots know Vara’s name now. Her story is in your Journal.");
+  if (state.detail) {
+    const tale = state.detail;
+    const ending = "result" in tale;
+    const active = "id" in tale && !ending ? tale : undefined;
+    const stage = milestone(tale);
+    const step = stage.objective;
+    const here = (active?.pickup ?? step.to) === g.port;
+    const due = active ? active.due : deliveryDeadline(g, stage);
+    const latest = rewardText(active?.entries.at(-1)?.rewards);
+    const when =
+      due === undefined ? "Untimed" : "By " + date({ day: due }, false);
+    p.button("‹ Jobs", left, ry - 22, 76, 44, back);
+    text(tale.title, left + 88, ry, compact ? 21 : 24, width - 126, gold);
+    const status = ending ? "Complete" : latest ? "Paid · " + latest : when;
+    info(
+      status,
+      mid,
+      top + 10,
+      latest ? mint : cream,
+      16,
+      width - 32,
+      "center",
+    );
+    const storyTop = top + 26;
+    let storyText = tale.intro ?? "";
     if (ending && step?.kind === "delivery")
       storyText = step.outcome ?? storyText;
     else if (active && step) {
@@ -343,10 +228,10 @@ export function tavern(
         active.pickup +
         " tavern. The delivery clock is running.";
     const choice = active && step?.kind === "choice" && here;
-    const space = bottom - top;
+    const space = bottom - storyTop;
     const optionH = Math.min(65, (space - 65) / 2);
     const details =
-      tale && !ending && !choice
+      !ending && !choice
         ? storyTerms(g, tale, active, latest && due !== undefined ? when : "")
         : [];
     const area =
@@ -366,13 +251,13 @@ export function tavern(
       p.text(
         line,
         mid,
-        top + area / 2 + (i - (lines.length - 1) / 2) * leading,
+        storyTop + area / 2 + (i - (lines.length - 1) / 2) * leading,
         Math.min(size, leading),
         cream,
       ),
     );
-    if (ending || !tale || !stage) {
-      if (ending && stage?.rewards)
+    if (ending) {
+      if (stage.rewards)
         info(
           "Paid  ·  " + rewardText(stage.rewards),
           mid,
@@ -382,18 +267,18 @@ export function tavern(
           width - 34,
           "center",
         );
-      p.button(
-        ending && nextStory(g) ? "Next story" : "Back to jobs",
-        left,
-        bottom - 43,
-        width - 32,
-        43,
-        () => {
-          if (!ending || !nextStory(g)) state.tab = 0;
-          state.ending = undefined;
-          commit("tick");
-        },
-      );
+      const next = nextStory(g);
+      if (next)
+        info(
+          next.title + " · " + next.from + " tavern",
+          mid,
+          bottom - 81,
+          gold,
+          15,
+          width - 34,
+          "center",
+        );
+      p.button("Back to jobs", left, bottom - 43, width - 32, 43, back);
     } else if (choice && step.kind === "choice") {
       step.options.forEach(({ label, next }, i) => {
         const target = milestone(tale, next);
@@ -472,10 +357,16 @@ export function tavern(
         if (port !== g.port) label = "Visit " + port + " tavern";
         else if (reason) label = reason;
         else {
-          label = active ? "Collect freight" : "Begin story";
+          label = active ? "Collect freight" : "Accept job";
           action = () => {
-            if (active ? pickup(g, active.id) : accept(g, tale.key))
+            if (active ? pickup(g, active.id) : accept(g, tale.key)) {
+              state.detail =
+                active ?? g.quests.active.find((q) => q.key === tale.key);
+              state.receipt = active
+                ? "Freight collected"
+                : "Accepted · " + tale.title;
               commit("open");
+            }
           };
         }
       } else if (!here || d.kind !== "delivery")
@@ -488,184 +379,226 @@ export function tavern(
         else if (spaceNeeded) label = "Free " + spaceNeeded + " kg first";
         else {
           label = "Deliver";
-          action = () => {
-            if (!deliver(g, active.id, stage.id)) return;
-            if (g.quests.history[0]?.id === active.id)
-              state.ending = g.quests.history[0];
-            commit("sell");
-          };
+          action = () => finish(active, stage.id);
         }
       }
       p.button(label, left, bottom - 43, width - 32, 43, action, true);
     }
     return;
   }
-  if (state.tab === 1 && !orders.length) {
-    p.text(
-      state.receipt || "Nothing to hand in here",
-      mid,
-      top + (bottom - top) * 0.36,
-      22,
-      state.receipt ? mint : cream,
+  text("Jobs", left, ry, 24, 62, gold);
+  const full = g.morale >= 100;
+  const buttonW = full ? 0 : Math.min(148, width * 0.42);
+  info(
+    state.receipt ||
+      (full
+        ? "Full morale"
+        : "Morale " +
+          g.morale +
+          "% · +" +
+          Math.min(moraleStep, 100 - g.morale)),
+    right - buttonW - (full ? 0 : 10),
+    ry,
+    state.receipt || full ? mint : coral,
+    16,
+    width - buttonW - 108,
+    "right",
+  );
+  if (!full)
+    p.button(
+      "Round · " + money(roundCost),
+      right - buttonW,
+      ry - 22,
+      buttonW,
+      44,
+      g.cash < roundCost
+        ? null
+        : () => {
+            if (buyRound(g)) {
+              state.receipt = "";
+              commit("buy");
+            }
+          },
+      true,
+      "Round",
     );
+
+  const jobs = tavernJobs(g);
+  const size = bottom - top >= 268 ? 3 : 2;
+  const pages = Math.ceil(jobs.length / size);
+  if (state.focus !== undefined) {
+    const index = jobs.findIndex(
+      (job) => "id" in job && job.id === state.focus,
+    );
+    if (index >= 0) state.page = Math.floor(index / size);
+    state.focus = undefined;
+  }
+  state.page = Math.min(state.page, pages - 1);
+  const page = jobs.slice(state.page * size, (state.page + 1) * size);
+  const end = bottom - (pages > 1 ? 49 : 0);
+  if (pages > 1) {
+    for (const dir of [-1, 1]) {
+      const next = state.page + dir;
+      p.button(
+        dir === 1 ? "›" : "‹",
+        dir === 1 ? right - 56 : left,
+        bottom - 43,
+        56,
+        43,
+        next < 0 || next >= pages
+          ? null
+          : () => {
+              state.page = next;
+              state.receipt = "";
+              commit("tick");
+            },
+      );
+    }
     info(
-      active && here
-        ? active.title + " awaits you here."
-        : "Check your Journal for the next stop.",
+      "Jobs  ·  " + (state.page + 1) + " / " + pages,
       mid,
-      top + (bottom - top) * 0.36 + 28,
+      bottom - 21,
       gold,
-      15,
-      width - 32,
+      16,
+      width - 160,
       "center",
     );
-    p.button(
-      active && here ? "Continue story" : "Browse jobs",
-      left,
-      bottom - 45,
-      width - 32,
-      44,
-      () => {
-        state.tab = active && here ? 2 : 0;
-        commit("tick");
-      },
-    );
-    return;
   }
-  const cardH = (bottom - top - 7) / 2;
-  const page = orders.slice(state.page * 2, state.page * 2 + 2);
-  const list: Definition[] = state.tab === 1 ? page : offers(g);
-  if (state.tab === 1 && orders.length === 1) {
-    const d = orders[0].step;
-    const need = missing(g, orders[0]);
-    const note =
-      need && d.good !== null
-        ? "Bring " + need + " more " + goods[d.good] + " from the Market."
-        : active && here
-          ? active.title + " also awaits you here."
-          : "Payment goes straight to your purse.";
-    info(note, mid, bottom - cardH / 2, gold, 15, width - 32, "center");
-  }
-  list.forEach((item, i) => {
-    const m = milestone(item);
-    const d = m.objective;
-    if (d.kind !== "delivery") return;
-    const order = state.tab === 1 ? page[i] : undefined;
-    const reason = order ? "" : blocked(g, m);
-    const deposit = order
-      ? (order.dispatch?.deposit ?? 0)
-      : terms(g, d).deposit;
-    const ty = top + i * (cardH + 7),
+  const cardH = Math.min(134, (end - top + 8) / Math.max(2, page.length) - 8);
+  page.forEach((job, i) => {
+    const q = "id" in job ? job : undefined;
+    const m = milestone(job),
+      d = m.objective;
+    const due = q ? q.due : deliveryDeadline(g, m);
+    const when =
+      due === undefined ? "Untimed" : "By " + date({ day: due }, false);
+    const ty = top + i * (cardH + 8),
       cy = ty + cardH / 2;
-    const edge = right - 10,
-      bw = compact ? 83 : 92,
-      base = left + 11;
-    const gap = Math.min(26, cardH * 0.24);
-    const short = cardH < 95;
+    const bw = width < 365 ? 82 : 94,
+      bx = right - bw - 10;
+    const base = left + 12,
+      available = bx - base - 10;
+    const gap = Math.min(27, cardH * 0.275);
+    const inspect = () => {
+      state.detail = job;
+      state.receipt = "";
+      commit("tick");
+    };
+    const id = q ? "Job " + q.id + "/" + m.id : "Offer " + job.key;
+    const delivery = q && !q.pickup && d.kind === "delivery";
+    const deposit = delivery
+      ? (q.dispatch?.deposit ?? 0)
+      : d.kind === "delivery"
+        ? terms(g, d).deposit
+        : 0;
+    const need = delivery ? missing(g, q) : 0;
+    const space = delivery ? rewardSpace(g, m) : 0;
+    const reason = delivery
+      ? need
+        ? "Missing " + need + " × " + goods[d.good!]
+        : space
+          ? "Free " + space + " kg first"
+          : ""
+      : blocked(g, m);
+    let label: string, line: string, note: string;
+    let action: (() => void) | null;
+    if (delivery) {
+      label = "Deliver";
+      line = "Deliver here  ·  " + when;
+      note =
+        d.good === null ? "Sealed letter" : d.quantity + " × " + goods[d.good];
+      const next = nextLoad(g, q);
+      if (next?.deposit) note += " · Next deposit " + money(next.deposit);
+      else if (deposit) note += "  ·  Refund " + money(deposit);
+      else if (m.rewards?.length && m.rewards.length > 1)
+        note +=
+          "  ·  " + rewardText(m.rewards.filter((r) => r.kind !== "silver"));
+      action = reason ? null : () => finish(q, m.id);
+    } else if (q?.pickup) {
+      label = "Collect";
+      line = objective(d) + "  ·  " + when;
+      note = deposit ? "Deposit " + money(deposit) : "Collect your freight";
+      action = reason
+        ? null
+        : () => {
+            if (pickup(g, q.id)) {
+              state.detail = q;
+              state.receipt = "Freight collected";
+              commit("open");
+            }
+          };
+    } else if (d.kind === "choice") {
+      label = "Choose";
+      line = "Your decision";
+      note = d.options.map((o) => o.label).join("  /  ");
+      action = inspect;
+    } else {
+      label = job.intro ? "Read" : "Accept";
+      line = (d.kind === "arrival" ? objective(d) : d.to) + "  ·  " + when;
+      note =
+        d.kind === "arrival"
+          ? "Meet at " + taverns[d.to]
+          : d.good === null
+            ? "Sealed letter  ·  0 kg"
+            : d.quantity +
+              " × " +
+              goods[d.good] +
+              " · " +
+              weight[d.good] * d.quantity +
+              " kg" +
+              (deposit ? " · Deposit " + money(deposit) : "");
+      action = job.intro
+        ? inspect
+        : reason
+          ? null
+          : () => {
+              if (accept(g, job.key)) {
+                state.receipt =
+                  (d.kind === "delivery" && d.good !== null
+                    ? "Loaded " + d.quantity + " × " + goods[d.good]
+                    : "Letter") +
+                  " → " +
+                  d.to;
+                commit("open");
+              }
+            };
+    }
+    const hot =
+      job.intro && p.hit("Read " + id, left, ty, bx - left - 3, cardH, inspect);
     p.frame(
       left,
       ty,
       width - 32,
       cardH,
-      reason ? "#e2d4b9" : "#f5deb1",
+      hot ? "#ffedc5" : reason ? "#e2d4b9" : "#f5deb1",
       "#ae8146",
-      6,
+      7,
     );
-    if (!short)
-      text(
-        item.title,
-        base,
-        cy - 1.48 * gap,
-        compact ? 18 : 21,
-        width - 58 - bw,
-        "#35251e",
-      );
+    const icon = job.intro
+      ? "dragon"
+      : d.kind === "delivery" && d.good !== null
+        ? goods[d.good]
+        : "letter";
+    p.icon(icon, base + 10, cy - gap, 21, job.intro ? "#913e28" : "#674222");
+    text(
+      job.title,
+      base + 26,
+      cy - gap + 1,
+      cardH < 85 ? 18 : 21,
+      available - 26,
+      "#35251e",
+    );
+    info(line, base, cy + 1, delivery ? "#106052" : "#69412a", 15, available);
     info(
-      d.to +
-        "  ·  By " +
-        date({ day: order?.due ?? deliveryDeadline(g, m)! }, false),
+      reason || note,
       base,
-      cy - (short ? 1 : 0.48) * gap,
-      "#69412a",
-      15,
-      width - 58 - bw,
-    );
-    p.icon(
-      d.good === null ? "letter" : goods[d.good],
-      base + 8,
-      cy + (short ? 0 : 0.4) * gap,
-      17,
-      "#543421",
-    );
-    const need = order ? missing(g, order) : 0;
-    const amount =
-      d.good === null
-        ? "Sealed letter  ·  0 kg"
-        : d.quantity +
-          " × " +
-          goods[d.good] +
-          "  ·  " +
-          (order && need
-            ? need + " short"
-            : weight[d.good] * d.quantity + " kg");
-    info(
-      amount,
-      base + 21,
-      cy + (short ? 0 : 0.4) * gap,
-      order && need ? "#922e1b" : "#42271e",
+      cy + gap,
+      reason ? "#952e21" : "#583922",
       14,
-      width - 80 - bw,
+      available,
     );
-    const note =
-      reason ||
-      (d.good === null
-        ? "Private · Keep sealed"
-        : order
-          ? deposit
-            ? "Deposit back " + money(deposit)
-            : "No deposit"
-          : deposit
-            ? "Supplied · Refundable deposit " + money(deposit)
-            : "Supplied · No deposit");
-    info(
-      note,
-      base,
-      cy + (short ? 1 : 1.3) * gap,
-      reason ? "#982819" : "#684020",
-      14,
-      width - 58 - bw,
-    );
-    p.text(rewardText(m.rewards), edge - bw / 2, cy - 23, 19, ink);
-    p.button(
-      order ? "Deliver" : "Accept",
-      edge - bw,
-      cy - 10,
-      bw,
-      42,
-      order
-        ? need
-          ? null
-          : () => {
-              if (deliver(g, order.id, m.id)) {
-                state.receipt = "Delivered  ·  " + rewardText(m.rewards);
-                commit("sell");
-              }
-            }
-        : reason
-          ? null
-          : () => {
-              if (accept(g, item.key)) {
-                state.receipt =
-                  (d.good === null
-                    ? "Letter"
-                    : "Loaded " + d.quantity + " × " + goods[d.good]) +
-                  " → " +
-                  d.to;
-                commit("open");
-              }
-            },
-      false,
-      "Job " + item.key,
-    );
+    const fee = rewardText(m.rewards?.filter((r) => r.kind === "silver"));
+    if (fee) p.text(fee, bx + bw / 2, cy - 22, 19, ink);
+    p.button(label, bx, cy + (fee ? -10 : -21), bw, 42, action, !!delivery, id);
   });
 }

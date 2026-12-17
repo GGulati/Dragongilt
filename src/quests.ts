@@ -3,7 +3,7 @@ export { offers } from "./jobs";
 import { loadDispatch, owned, release, requiredSpace, terms } from "./freight";
 import { forecast } from "./weather";
 import type { Game } from "./game";
-import { marketLetter, settleMilestone } from "./economy";
+import { marketLetter, rewardSpace, settleMilestone } from "./economy";
 import { date, goods, money, record } from "./world";
 import {
   stories,
@@ -113,9 +113,36 @@ function eligible(g: Game, def: Definition) {
 export function nextStory(g: Game) {
   return stories.find((s) => eligible(g, s));
 }
-export function activeStory(g: Game) {
-  return g.quests.active.find((q) => q.intro);
+// Local obligations come first. Hand-ins that can be paid now lead each
+// board, then other steps by deadline, then new stories in author order.
+export function localWork(g: Game): (Quest | Definition)[] {
+  const active = g.quests.active.filter(
+    (q) => (q.pickup ?? milestone(q).objective.to) === g.port,
+  );
+  const ready = (q: Quest) => {
+    const stage = milestone(q);
+    return (
+      !q.pickup &&
+      stage.objective.kind === "delivery" &&
+      !missing(g, q) &&
+      !rewardSpace(g, stage)
+    );
+  };
+  active.sort(
+    (a, b) =>
+      Number(ready(b)) - Number(ready(a)) ||
+      (a.due ?? Infinity) - (b.due ?? Infinity) ||
+      a.id - b.id,
+  );
+  return [
+    ...active,
+    ...stories.filter((s) => s.from === g.port && eligible(g, s)),
+  ];
 }
+export function tavernJobs(g: Game): (Quest | Definition)[] {
+  return [...localWork(g), ...offers(g)];
+}
+
 export function accept(g: Game, key: string) {
   const def = [...offers(g), ...stories].find((d) => d.key === key);
   if (!def || g.flight || def.from !== g.port || !eligible(g, def))

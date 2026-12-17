@@ -46,7 +46,7 @@ export class Journal {
     y: number,
     bottom: number,
     refresh: () => void,
-    visit: (story: boolean) => void,
+    visit: (job?: Quest) => void,
   ) {
     const width = right - left,
       mid = (left + right) / 2;
@@ -150,7 +150,7 @@ export class Journal {
           bottom - 44,
           width * 0.64 - 8,
           44,
-          () => visit(!!q.intro),
+          () => visit(q),
           true,
         );
       return;
@@ -232,7 +232,7 @@ export class Journal {
           bottom - 44,
           width,
           44,
-          () => visit(false),
+          () => visit(),
           true,
         );
       }

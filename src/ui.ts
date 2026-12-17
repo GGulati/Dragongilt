@@ -1,7 +1,7 @@
 import { CargoChoice } from "./shortage";
 import { pressOn } from "./crew";
-import { tavern, tavernState, storyHere, handIns } from "./tavern";
-import { activeStory, nextStory } from "./quests";
+import { tavern, tavernState } from "./tavern";
+import { localWork } from "./quests";
 import { Journal } from "./journal";
 import { rumour } from "./economy";
 import { flightView, type FlightSpeed } from "./flight";
@@ -135,7 +135,7 @@ export class Interface extends Control {
     }
     if (view === "Journal") this.journal = new Journal();
     if (view === "Tavern") {
-      this.board = tavernState(this.game);
+      this.board = tavernState();
       const src = "./tavern-" + this.game.port.toLowerCase() + ".webp";
       if (this.tavernArt.getAttribute("src") !== src) {
         const art = new Image();
@@ -223,10 +223,9 @@ export class Interface extends Control {
         () => this.open("Market"),
       );
     } else if (this.view === "Tavern") {
-      if (this.board.tab === 2) {
-        const story =
-          this.board.ending ?? activeStory(this.game) ?? nextStory(this.game);
-        const src = story?.art === "lantern" ? "./lantern.webp" : "./vara.webp";
+      if (this.board.detail) {
+        const story = this.board.detail;
+        const src = story.art === "lantern" ? "./lantern.webp" : "./vara.webp";
         if (this.storyArt.getAttribute("src") !== src) {
           this.storyArt = new Image();
           this.storyArt.onload = () => this.redraw();
@@ -236,7 +235,7 @@ export class Interface extends Control {
       tavern(
         p,
         this.game,
-        this.board.tab === 2 && this.storyArt.naturalWidth
+        this.board.detail && this.storyArt.naturalWidth
           ? this.storyArt
           : this.tavernArt,
         this.board,
@@ -408,10 +407,7 @@ export class Interface extends Control {
       );
       p.ring(x, cy, r - 3, "#dcaf6544");
       p.icon(key, x, cy, r, hot ? cream : gold);
-      if (
-        name === "Tavern" &&
-        (handIns(g).length || storyHere(g) || g.morale < 100)
-      ) {
+      if (name === "Tavern" && (g.morale < 100 || localWork(g).length)) {
         const dx = x + r * 0.74,
           dy = cy - r * 0.74;
         p.ring(dx, dy, 8, ink, gold);
@@ -554,10 +550,10 @@ export class Interface extends Control {
         y + head,
         y + ph - 16,
         () => this.redraw(),
-        (story) => {
+        (job) => {
           this.open("Tavern");
-          if (story) this.board.tab = 2;
-          else if (handIns(g).length) this.board.tab = 1;
+          this.board.focus = job?.id;
+          if (job?.intro) this.board.detail = job;
         },
       );
     } else {

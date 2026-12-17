@@ -18,6 +18,7 @@ import {
   deliveries,
   missing,
   nextStory,
+  tavernJobs,
   milestone,
   sharedShortfall,
   offers,
@@ -39,6 +40,22 @@ function start() {
   expect(g.quests.active.map((q) => q.id)).toEqual([1, 2, 3]);
   return g;
 }
+
+test("Jobs leads with local work and fills the remaining slots with generated offers", () => {
+  const fresh = begin();
+  expect(tavernJobs(fresh)).toEqual([nextStory(fresh), ...offers(fresh)]);
+  const g = start();
+  expect(tavernJobs(g)).toEqual(offers(g));
+  const [letter, , story] = g.quests.active;
+  fly(g, "Goa");
+  expect(tavernJobs(g)).toEqual([letter, story, ...offers(g)]);
+  expect(deliver(g, letter.id)).toBe(true);
+  expect(tavernJobs(g)).toEqual([story, ...offers(g)]);
+  expect(choose(g, story.id, 0)).toBe(true);
+  expect(tavernJobs(g)).toEqual(offers(g));
+  fly(g, "Bombay");
+  expect(tavernJobs(g)).toEqual([story, ...offers(g)]);
+});
 
 test("accept both jobs and a story, deliver the letter, replace a dropped lot and pay each order once", () => {
   let g = start();
@@ -84,8 +101,14 @@ test("accept both jobs and a story, deliver the letter, replace a dropped lot an
   // supplied lots are reserved and cannot be used for the older order.
   expect(deliver(g, 2)).toBe(false);
   expect(missing(g, deliveries(g)[0])).toBe(1);
+  // The ready story delivery outranks the older, incomplete order.
+  expect(tavernJobs(g).slice(0, 2)).toEqual([
+    g.quests.active[1],
+    g.quests.active[0],
+  ]);
   expect(trade(g, 0, false)).toBe(true);
   const replacement = g.cash - before;
+  expect(tavernJobs(g).slice(0, 2)).toEqual(g.quests.active);
   expect(deliver(g, 2)).toBe(true);
   g = reload(g);
   expect(deliver(g, 2)).toBe(false);

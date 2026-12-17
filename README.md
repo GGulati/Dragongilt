@@ -19,7 +19,7 @@ The Atlas shows seasonal winds, estimated flight time and storm risk. A diversio
 
 ## Tavern and Journal
 
-Visit the **Tavern** in Bombay, Goa or Colombo. A round costs 18 silver rupees and restores up to 25 morale. **Jobs** keeps two postings on the board. Taking a job immediately brings up a replacement. You can carry one generated mailbag per route at a time. When both destinations have mail aboard, both postings offer freight. Offers change with the day. Accepted fees and deadlines stay fixed.
+Visit the **Tavern** in Bombay, Goa or Colombo. A round costs 18 silver rupees and restores up to 25 morale. The **Jobs** board lists ready deliveries first, then other local steps, then new stories. Two generated postings follow and refill as you accept them. Use the arrows to see more jobs when the board fills up. You can carry one generated mailbag per route at a time. When both destinations have mail aboard, both postings offer freight. Offers change with the day. Accepted fees and deadlines stay fixed.
 
 **Freight** pays more than a letter on the same route. The sender supplies the goods for both tavern jobs and story deliveries. Leave room for the shipment and the food required for the flight. A deposit depends on your trust in the city where you collect the goods.
 
@@ -29,15 +29,15 @@ Visit the **Tavern** in Bombay, Goa or Colombo. A round costs 18 silver rupees a
 | 0 to 5 | 25% of base value, rounded up |
 | 6 or more | None |
 
-Open **Hand in** at the destination tavern by the end of the due date. A successful hand-in returns the deposit and pays the agreed fee regardless of market prices. For example, a new captain pays a 53-rupee deposit on the first five lots of indigo bound for Colombo. Delivery returns 53 plus the 420-rupee fee. A trusted captain pays nothing up front and receives 420. Both earn the same amount before travel costs.
+Tap **Deliver** beside the job at the destination tavern by the end of the due date. A successful hand-in returns the deposit and pays the agreed fee regardless of market prices. For example, a new captain pays a 53-rupee deposit on the first five lots of indigo bound for Colombo. Delivery returns 53 plus the 420-rupee fee. A trusted captain pays nothing up front and receives 420. Both earn the same amount before travel costs.
 
 Personal goods stay available to trade. Freight is reserved for its customer. Dropping a lot in an emergency leaves the order open and you can buy a replacement. If the deadline passes, the sender reclaims the remaining consignment, keeps the deposit and lowers your trust in both ports. A delivery already in progress in an older save keeps its original terms, including any obligation to source goods yourself.
 
 **Letters** need no space or deposit. Open **Cargo** and tap a sealed envelope to inspect its route, fee and stakes. **Keep sealed** leaves it deliverable. **Break seal** permanently fails the job, forfeits its fee and costs trust at both ends. The letter reveals a merchant’s expected bid on the projected arrival date and today’s local asking price. Delays and intervening trades can change the actual return. The Journal keeps the forecast.
 
-Open **Story** in Bombay to begin **A Name in Ink**. The untimed passage pays 18 silver rupees on arrival in Goa. Meet Vara at The Pepper Pot and choose a timed delivery. Complete either branch to unlock **The Night School** in Colombo.
+Tap **Read** beside **A Name in Ink** on the Bombay Jobs board to begin. The untimed passage pays 18 silver rupees on arrival in Goa. Meet Vara at The Pepper Pot and choose a timed delivery. Complete either branch to unlock **The Night School** in Colombo.
 
-Finish **The Night School** and open **Story** in Goa for **The Lantern Run**. You get one attempt. Hand the code to the keeper in Bombay within three days for 48 silver rupees. That starts a six-day deadline to deliver the keeper’s chrysalisk to Colombo. If you lack the deposit or space, return to the Bombay tavern to collect it before time runs out. The final payment includes 284 silver rupees, one lot of rations and one point of reputation. You keep completed payments if a later delivery fails.
+Finish **The Night School** to unlock **The Lantern Run** on the Goa Jobs board. You get one attempt. Hand the code to the keeper in Bombay within three days for 48 silver rupees. That starts a six-day deadline to deliver the keeper’s chrysalisk to Colombo. If you lack the deposit or space, return to the Bombay tavern to collect it before time runs out. The final payment includes 284 silver rupees, one lot of rations and one point of reputation. You keep completed payments if a later delivery fails.
 
 Open the **Journal** to see active quests in deadline order. Tap an entry for its next stop, cargo needs, decisions and dated payments. **History** keeps completed, expired and failed quests. **Log** shows trust in each city, recent events and overall reputation. The city that supplied the delivery gains twice as much trust as the destination. Higher fees bring larger changes.
 

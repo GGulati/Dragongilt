@@ -294,7 +294,7 @@ test("a full hold, a hungry flight and an on-time tavern delivery", async ({
   await tap(98, 790);
   await view("Tavern");
   expect((await bombay).ok()).toBe(true);
-  await tap(320, 780); // Five indigo due in Colombo.
+  await tap(320, 798); // Five indigo due in Colombo.
   await page.keyboard.press("m");
   await view("Market");
   for (let i = 0; i < 2; i++) await tap(55, 366);
@@ -345,7 +345,7 @@ test("a full hold, a hungry flight and an on-time tavern delivery", async ({
   });
   await tap(300, 520);
   await expect(canvas).toHaveAttribute("data-balance", "795");
-  await tap(320, 656);
+  await tap(320, 603); // Deliver directly from Jobs.
   await expect(canvas).toHaveAttribute("data-balance", "1268");
   await expect(canvas).toHaveAttribute("data-cargo", "1,0,0,2,0,0");
 });
@@ -383,9 +383,11 @@ test("a letter, an order and Vara's branching story persist together offline", a
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await tap(98, 790);
   await view("Tavern");
-  await tap(320, 660);
-  await tap(320, 780);
-  await tap(315, 562);
+  await tap(320, 700); // Letter below the story.
+  await tap(320, 798); // Freight.
+  await tap(315, 602); // Read the first job.
+  await tap(45, 516); // Back to Jobs.
+  await tap(315, 602);
   await tap(195, 810);
   await context.setOffline(true);
   await page.reload();
@@ -400,16 +402,18 @@ test("a letter, an order and Vara's branching story persist together offline", a
   await fly(136, 325, "Goa");
   await page.keyboard.press("t");
   await view("Tavern");
-  await tap(320, 660);
+  await tap(350, 811); // A fourth job is on the next page.
+  await tap(45, 810);
+  await tap(320, 595); // The ready letter comes first.
   await expect(canvas).toHaveAttribute("data-balance", "1401");
-  await tap(315, 562);
+  await tap(315, 591); // The choice moved up to the first slot.
   await tap(192, 723); // File the original.
   await page.reload();
   await view("Harbor");
   await fly(109, 231, "Bombay");
   await page.keyboard.press("t");
   await view("Tavern");
-  await tap(195, 810);
+  await tap(320, 603); // Deliver the story letter.
   await expect(canvas).toHaveAttribute("data-balance", "1491");
   await page.reload();
   await view("Harbor");
@@ -485,7 +489,7 @@ test("inspect a seal safely, then open it from Cargo and persist the consequence
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await page.keyboard.press("t");
   await view("Tavern");
-  await tap(320, 660);
+  await tap(320, 700);
   await page.keyboard.press("c");
   await view("Cargo");
   await tap(160, 236);
