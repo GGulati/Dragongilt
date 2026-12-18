@@ -30,7 +30,15 @@ export type Quest = Definition & {
   dispatch?: Dispatch;
   pickup?: Port;
   legacy?: boolean;
-  intelligence?: string[];
+  // Earlier saves stored three formatted price lines.
+  intelligence?:
+    | string[]
+    | {
+        good: string;
+        port: Port;
+        day: number;
+        outlook: "strong" | "modest" | "weak" | "unknown";
+      };
   due?: number;
   entries: Entry[];
 };

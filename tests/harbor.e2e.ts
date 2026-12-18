@@ -63,12 +63,24 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
       type: "touchEnd",
       touchPoints: [],
     });
-  const holdToLimit = async (x: number, balance: string) => {
-    await press(x, 366);
-    // The 10th lot is previewed at 1.76s. Holding longer must respect the limit.
-    await page.waitForTimeout(2300);
-    await expect(canvas).toHaveAttribute("data-balance", balance);
+  const dragQuantity = async (x: number, y = 323) => {
+    await press(35, 323);
+    await touch.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [{ x, y }],
+    });
     await release();
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
+  };
+  const tradeToLimit = async (x: number, balance: string) => {
+    await dragQuantity(164, 366);
+    await expect(canvas).toHaveAttribute("data-balance", balance);
+    await tap(x, 366);
   };
   await tap(55, 366);
   await expect(canvas).toHaveAttribute("data-balance", "1358");
@@ -82,8 +94,21 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
   });
   await release();
   await expect(canvas).toHaveAttribute("data-balance", "1400");
+  // Releasing on Buy only selects a quantity. Presets and fine tuning are previews too.
+  await dragQuantity(55, 366);
+  await expect(canvas).toHaveAttribute("data-balance", "1400");
+  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,2,2");
+  await tap(247, 814); // 5
+  await tap(355, 814); // +
+  await tap(139, 814); // −
+  await expect(canvas).toHaveAttribute("data-balance", "1400");
+  await tap(55, 366);
+  await expect(canvas).toHaveAttribute("data-balance", "1180");
+  await expect(canvas).toHaveAttribute("data-cargo", "5,0,0,0,2,2");
+  await tap(337, 814);
+  await expect(canvas).toHaveAttribute("data-balance", "1400");
   await tones();
-  await holdToLimit(55, "1400");
+  await tradeToLimit(55, "1400");
   await expect(canvas).toHaveAttribute("data-balance", "935");
   expect((await tones()).filter((f) => f === 1175 || f === 880)).toEqual([
     1175, 880,
@@ -136,7 +161,7 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
   await tap(48, 790);
   await view("Market");
   await tones();
-  await holdToLimit(141, "923");
+  await tradeToLimit(141, "923");
   expect(
     (await tones()).filter((f) => f === 1175 || f === 880 || f === 1760),
   ).toEqual([880, 1175, 1760]);
@@ -146,7 +171,7 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
   await tap(364, 82); // Back to Market
   await tap(337, 814); // Undo the sale, including the change in local prices.
   await expect(canvas).toHaveAttribute("data-balance", "923");
-  await holdToLimit(141, "923");
+  await tradeToLimit(141, "923");
   await expect(canvas).toHaveAttribute("data-balance", "1462");
   await context.setOffline(true);
   await page.reload();
@@ -238,8 +263,22 @@ test("a storm resumes offline with reserve supplies and reduced motion", async (
   );
   await tap(235, 810);
   await expect(canvas).toHaveAttribute("data-balance", "1376");
-  await tap(80, 810);
+  // The Atlas offers only departure once supplied. Pack an extra day in Market.
+  await page.keyboard.press("m");
+  await expect(canvas).toHaveAttribute("data-view", "Market");
+  await tap(55, 747);
+  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,5,4");
+  await tap(245, 747);
   await expect(canvas).toHaveAttribute("data-balance", "1364");
+  await page.keyboard.press("a");
+  await expect(canvas).toHaveAttribute("data-view", "Atlas");
+  await tap(290, 547);
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
   await tap(270, 810);
   await expect(canvas).toHaveAttribute("data-view", "Flight");
   await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,5,5");
@@ -372,8 +411,13 @@ test("a full hold, a hungry flight and an on-time tavern delivery", async ({
       }),
     );
   });
-  await tap(300, 520);
+  await tap(300, 520); // Crew tab
+  await expect(canvas).toHaveAttribute("data-balance", "813");
+  await tap(195, 786); // Buy a round.
   await expect(canvas).toHaveAttribute("data-balance", "795");
+  await tap(195, 786); // Full morale prevents another purchase.
+  await expect(canvas).toHaveAttribute("data-balance", "795");
+  await tap(100, 520); // Jobs tab
   await tap(320, 603); // Deliver directly from Jobs.
   await expect(canvas).toHaveAttribute("data-balance", "1268");
   await expect(canvas).toHaveAttribute("data-cargo", "1,0,0,2,0,0");
@@ -480,7 +524,7 @@ test("a letter, an order and Vara's branching story persist together offline", a
           { milestone: "registry", rewards: [{ kind: "silver", amount: 90 }] },
         ],
       },
-      { title: "The pilot’s warning", result: "Completed" },
+      { title: "A warning to the fleet", result: "Completed" },
     ],
   });
   await expect(canvas).toHaveAttribute("data-balance", "1491");
@@ -550,11 +594,12 @@ test("inspect a seal safely, then open it from Cargo and persist the consequence
     history: [
       {
         result: "Failed",
-        intelligence: [
-          expect.stringContaining("Indigo"),
-          expect.stringContaining("Goa"),
-          expect.stringContaining("Bombay"),
-        ],
+        intelligence: {
+          good: "Indigo",
+          port: "Goa",
+          day: 1,
+          outlook: "strong",
+        },
       },
     ],
   });
@@ -589,6 +634,13 @@ test("a blocked contract stays readable offline and previewing it leaves the Atl
   await view("Tavern");
   await page.touchscreen.tap(321, 798);
   await pane("contract");
+  const signatureReady = await page.evaluate(() =>
+    Array.from(document.fonts).some(
+      (face) =>
+        face.family.includes("Pinyon Script") && face.status === "loaded",
+    ),
+  );
+  expect(signatureReady).toBe(true);
   await page.touchscreen.tap(275, 475);
   await pane("route");
   await page.setViewportSize({ width: 667, height: 375 });

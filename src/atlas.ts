@@ -24,7 +24,7 @@ export function atlas(
   choose: (port: Port) => void,
   depart: (port: Port) => void,
   close: () => void,
-  buy: (port: Port, reserve?: boolean) => void,
+  buy: (port: Port) => void,
   work: (port: Port) => void,
   market: () => void,
 ) {
@@ -52,7 +52,15 @@ export function atlas(
   p.hit("Back", w - 59, 0, 59, top, close);
   p.frame(-2, h - bar, w + 4, bar + 2, ink, gold, 0);
   if (!selected) {
-    p.small("Current port · " + g.port, w / 2, h - bar / 2 - 14);
+    p.text(
+      "You’re in " + g.port + ".",
+      w / 2,
+      h - bar / 2 - 14,
+      17,
+      gold,
+      "center",
+      "Assistant",
+    );
     p.text(
       "Select a destination on the map",
       w / 2,
@@ -62,8 +70,7 @@ export function atlas(
     return;
   }
   const trip = route(g, selected);
-  const { days, cost, space, crew, dragon, kg, wind, risk, season } = trip;
-  const extra = route(g, selected, true);
+  const { days, cost, space, crew, dragon, kg, wind } = trip;
   const left = narrow ? 16 : Math.max(14, w / 2 - 365);
   const bw = narrow ? w - 2 * left : Math.min(224, w * 0.33);
   const by = h - (narrow ? 56 : bar / 2 + 1);
@@ -71,112 +78,108 @@ export function atlas(
   const tight = narrow && short;
   const y0 = h - bar + (tight ? 16 : 23);
   const col = narrow ? (w - left * 2) / 2 : (bx - left - 8) / 2;
+  const end = left + col * 2 - 6;
   p.text(
-    g.port +
-      "  →  " +
-      selected +
-      "   ·   " +
-      days +
-      " day" +
-      (days > 1 ? "s" : ""),
+    g.port + "  →  " + selected,
     left,
     y0,
     narrow ? 22 : 24,
     cream,
     "left",
+    "EB Garamond",
+    0,
+    400,
+    end - left - 76,
   );
-  const weather =
-    season +
-    "  ·  " +
-    wind +
-    "  ·  " +
-    (risk ? risk + "% storm risk" : "Fair skies");
   p.text(
-    weather,
-    left,
-    y0 + (tight ? 21 : 27),
-    w < 380 ? 14 : 16,
+    days + (days === 1 ? " day" : " days"),
+    end,
+    y0,
+    18,
     gold,
-    "left",
+    "right",
     "Assistant",
   );
+  p.pair("Weather", wind, left, end, y0 + (tight ? 21 : 27));
   const sy = y0 + (tight ? 44 : 59);
   for (const [j, i] of [rations, goats].entries()) {
-    const px = left + j * col,
+    const px = left + j * col + j * 10,
       ok = g.cargo[i] >= days;
     p.icon(i === rations ? "Rations" : "Goats", px + 9, sy, 18);
-    p.text(i === rations ? "Crew" : "Asha", px + 25, sy, 17, cream, "left");
+    p.text(
+      i === rations ? "Crew" : "Asha",
+      px + 22,
+      sy,
+      w < 360 ? 15 : 17,
+      cream,
+      "left",
+    );
     p.text(
       g.cargo[i] + " / " + days + " days",
-      px + col - 8,
+      left + (j + 1) * col - (j ? 6 : 14),
       sy,
-      15,
+      col < 165 ? 13 : 15,
       ok ? "#abe0bf" : "#ffb48f",
       "right",
       "Assistant",
     );
   }
-  const reserve = !!risk && !cost && !!extra.cost;
-  const pack = cost ? trip : extra;
   const needs = [];
   if (crew) needs.push(crew + " ration" + (crew === 1 ? "" : "s"));
   if (dragon) needs.push(dragon + " goat" + (dragon === 1 ? "" : "s"));
-  const note = cost
-    ? "Need " + needs.join(" + ") + " · " + kg + " kg"
-    : reserve
-      ? "Storm reserve · +1 day · " + extra.kg + " kg"
-      : risk
-        ? "Packed for a one-day delay"
-        : "Provisioned for the flight";
-  p.text(
-    note,
-    left,
-    sy + (tight ? 22 : short ? 25 : 30),
-    narrow ? 15 : 16,
-    cream,
-    "left",
-    "Assistant",
-  );
-  if (!short)
+  const note = space
+    ? "Free " + space + " kg in the hold"
+    : trip.unavailable
+      ? "Food is out of stock"
+      : cost > g.cash
+        ? "Short " + money(cost - g.cash)
+        : cost
+          ? "Need " + needs.join(" and ")
+          : "Provisioned for the flight";
+  const ny = sy + (tight ? 22 : short ? 25 : 30);
+  if (cost && !space && !trip.unavailable && cost <= g.cash)
+    p.pair(note, kg + " kg", left, end, ny, 15, cream, gold, 0.74);
+  else
     p.text(
-      risk
-        ? "A diversion adds a day. Foraging costs a day ashore."
-        : "One ration and one goat per flight day.",
+      note,
       left,
-      sy + 54,
-      w < 380 ? 13 : 14,
-      "#c5cfd5",
+      ny,
+      16,
+      cost ? "#ffb48f" : "#abe0bf",
       "left",
       "Assistant",
     );
+  if (!short)
+    p.text(
+      "One ration and one goat per flight day.",
+      left,
+      sy + 55,
+      14,
+      "#c5cfd5",
+      "left",
+      "Assistant",
+      0,
+      600,
+      end - left,
+    );
   let label = "Depart",
+    price = "",
     act = () => depart(selected);
   if (space) {
-    label = "Free " + space + " kg · Market";
+    label = "Market";
     act = market;
   } else if (trip.unavailable || cost > g.cash) {
-    label = "Work a day +" + money(roostWage);
+    label = "Work a day";
+    price = "+" + money(roostWage);
     act = () => work(selected);
   } else if (cost) {
-    label = "Buy missing · " + money(cost);
+    label = "Buy missing food";
+    price = money(cost);
     act = () => buy(selected);
   }
-  const split = narrow && reserve;
-  const mainWidth = split ? bw * 0.43 : bw;
-  p.button(label, bx + bw - mainWidth, by, mainWidth, 44, act, true);
-  if (reserve) {
-    const blocked = pack.unavailable || pack.space > 0 || pack.cost > g.cash;
-    p.button(
-      pack.space
-        ? "Free " + pack.space + " kg"
-        : "Reserve · " + money(pack.cost),
-      bx,
-      narrow ? by : by - 51,
-      narrow ? bw - mainWidth - 6 : bw,
-      44,
-      blocked ? null : () => buy(selected, true),
-    );
-  }
+  p.button(price ? "" : label, bx, by, bw, 44, act, true, label);
+  if (price)
+    p.pair(label, price, bx + 14, bx + bw - 14, by + 22, 16, ink, ink, 0.65);
 }
 
 // Contract previews share the Atlas projection and coastline. Only the
@@ -274,7 +277,7 @@ export function drawMap(
   c.restore();
   for (let i = 54; i < 102; i += 2) p.line(x(i), 0, x(i), h, "#30484521");
   for (let i = -8; i < 32; i += 2) p.line(0, y(i), w, y(i), "#30484521");
-  if (choose || h > 280)
+  if (h - bar - top > 245)
     p.text(
       "INDIA",
       x(79),

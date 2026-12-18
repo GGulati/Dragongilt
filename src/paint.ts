@@ -50,7 +50,7 @@ export type Hit = {
   w: number;
   h: number;
   run: () => void;
-  hold?: (elapsed: number) => void;
+  drag?: (x: number) => void;
   cancel?: () => void;
 };
 export class Paint {
@@ -74,11 +74,11 @@ export class Paint {
     align: CanvasTextAlign = "center",
     font = "EB Garamond",
     spacing = 0,
-    bold = 400,
+    style: number | "italic" = 400,
     maxWidth = this.w,
   ) {
     const c = this.c;
-    c.font = bold + " " + size + 'px "' + font + '"';
+    c.font = style + " " + size + 'px "' + font + '"';
     c.letterSpacing = spacing + "px";
     c.fillStyle = color;
     c.textAlign = align;
@@ -238,6 +238,67 @@ export class Paint {
     c.lineWidth = 1;
     c.stroke();
   }
+  // Lay out label and value independently so a long field cannot move its neighbour.
+  pair(
+    label: string,
+    value: string,
+    left: number,
+    right: number,
+    y: number,
+    size = 16,
+    labelColor = cream,
+    valueColor = gold,
+    share = 0.55,
+  ) {
+    const width = right - left - 8;
+    this.text(
+      label,
+      left,
+      y,
+      size,
+      labelColor,
+      "left",
+      "Assistant",
+      0,
+      600,
+      width * share,
+    );
+    this.text(
+      value,
+      right,
+      y,
+      size,
+      valueColor,
+      "right",
+      "Assistant",
+      0,
+      700,
+      width * (1 - share),
+    );
+  }
+  badge(
+    label: string,
+    x: number,
+    y: number,
+    width: number,
+    color = "#a8e0c6",
+    fill = "#20383c",
+    size = 14,
+  ) {
+    this.frame(x - width / 2, y - 11, width, 22, fill, fill, 5);
+    this.text(
+      label,
+      x,
+      y,
+      size,
+      color,
+      "center",
+      "Assistant",
+      0,
+      700,
+      width - 8,
+    );
+  }
   tabs(
     labels: string[],
     selected: number,
@@ -245,6 +306,7 @@ export class Paint {
     y: number,
     width: number,
     select: (tab: number) => void,
+    count?: number,
   ) {
     const w = width / labels.length;
     this.line(x, y + 42, x + width, y + 42, "#b18c5466");
@@ -255,7 +317,7 @@ export class Paint {
         this.line(left + 5, y + 41, left + w - 5, y + 41, gold, 3);
       this.text(
         label,
-        left + w / 2,
+        left + w / 2 - (i === 0 && count !== undefined ? 14 : 0),
         y + 21,
         16,
         selected === i ? gold : hot ? cream : silver,
@@ -265,6 +327,15 @@ export class Paint {
         600,
         w - 6,
       );
+      if (i === 0 && count !== undefined)
+        this.badge(
+          String(count),
+          left + w / 2 + 24,
+          y + 21,
+          25,
+          gold,
+          "#303b48",
+        );
     });
   }
   button(

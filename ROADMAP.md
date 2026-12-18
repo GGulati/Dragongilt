@@ -19,7 +19,7 @@ Give the captain a reason to weigh weather risk against cargo space before leavi
 
 Use elapsed game days from the flight simulation to replenish local inventories and update markets.
 
-- Let local stock, shortages, surpluses and player trades affect prices. Show the full order price while holding a trade button.
+- Let local stock, shortages, surpluses and player trades affect prices. Show the full order price as the player adjusts the quantity slider. Trade only on Buy or Sell.
 - Track average purchase cost and realized profit. Keep Cargo read-only.
 - Show last-known prices and their dates for ports the player has visited. Use market rumours to hint at new opportunities.
 

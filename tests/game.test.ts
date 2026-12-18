@@ -140,15 +140,15 @@ test("hold usage and journal amounts use kilograms and silver rupees", () => {
   expect(holdLabel(g)).toBe("140 / 650 kg");
   trade(g, 0, false, 10);
   expect(holdLabel(g)).toBe("640 / 650 kg");
-  expect(g.log[0]).toBe("Bought 10 × Indigo · Rs 465");
+  expect(g.log[0]).toBe("Bought 10 × Indigo for Rs 465");
   trade(g, 0, true, 10);
-  expect(g.log[0]).toBe("Sold 10 × Indigo · Rs 426");
+  expect(g.log[0]).toBe("Sold 10 × Indigo for Rs 426");
   provision(g, "Colombo");
-  expect(g.log[0]).toBe("Stocked up for Colombo · Rs 24");
+  expect(g.log[0]).toBe("Supplies for Colombo cost Rs 24");
   travel(g, "Colombo");
   g.cash = 0;
   workAtRoost(g, "Goa");
-  expect(g.log[0]).toBe("Worked at the roost · Rs 12");
+  expect(g.log[0]).toBe("Worked at the roost for Rs 12");
 });
 
 test("existing journal entries keep their amounts when restored", () => {

@@ -34,13 +34,6 @@ const red = "#812c21",
   tan = "#ab783c",
   sea = "#073137";
 
-const guilds = [
-  ["Dyers’ guild", "Devi Rao"],
-  ["Spice merchants", "K. Menon"],
-  ["Cinnamon traders", "M. Perera"],
-  ["Crystal workers", "A. Sen"],
-];
-
 function commission(g: Game, job: Definition) {
   const m = milestone(job),
     d = m.objective;
@@ -56,16 +49,14 @@ function commission(g: Game, job: Definition) {
       : cargo
         ? "Sealed letter"
         : "Reef chart";
-  const [guild, signer] =
-    good !== null
-      ? (guilds[good] ?? ["Merchants’ guild", "The factor"])
-      : cargo
-        ? ["Pilots’ guild", "R. Naik"]
-        : ["Registry of pilots", "The clerk"];
+  const { office, signer } = job.sender ?? {
+    office: "Harbour office",
+    signer: "R. Naik",
+  };
   return {
     title: job.title,
     arrival: d.kind === "arrival" ? d.description : undefined,
-    guild,
+    office,
     signer,
     item,
     kg,
@@ -77,7 +68,7 @@ function commission(g: Game, job: Definition) {
       good !== null
         ? "Bill of carriage"
         : cargo
-          ? "Private dispatch"
+          ? "Sealed dispatch"
           : "Petition",
     message:
       job.intro ??
@@ -138,7 +129,7 @@ function paper(
       c.fill(new Path2D("M0 0V41Q2 15 18 16Q15 2 41 0H0"));
       c.fillStyle = "#ffdf9d";
       c.fill(new Path2D("M4 4Q13 4 14 14Q4 13 4 4"));
-      p.diamond(20, 20, 4, tan);
+      if (h >= 540) p.diamond(20, 20, 4, tan);
       c.restore();
     }
   c.restore();
@@ -152,12 +143,13 @@ function paragraph(
   w: number,
   h: number,
   maxSize = 20,
-  link?: { city: string; open: () => void },
+  letter?: { city: string; open: () => void },
 ) {
+  const style = letter ? "italic" : 400;
   let size = maxSize,
     lines: string[];
   do {
-    p.c.font = size + 'px "EB Garamond"';
+    p.c.font = style + " " + size + 'px "EB Garamond"';
     lines = [];
     for (const word of s.split(" ")) {
       const last = lines.at(-1);
@@ -176,25 +168,25 @@ function paragraph(
       x,
       cy,
       Math.min(size, gap),
-      brown,
+      letter ? blue : brown,
       "left",
       "EB Garamond",
       0,
-      400,
+      style,
       w,
     );
-    if (!link) return;
-    const index = l.indexOf(link.city);
+    if (!letter) return;
+    const index = l.indexOf(letter.city);
     if (index < 0) return;
     const start = x + p.c.measureText(l.slice(0, index)).width;
-    const width = p.c.measureText(link.city).width;
+    const width = p.c.measureText(letter.city).width;
     const hot = p.hit(
-      "Map " + link.city,
+      "Map " + letter.city,
       start - 6,
       cy - 18,
       width + 12,
       36,
-      link.open,
+      letter.open,
     );
     p.line(
       start,
@@ -206,21 +198,36 @@ function paragraph(
   });
 }
 
-function italic(
-  p: Paint,
-  s: string,
-  x: number,
+function signature(
+  c: CanvasRenderingContext2D,
+  name: string,
+  right: number,
   y: number,
+  maxWidth: number,
   size: number,
-  w: number,
 ) {
-  const c = p.c;
   c.save();
+  c.font = size + 'px "Pinyon Script"';
   c.fillStyle = blue;
   c.textAlign = "left";
   c.textBaseline = "middle";
-  c.font = "italic " + size + 'px "EB Garamond"';
-  c.fillText(s, x, y, w);
+  const width = Math.min(c.measureText(name).width, maxWidth - 22);
+  c.translate(right - 1.08 * width, y + width * 0.025 - size * 0.1);
+  c.rotate(-0.05);
+  c.fillText(name, 0, 0, width);
+
+  // A tapered pen stroke underneath the name, with a loop on the return.
+  c.translate(0, size * 0.48);
+  c.scale(width / 100, size / 32);
+  c.beginPath();
+  c.moveTo(-5, 2);
+  c.bezierCurveTo(16, -4, 74, 5, 108, -2);
+  c.bezierCurveTo(97, 7, 58, 9, 65, 3);
+  c.bezierCurveTo(70, -1, 98, 4, 104, 6);
+  c.bezierCurveTo(90, 3, 71, 1, 67, 4);
+  c.bezierCurveTo(63, 7, 92, 5, 103, 0);
+  c.bezierCurveTo(69, 6, 17, -2, -5, 2);
+  c.fill();
   c.restore();
 }
 
@@ -252,8 +259,7 @@ function documentView(
     end = spread ? mid - 18 : right;
   const col = end - left,
     center = (end + left) / 2;
-  const small = ph < (spread ? 340 : 590),
-    tiny = !spread && ph < 470;
+  const small = ph < (spread ? 340 : 590);
   paper(p, wash, x, y, pw, ph);
   if (spread) p.line(mid, y + 24, mid, y + ph - 24, "#aa754886");
   const bottom = y + ph;
@@ -262,56 +268,71 @@ function documentView(
   const rowH = spread
     ? Math.min(53, (buttonY - y - 34) / 4)
     : Math.min(50, ph * 0.083);
-  const signedHeight = spread ? 0 : tiny ? 0 : ph * 0.122;
+  const signedHeight = spread ? (small ? 60 : 76) : ph * 0.122;
   const rows = spread
     ? y + (buttonY - y - 4 * rowH) / 2
     : buttonY - signedHeight - 4 * rowH;
-  const letterBottom = spread ? bottom - (small ? 48 : 76) : rows;
-  const headH = Math.min(106, (letterBottom - y) * 0.31);
+  const letterBottom = spread ? bottom - signedHeight : rows;
+  const headH = Math.max(35, Math.min(106, (letterBottom - y) * 0.31));
   const headWidth = col - headH * 0.7;
-  p.text(
-    a.guild.toUpperCase(),
-    left,
-    y + headH * 0.48,
-    small ? 12 : 14,
-    red,
-    "left",
-    "Assistant",
-    1.9,
-    600,
-    headWidth,
-  );
-  p.text(
-    a.heading,
-    left,
-    y + headH * 0.76,
-    small ? 16 : 20,
-    blue,
-    "left",
-    "Cinzel",
-    0.5,
-    600,
-    headWidth,
-  );
+  const compactHeader = headH < 42;
+  if (headH >= 60)
+    p.text(
+      a.office.toUpperCase(),
+      left,
+      y + headH * 0.48,
+      small ? 12 : 14,
+      red,
+      "left",
+      "Assistant",
+      1.9,
+      600,
+      headWidth,
+    );
+  if (!compactHeader)
+    p.text(
+      a.heading,
+      left,
+      y + headH * (headH >= 60 ? 0.76 : 0.62),
+      small ? 16 : 20,
+      blue,
+      "left",
+      "Cinzel",
+      0.5,
+      600,
+      headWidth,
+    );
   const rule = y + headH;
   p.line(left, rule, end, rule, tan);
   p.line(left, rule + 3, end, rule + 3, tan);
   const gap = letterBottom - rule;
   p.text(
     a.title,
-    center,
-    rule + gap * 0.17,
-    Math.min(38, gap * 0.18),
-    brown,
+    compactHeader ? left + headWidth / 2 : center,
+    compactHeader ? y + headH * 0.64 : rule + gap * 0.17,
+    Math.max(16, Math.min(38, gap * 0.18)),
+    blue,
     "center",
     "EB Garamond",
     0,
-    400,
-    col,
+    "italic",
+    compactHeader ? headWidth : col,
   );
-  const greeting = gap > 152;
-  if (greeting) italic(p, "Captain,", left, rule + gap * 0.35, 21, col);
-  const messageY = rule + gap * (greeting ? 0.44 : 0.32);
+  const greeting = gap > 138;
+  if (greeting)
+    p.text(
+      "Captain,",
+      left,
+      rule + gap * 0.35,
+      small ? 18 : 21,
+      blue,
+      "left",
+      "EB Garamond",
+      0,
+      "italic",
+      col,
+    );
+  const messageY = rule + (compactHeader ? 6 : gap * (greeting ? 0.44 : 0.32));
   paragraph(
     p,
     a.message,
@@ -326,9 +347,19 @@ function documentView(
     [
       "route",
       "Route",
-      a.to + "  ·  " + (a.due === undefined ? "" : "By ") + dateLabel(a.due),
+      a.to +
+        (a.due === undefined ? " at your leisure" : " by " + dateLabel(a.due)),
     ],
-    ["cargo", "Entrusted", a.item + "  ·  " + a.kg + " kg"],
+    [
+      "cargo",
+      "Entrusted",
+      a.kg
+        ? a.item +
+          (small || col < 260
+            ? " (" + a.kg + " kg)"
+            : " weighing " + a.kg + " kg")
+        : a.item,
+    ],
     [
       "deposit",
       a.deposit ? "Refundable deposit" : "Deposit",
@@ -350,10 +381,7 @@ function documentView(
       c.fillStyle = "#9866301c";
       c.fillRect(start, cy - rowH / 2, right - start, rowH);
     }
-    c.save();
-    c.setLineDash([2, 3]);
-    p.line(start, cy + rowH / 2, right, cy + rowH / 2, "#936735a0");
-    c.restore();
+    p.line(start, cy + rowH / 2, right, cy + rowH / 2, "#93673570");
     const labelW = (right - start) * (i === 2 ? 0.6 : 0.36);
     p.text(
       label,
@@ -367,7 +395,7 @@ function documentView(
       600,
       labelW,
     );
-    const size = i === 3 ? 25 : small ? 18 : 20;
+    const size = i === 3 ? Math.min(25, rowH * 0.74) : small ? 18 : 20;
     p.text(
       value,
       right - 24,
@@ -377,27 +405,39 @@ function documentView(
       "right",
       "EB Garamond",
       0,
-      400,
+      "italic",
       right - start - labelW - 28,
     );
     if (i === 0) p.icon("atlas", right - 8, cy, 19, red);
     else {
       p.ring(right - 8, cy, 7, red);
-      italic(p, "i", right - 10, cy, 14, 8);
+      p.text(
+        "i",
+        right - 8,
+        cy,
+        14,
+        blue,
+        "center",
+        "EB Garamond",
+        0,
+        "italic",
+      );
     }
   });
-  if (!tiny) {
-    const sy = spread
-      ? (letterBottom + bottom) / 2 - 6
-      : buttonY - signedHeight / 2;
-    italic(p, "Signed,", left, sy, small ? 16 : 19, col * 0.32);
-    c.save();
-    c.translate(end - col * 0.51, sy);
-    c.rotate(-0.08);
-    italic(p, a.signer, 5, 0, small ? 23 : 30, col * 0.48);
-    p.line(0, small ? 12 : 16, col * 0.51, small ? 10 : 13, blue);
-    c.restore();
-  }
+  const sy = (spread ? bottom - 7 : buttonY + 2) - signedHeight / 2;
+  p.text(
+    "Signed,",
+    left,
+    sy,
+    small ? 16 : 19,
+    blue,
+    "left",
+    "EB Garamond",
+    0,
+    "italic",
+  );
+  const signatureSize = Math.min(small ? 25 : 34, signedHeight * 0.5);
+  signature(c, a.signer, end, sy, col - 68, signatureSize);
   const bw = right - start;
   if (stamp) {
     const cx = (start + right) / 2,
@@ -476,7 +516,7 @@ function chart(
   const mapH = mh - (split ? 55 : 19);
   c.rect(0, 0, mw, mapH);
   c.clip();
-  drawMap(new Paint(c, mw, mapH, ""), wash, g.port, a.to);
+  drawMap(new Paint(c, mw, mapH, ""), wash, g.port, a.to, 24, 22);
   c.restore();
   if (split) p.line(mw, top, mw, h, gold);
   else p.line(0, y, w, y, gold);
@@ -485,11 +525,7 @@ function chart(
   const by = split ? top + mh - 30 : y - 3;
   p.frame((mw - badgeW) / 2, by - 21, badgeW, 42, "#0c3f41", gold, 11);
   p.text(
-    trip.days +
-      (trip.days === 1 ? " day" : " days") +
-      " in flight   ·   " +
-      trip.risk +
-      "% storm risk",
+    trip.days + (trip.days === 1 ? " day" : " days") + " in flight",
     mw / 2,
     by,
     16,
@@ -504,18 +540,19 @@ function chart(
   const contentTop = start + (split ? 6 : 22);
   const contentH = btnY - contentTop;
   const at = (v: number) => contentTop + contentH * v;
-  p.text(
-    g.port + "  →  " + a.to,
-    mid,
-    at(0.14),
-    compact ? 21 : 29,
-    cream,
-    "center",
-    "EB Garamond",
-    0,
-    400,
-    width,
-  );
+  if (contentH >= 105)
+    p.text(
+      g.port + "  →  " + a.to,
+      mid,
+      at(0.14),
+      compact ? 21 : 29,
+      cream,
+      "center",
+      "EB Garamond",
+      0,
+      400,
+      width,
+    );
   const columns = [
     ["Arrival", dateLabel(arrival)],
     ["Due", dateLabel(a.due)],
@@ -523,11 +560,19 @@ function chart(
   ];
   columns.forEach(([label, value], i) => {
     const cx = left + ((i + 0.5) * width) / 3;
-    p.small(label, cx, at(0.32), 12, gold, "center", 1.4);
+    p.small(
+      label,
+      cx,
+      at(contentH < 105 ? 0.15 : 0.32),
+      12,
+      gold,
+      "center",
+      1.4,
+    );
     p.text(
       value,
       cx,
-      at(0.46),
+      at(contentH < 105 ? 0.45 : compact ? 0.5 : 0.46),
       compact ? 19 : 23,
       cream,
       "center",
@@ -538,47 +583,14 @@ function chart(
     );
   });
   if (!compact) p.line(left, at(0.56), left + width, at(0.56), "#ffdb9170");
-  const info = (s: string, y: number, col = cream) =>
-    p.text(
-      s,
-      mid,
-      at(y),
-      compact ? 14 : 16,
-      col,
-      "center",
-      "Assistant",
-      0,
-      600,
-      width,
-    );
-  if (contentH < 130) {
-    info(trip.wind + "  ·  " + trip.season, 0.8, "#b2ebdd");
-    p.button("Back to contract", left, btnY, width, 44, back);
-    return;
-  }
-  info(trip.wind + "  ·  " + trip.season, 0.665, "#b2ebdd");
-  info(
-    trip.kg
-      ? "Still needed   ·   " +
-          trip.crew +
-          (trip.crew === 1 ? " ration  +  " : " rations  +  ") +
-          trip.dragon +
-          (trip.dragon === 1 ? " goat  ·  " : " goats  ·  ") +
-          trip.kg +
-          " kg"
-      : "Enough food aboard for the planned flight",
-    0.79,
-  );
-  const slack = a.due === undefined ? undefined : a.due - arrival;
-  info(
-    slack === undefined
-      ? "No deadline"
-      : slack === 0
-        ? "Due on arrival"
-        : slack === 1
-          ? "One spare day before the deadline"
-          : slack + " spare days before the deadline",
-    0.915,
+  p.pair(
+    "Weather",
+    trip.wind,
+    left,
+    left + width,
+    at(compact ? 0.81 : 0.76),
+    16,
+    cream,
     gold,
   );
   p.button("Back to contract", left, btnY, width, 44, back);
@@ -592,54 +604,54 @@ function explain(
   back: () => void,
 ) {
   const { w, h } = p;
-  const width = Math.min(402, w - 28),
-    height = Math.min(315, h - 74);
+  const width = Math.min(420, w - 28);
+  const short = h < 440;
+  const height = Math.min(topic === "fee" ? 305 : 371, h - (short ? 60 : 82));
   const x = (w - width) / 2,
-    y = (h - height + 44) / 2,
+    y = (h - height + (short ? 52 : 44)) / 2,
     mid = w / 2;
   const kg = load(g) + a.kg;
   const trust = g.quests.trust[g.port];
+  const total = g.cash - a.deposit;
   const details = {
-    cargo: [
-      a.item,
-      a.mail
-        ? "Keep the seal intact. Opening this letter in Cargo ends the job and costs trust in both cities."
-        : a.kg
-          ? "The sender supplies the goods. You can’t sell them. " +
-            (a.trip.kg
-              ? "Leave " +
-                a.trip.kg +
-                " kg for the extra food this flight needs."
-              : "You have enough food for the planned flight.")
-          : "The chart travels in your Journal. Meet Vara at The Pepper Pot in Goa.",
-      a.kg
-        ? "Hold after loading   ·   " + kg + " / " + capacity + " kg"
-        : "No cargo space required",
-    ],
-    deposit: [
-      "Deposit",
-      a.deposit
-        ? "Your trust in " +
-          g.port +
-          " is " +
-          trust +
-          ". The guild asks for " +
+    deposit: {
+      title: "Deposit",
+      body: a.deposit
+        ? "The guild takes " +
           depositRate(trust) +
-          "% of the goods’ value. Delivery returns the deposit with your fee. If the job expires, you lose the deposit."
+          "% of the cargo’s value as surety. Deliver on time and every rupee comes back to you. Miss the deadline and the guild keeps it."
         : a.kg
-          ? "Your trust in " +
+          ? "Your word carries weight in " +
             g.port +
-            " is " +
-            trust +
-            ". The guild will supply the goods without a deposit."
-          : "The sender asks for no deposit. Accepting this job costs nothing.",
-      g.cash < a.deposit
-        ? "Still needed   ·   " + money(a.deposit - g.cash)
-        : "Purse after signing   ·   " + money(g.cash - a.deposit),
-    ],
-    fee: [
-      a.feeLabel,
-      a.arrival
+            ". The guild will release the cargo on your promise alone."
+          : "The sender asks for your word alone. No silver changes hands.",
+      rows: [
+        ["Current balance", money(g.cash)],
+        ["Refundable deposit", a.deposit ? "−" + money(a.deposit) : "None"],
+        total < 0
+          ? ["Shortfall", money(-total)]
+          : ["After signing", money(total)],
+      ],
+    },
+    cargo: {
+      title: a.item,
+      body: a.mail
+        ? "The seal is your bond. Break it and you forfeit the fee and the trust of both ports."
+        : a.kg
+          ? "The guild supplies the goods. They’re yours to carry, never to sell. " +
+            (a.trip.kg
+              ? "Allow " + a.trip.kg + " kg for provisions before you fly."
+              : "You have provisions for the flight.")
+          : "The chart travels in your Journal. Meet Vara at The Pepper Pot in Goa.",
+      rows: [
+        ["Currently aboard", load(g) + " kg"],
+        ["Entrusted cargo", a.kg ? "+" + a.kg + " kg" : "No weight"],
+        ["After loading", kg + " / " + capacity + " kg"],
+      ],
+    },
+    fee: {
+      title: a.feeLabel,
+      body: a.arrival
         ? "You earn this payment when you land in " +
           a.to +
           ". The next stage has its own terms."
@@ -649,26 +661,47 @@ function explain(
           dateLabel(a.due) +
           ". The fee is fixed, even if prices change." +
           (a.deposit ? " You also get your deposit back." : ""),
-      "Agreed fee   ·   " + a.fee,
-    ],
+      rows: [["Agreed fee", a.fee]],
+    },
   };
-  const [title, body, note] = details[topic];
+  const { title, body, rows } = details[topic];
+  const b = y + height - (short ? 51 : 61),
+    step = short ? 22 : 31;
+  const last = b - (short ? 18 : 29),
+    first = last - step * (rows.length - 1);
+  const start = y + (short ? 40 : 62);
+  const left = x + 22,
+    right = x + width - 22;
   p.frame(x, y, width, height, "#f9e7c2", tan, 12);
-  p.text(title, mid, y + 32, 27, red);
-  p.line(x + 21, y + 55, x + width - 21, y + 55, tan);
-  const b = y + height - 60;
-  paragraph(p, body, x + 24, (b + y + 19) / 2, width - 48, height - 160, 20);
-  p.text(
-    note,
-    mid,
-    b - 28,
-    17,
-    blue,
-    "center",
-    "Assistant",
-    0,
-    600,
-    width - 34,
+  p.text(title, mid, y + (short ? 19 : 32), short ? 23 : 27, red);
+  p.line(left, start - 4, right, start - 4, tan);
+  paragraph(
+    p,
+    body,
+    left,
+    (first - 16 + start) / 2,
+    right - left,
+    first - start - 21,
+    short ? 17 : 20,
+  );
+  p.line(left, last - step / 2, right, last - step / 2, tan);
+  rows.forEach(([l, v], i) =>
+    p.pair(
+      l,
+      v,
+      left,
+      right,
+      first + i * step,
+      short ? 15 : 17,
+      brown,
+      i === rows.length - 1
+        ? (total < 0 && topic === "deposit") ||
+          (kg > capacity && topic === "cargo")
+          ? red
+          : "#14584b"
+        : blue,
+      0.56,
+    ),
   );
   p.button("Back to contract", x + 20, b, width - 40, 44, back);
 }
@@ -720,15 +753,7 @@ export function contractView(
   if (offer.stamp) {
     // The signed page is a receipt. Disable every underlying term and link.
     p.hits.length = 0;
-    p.small(
-      g.port + "  ·  " + date(g),
-      right,
-      top / 2,
-      13,
-      cream,
-      "right",
-      1.3,
-    );
+    p.small(g.port + ", " + date(g), right, top / 2, 13, cream, "right", 1.3);
     return;
   }
   const bw = offer.topic ? 114 : 82;
@@ -751,7 +776,7 @@ export function contractView(
     "center",
     1.4,
   );
-  const label = g.port + "  ·  " + date(g);
+  const label = g.port + ", " + date(g);
   if (!offer.topic) {
     const over = p.hit(
       "Departure city",

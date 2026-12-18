@@ -95,49 +95,37 @@ export function flightView(
     short ? 45 : 76,
     short ? 24 : w < 450 ? 32 : 40,
   );
-  if (!short)
-    p.text(
-      f.season + "   ·   " + f.wind,
-      mid,
-      113,
-      17,
-      cream,
-      "center",
-      "Assistant",
-    );
-
+  const span = Math.min(156, mid - 22);
+  if (!short) p.pair("Weather", f.wind, mid - span, mid + span, 113, 17);
   const cy = h - (short ? 33 : 54);
   const sy = cy - (short ? 40 : 53);
   const statusY = sy - (short ? 25 : 37);
   const eta = date({ day: arrival - ashore }, false);
   const status = "Day " + (f.flown + 1) + " of " + days;
+  const size = short ? 19 : w < 380 ? 22 : 24;
+  p.text(status, mid - span, statusY, size, cream, "left");
   p.text(
-    status + "  ·  Due " + eta,
-    mid,
+    "Arrive " + eta,
+    mid + span,
     statusY,
-    short ? 19 : w < 380 ? 23 : 26,
-    cream,
+    size,
+    gold,
+    "right",
+    "EB Garamond",
+    0,
+    400,
+    span + 10,
   );
   if (delayed(f)) {
     const { tired, limit } = shortage(g);
-    const note = f.pressed
+    const [cause, effect] = f.pressed
       ? tired
-        ? "Asha tired  ·  " + load(g) + " / " + limit + " kg"
-        : "Crew unfed  ·  Morale " + g.morale + "%"
-      : ashore
-        ? "Storm +1 day  ·  Foraging would add a day"
-        : f.stops
-          ? "Foraged  ·  Back in flight"
-          : "Storm +1 flight day  ·  Reserve packed";
-    p.text(
-      note,
-      mid,
-      short ? 72 : statusY - 32,
-      w < 380 ? 14 : 16,
-      ashore ? warning : gold,
-      "center",
-      "Assistant",
-    );
+        ? ["Asha is tired", load(g) + " / " + limit + " kg"]
+        : ["Crew unfed", "Morale " + g.morale + "%"]
+      : ["Storm delay", "1 extra day"];
+    const y = short ? 82 : statusY - 42;
+    p.frame(mid - span - 10, y - 17, 2 * span + 20, 34, "#101c2def", "#94674d");
+    p.pair(cause, effect, mid - span, mid + span, y, 16, warning, warning);
   }
   for (const [j, i] of [rations, goats].entries()) {
     const x = mid + (j ? 26 : -115);

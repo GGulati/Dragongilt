@@ -1,4 +1,4 @@
-import { deliveries, objective } from "./quests";
+import { deliveries } from "./quests";
 import {
   abandonCost,
   disposable,
@@ -141,7 +141,7 @@ export class CargoChoice {
     const split = w >= 600 && w > h * 0.96;
     const short = h < 490;
     const gap = short ? 10 : 18;
-    const head = short ? 70 : 144;
+    const head = short ? 64 : 112;
     const width = split
       ? Math.min(470, (w - 3 * gap) / 2)
       : Math.min(468, w - 32);
@@ -160,37 +160,24 @@ export class CargoChoice {
     const timed = jobs
       .filter((q) => q.due !== undefined)
       .sort((a, b) => a.due! - b.due!);
-    const first = timed[0];
-    const due = first
-      ? objective(first.step) +
-        " by " +
-        date({ day: first.due! }, false) +
-        (timed.length > 1 ? "  ·  +" + (timed.length - 1) + " more" : "")
-      : "A storm has added a day to the flight.";
-    if (!short)
-      p.small(
-        date(g, false) + "   ·   A day from " + to,
-        mid,
-        top + 20,
-        13,
-        gold,
-        "center",
-        1.5,
-      );
-    p.text(title, mid, top + (short ? 17 : 64), short ? 26 : split ? 40 : 33);
-    caption(
-      p,
-      due,
-      mid,
-      top + (short ? 47 : 104),
-      w - 30,
-      cream,
-      short ? 16 : 18,
+    const span = Math.min(w / 2 - 28, split ? width : 214);
+    p.pair(
+      date(g, false),
+      "1 day from " + to,
+      mid - span,
+      mid + span,
+      top + (short ? 14 : 25),
+      16,
+      gold,
+      gold,
+      0.35,
     );
-
+    p.text(title, mid, top + (short ? 44 : 76), short ? 26 : split ? 40 : 33);
     const missed = (days: number) => {
       const n = timed.filter((q) => missesDelivery(g, g.day + days, q)).length;
-      return n ? "Miss " + n + (n === 1 ? " delivery." : " deliveries.") : "";
+      return n
+        ? "You’ll miss " + n + (n === 1 ? " delivery." : " deliveries.")
+        : "";
     };
     courseCard(
       p,
@@ -201,7 +188,7 @@ export class CargoChoice {
       height,
       "Land & forage",
       date({ day: g.day + 2 }, false),
-      "Keep all cargo. Feed everyone.",
+      "Feed everyone and keep your cargo.",
       missed(2) || "Spend one day ashore.",
       () => this.resolve(),
     );
@@ -214,7 +201,7 @@ export class CargoChoice {
           ? "Arrive on time."
           : "Fly hungry.")) + " ";
     const detail = excess
-      ? "Choose at least " + excess + " kg to leave."
+      ? "Leave at least " + excess + " kg behind."
       : tired
         ? "Your load fits Asha’s " + limit + " kg limit."
         : "Keep all cargo.";
@@ -227,7 +214,9 @@ export class CargoChoice {
       height,
       "Press on",
       date({ day: g.day + 1 }, false),
-      effect + morale,
+      effect === "Arrive on time. " && loss
+        ? "Arrive on time but lose " + loss + " morale."
+        : effect + morale,
       detail,
       () => {
         if (!excess) return this.resolve(goods.map(() => 0));
@@ -294,7 +283,14 @@ export class CargoChoice {
           : "Mark " + (excess - shed) + " kg more";
     const ty = top + (compact ? 25 : 58);
     if (!compact)
-      p.small("Cargo   ·   " + g.flight!.to, mid, top + 26, 13, "#864623");
+      caption(
+        p,
+        "Flying to " + g.flight!.to,
+        mid,
+        top + 26,
+        width - 40,
+        "#864623",
+      );
     p.text(
       title,
       mid,
@@ -389,6 +385,15 @@ export class CargoChoice {
           this.tick();
           this.redraw();
         });
+      p.frame(
+        cx - cell / 2 + 3,
+        cy - cell / 2 + 3,
+        cell - 6,
+        cell - 6,
+        lot.marked ? "#e7b18a" : "#fae7c1",
+        lot.marked ? seal : "#b78c58",
+        6,
+      );
       this.art.draw(p, lot.good, cx, cy - 6, r);
       if (hot) p.ring(cx, cy - 6, r + 3, seal);
       if (lot.marked) {
@@ -410,51 +415,47 @@ export class CargoChoice {
       bottom - foot + 2,
       "#b3884c",
     );
-    let note = "Asha can carry " + limit + " kg until landing.";
-    if (orders.length) {
-      const short = orders.filter((o) => o.short);
-      note = (short.length ? short : orders)
-        .map(
-          (o) =>
-            goods[o.good] +
-            " " +
-            (o.short
-              ? o.short + " short"
-              : o.remaining + "/" + o.quantity + " aboard"),
-        )
-        .join("  ·  ");
-    }
+    const short = orders.filter((o) => o.short);
+    const loss = money(abandonCost(g, drop));
+    const remaining = load(g) - shed;
     caption(
       p,
-      note,
+      "You’ll carry " + remaining + " of " + limit + " kg.",
       mid,
       sy,
       width - 32,
-      orders.some((o) => o.short) ? seal : brown,
+      brown,
       compact ? 15 : 17,
     );
-    caption(
-      p,
-      "Aboard " +
-        (load(g) - shed) +
-        " / " +
-        limit +
-        " kg    ·    Loss " +
-        money(abandonCost(g, drop)),
-      mid,
-      bottom - (compact ? 21 : 28),
-      width - 32,
-      brown,
-      compact ? 16 : 19,
-    );
+    if (short.length)
+      p.pair(
+        "Delivery shortfall",
+        "Loss " + loss,
+        left + 20,
+        left + width - 20,
+        bottom - (compact ? 21 : 28),
+        compact ? 14 : 16,
+        seal,
+        seal,
+      );
+    else
+      caption(
+        p,
+        "Cargo loss " + loss,
+        mid,
+        bottom - (compact ? 21 : 28),
+        width - 32,
+        seal,
+        compact ? 16 : 18,
+      );
     if (!compact)
       caption(
         p,
-        "Arrive " +
+        "Arrive on " +
           date({ day: g.day + 1 }, false) +
           (hungry && g.morale > 0
-            ? "   ·   −" + Math.min(g.morale, moraleStep) + " morale"
-            : ""),
+            ? " and lose " + Math.min(g.morale, moraleStep) + " morale."
+            : "."),
         mid,
         bottom + 27,
         width,

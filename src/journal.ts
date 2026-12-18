@@ -1,10 +1,10 @@
+import { letterText } from "./letter";
 import { date, ports, goods, money, type Game } from "./game";
 import {
   missing,
   milestone,
   rewardText,
   sharedShortfall,
-  nextStory,
   objective,
   type Quest,
   type PastQuest,
@@ -18,25 +18,39 @@ const mint = "#a8e0c6",
 type Entry = Quest | PastQuest;
 
 function status(q: Entry) {
-  if ("result" in q) return q.result + " · " + shortDate(q.ended);
-  return q.due === undefined ? "No deadline" : "By " + shortDate(q.due);
+  if ("result" in q) return shortDate(q.ended);
+  return q.due === undefined ? "Untimed" : "By " + shortDate(q.due);
 }
-function progress(g: Game, q: Entry) {
+function shipment(g: Game, q: Entry) {
   const d = milestone(q).objective;
-  if (d.kind !== "delivery") return objective(d);
-  const label = objective(d);
-  if (q.pickup && !("result" in q)) return "Collect freight in " + q.pickup;
-  if ("result" in q) return label;
-  const short = missing(g, q);
-  if (short) return label + " · " + short + " short";
-  if (d.good !== null && sharedShortfall(g, d.good)) return label + " · Shared";
-  return label + (d.to === g.port ? " · Ready" : " · Aboard");
+  if (d.kind !== "delivery" || "result" in q || q.pickup) return "";
+  const gap = missing(g, q);
+  if (gap) return gap + " short";
+  if (d.good !== null && sharedShortfall(g, d.good)) return "Shared";
+  return d.to === g.port ? "Ready" : "Aboard";
+}
+function progress(q: Entry) {
+  return q.pickup && !("result" in q)
+    ? "Collect in " + q.pickup
+    : objective(milestone(q).objective)
+        .replace(" × ", " ")
+        .replace(" → ", " to ");
+}
+function resultLine(q: PastQuest) {
+  const d = milestone(q).objective;
+  const action =
+    q.result === "Completed" && d.kind === "delivery"
+      ? "Delivered to " + d.to
+      : q.result;
+  return action + " on " + shortDate(q.ended);
 }
 
+type Row = { label: string; value?: string; pay?: string; color?: string };
 export class Journal {
   private tab = 0;
   private page = 0;
   private detail?: Entry;
+  private receiptPage = 0;
 
   draw(
     p: Paint,
@@ -56,7 +70,7 @@ export class Journal {
     const info = (s: string, py: number, color = cream, size = 16) =>
       p.text(s, mid, py, size, color, "center", "Assistant", 0, 600, width);
     p.tabs(
-      ["Active · " + active.length, "History", "Log"],
+      ["Active", "History", "Log"],
       this.tab,
       left,
       y,
@@ -67,6 +81,7 @@ export class Journal {
         this.detail = undefined;
         refresh();
       },
+      active.length,
     );
 
     const q = this.detail;
@@ -74,63 +89,181 @@ export class Journal {
       const past = "result" in q;
       const m = milestone(q);
       const step = m.objective;
-      const lines = q.entries.flatMap((e) => {
-        const rewards = rewardText(e.rewards);
-        const line = shortDate(e.day) + "  ·  " + e.text;
-        const receipt =
-          (e.rewards?.length ?? 0) > 1
-            ? [line, "Paid · " + rewards]
-            : [line + (rewards ? "   + " + rewards : "")];
+      const lines: Row[] = [];
+      for (const e of q.entries) {
+        const rewards = e.rewards ?? [];
+        const inline = rewards.length === 1 && rewards[0].kind === "silver";
+        lines.push({
+          label: shortDate(e.day),
+          value: e.text,
+          pay: inline ? "+" + rewardText(rewards) : undefined,
+        });
+        if (!inline)
+          for (const reward of rewards)
+            lines.push({
+              label: "Paid",
+              value: rewardText([reward]),
+              color: mint,
+            });
         if (e.refund)
-          receipt.push(
-            (e.refund < 0 ? "Deposit lost · " : "Deposit returned · ") +
-              money(Math.abs(e.refund)),
-          );
-        if (e.standing) receipt.push("Trust · " + e.standing);
-        return receipt;
-      });
-      if (past && q.result === "Completed") {
-        if (step.kind === "delivery" && step.outcome)
-          lines.push(...step.outcome.split(/(?<=\.) /));
-      } else if (past) {
-        if (q.intelligence) lines.push(...q.intelligence);
-        else if (q.due !== undefined)
-          lines.push("Deadline missed · " + shortDate(q.due));
+          lines.push({
+            label: e.refund < 0 ? "Deposit lost" : "Deposit returned",
+            value: money(Math.abs(e.refund)),
+            color: e.refund < 0 ? coral : mint,
+          });
+        if (e.standing)
+          lines.push({
+            label: "Trust",
+            value: e.standing.replace(/\s*·\s*/g, ", "),
+            color: gold,
+          });
+      }
+      if (past) {
+        if (
+          q.result === "Completed" &&
+          step.kind === "delivery" &&
+          step.outcome
+        ) {
+          for (const label of step.outcome.split(/(?<=\.) /))
+            lines.push({ label });
+        } else if (q.intelligence) {
+          for (const label of letterText(q.intelligence))
+            lines.push({ label, color: gold });
+        } else if (q.result !== "Completed" && q.due !== undefined)
+          lines.push({
+            label: "Deadline missed",
+            value: shortDate(q.due),
+            color: coral,
+          });
       } else {
-        if (q.pickup) lines.push("Collect at " + taverns[q.pickup]);
+        const state = shipment(g, q);
+        if (state)
+          lines.push({
+            label: "Cargo",
+            value: state,
+            color: state.endsWith("short") ? coral : mint,
+          });
+        if (q.pickup)
+          lines.push({ label: "Collect at", value: taverns[q.pickup] });
         else if (step.kind !== "arrival")
-          lines.push("Visit " + taverns[step.to] + " in " + step.to);
+          lines.push({
+            label: "Visit",
+            value: taverns[step.to] + ", " + step.to,
+          });
         if (q.dispatch?.deposit)
-          lines.push("Refundable deposit · " + money(q.dispatch.deposit));
+          lines.push({
+            label: "Refundable deposit",
+            value: money(q.dispatch.deposit),
+          });
         if (q.dispatch?.good === null)
-          lines.push("Sealed letter · Inspect in Cargo");
+          lines.push({ label: "Sealed letter", value: "Inspect in Cargo" });
         if (!q.pickup && step.kind === "delivery" && step.good !== null) {
           const gap = sharedShortfall(g, step.good);
           if (gap > missing(g, q))
-            lines.push("All orders need " + gap + " more " + goods[step.good]);
+            lines.push({
+              label: "All orders need " + gap + " more " + goods[step.good],
+              color: coral,
+            });
         }
-        if (m.rewards?.length)
-          lines.push("Next reward · " + rewardText(m.rewards));
+        for (const reward of m.rewards ?? [])
+          lines.push({
+            label: "Next reward",
+            value: rewardText([reward]),
+            color: mint,
+          });
       }
-      const compact = height < 260;
+      const maxRows = Math.max(1, Math.floor((height - 102) / 23));
+      const pages = Math.max(1, Math.ceil(lines.length / maxRows));
+      this.receiptPage = Math.min(this.receiptPage, pages - 1);
+      const page = this.receiptPage;
+      if (pages > 1)
+        for (const dir of [-1, 1]) {
+          const next = page + dir;
+          p.button(
+            dir < 0 ? "‹" : "›",
+            dir < 0 ? left : right - 42,
+            top - 6,
+            42,
+            42,
+            next < 0 || next >= pages
+              ? null
+              : () => {
+                  this.receiptPage = next;
+                  refresh();
+                },
+          );
+        }
       p.text(
         q.title,
         mid,
         top + 12,
-        compact ? 20 : 25,
+        height < 260 ? 20 : 25,
         cream,
         "center",
         "EB Garamond",
         0,
         400,
-        width,
+        width - (pages > 1 ? 96 : 0),
       );
-      info(status(q) + "  ·  " + progress(g, q), top + 39, gold, 15);
-      const start = top + 54,
-        dy = Math.min(38, (bottom - 50 - start) / lines.length);
-      lines.forEach((line, i) =>
-        info(line, start + (i + 0.5) * dy, silver, Math.min(16, dy)),
+      const start = top + 54;
+      if (past)
+        info(
+          resultLine(q),
+          top + 39,
+          q.result === "Completed" ? mint : coral,
+          16,
+        );
+      else
+        p.pair(
+          progress(q),
+          status(q),
+          left,
+          right,
+          top + 39,
+          16,
+          cream,
+          gold,
+          0.64,
+        );
+      const shown = lines.slice(page * maxRows, (page + 1) * maxRows);
+      const dy = Math.min(
+        49,
+        (bottom - 48 - start) / Math.max(1, shown.length),
       );
+      shown.forEach(({ label, value, pay, color }, i) => {
+        const y = start + (i + 0.5) * dy;
+        if (value === undefined) info(label, y, color ?? cream, 16);
+        else if (/^[0-9]/.test(label)) {
+          p.text(label, left, y, 15, silver, "left", "Assistant", 0, 600, 63);
+          p.text(
+            value,
+            left + 70,
+            y,
+            16,
+            cream,
+            "left",
+            "Assistant",
+            0,
+            600,
+            width - (pay ? 136 : 70),
+          );
+          if (pay)
+            p.text(pay, right, y, 16, mint, "right", "Assistant", 0, 700, 59);
+        } else
+          p.pair(
+            label,
+            value,
+            left,
+            right,
+            y,
+            16,
+            silver,
+            color ?? cream,
+            label.length < 8 ? 0.27 : 0.54,
+          );
+        if (i < shown.length - 1 && dy > 36)
+          p.line(left, y + dy / 2, right, y + dy / 2, "#bc965b55");
+      });
       const here = !past && (q.pickup ?? step.to) === g.port;
       p.button(
         "Back",
@@ -168,15 +301,15 @@ export class Journal {
           ];
       p.small(date(g), mid, top + 10);
       info(
-        "Trust · " +
-          ports.map((port) => port + " " + g.quests.trust[port]).join("  ·  "),
+        "Trust in " +
+          ports.map((port) => port + " is " + g.quests.trust[port]).join(", "),
         top + 33,
         gold,
         15,
       );
       lines.forEach((s, i) =>
         p.text(
-          s,
+          s.replace(/\s*·\s*/g, ", "),
           mid,
           top + 49 + ((i + 0.5) * (height - 80)) / 5,
           19,
@@ -191,7 +324,7 @@ export class Journal {
       const reputation = g.quests.reputation;
       info(
         money(g.cash, true) +
-          (reputation ? "  ·  Reputation " + reputation : ""),
+          (reputation ? " and " + reputation + " reputation" : ""),
         bottom - 14,
         gold,
       );
@@ -203,7 +336,6 @@ export class Journal {
         ? history
         : [...active].sort((a, b) => (a.due ?? Infinity) - (b.due ?? Infinity));
     if (!list.length) {
-      const tale = nextStory(g);
       p.icon(this.tab ? "journal" : "letter", mid, top + height * 0.14, 31);
       p.text(
         this.tab ? "No history yet" : "No active quests",
@@ -214,18 +346,11 @@ export class Journal {
       info(
         this.tab
           ? "Completed and expired quests appear here."
-          : "Find letters and orders at the tavern.",
+          : "Visit the tavern to find work.",
         top + height * 0.32 + 27,
         silver,
       );
       if (!this.tab) {
-        if (tale)
-          info(
-            tale.title + "  ·  " + tale.from + " tavern",
-            bottom - 64,
-            gold,
-            15,
-          );
         p.button(
           "Visit tavern",
           left,
@@ -247,6 +372,7 @@ export class Journal {
         cy = ty + (slot - 6) / 2;
       const hot = p.hit("Quest " + item.id, left, ty, width, slot - 6, () => {
         this.detail = item;
+        this.receiptPage = 0;
         refresh();
       });
       p.frame(
@@ -267,48 +393,60 @@ export class Journal {
         : item.due === g.day
           ? coral
           : gold;
+      const rewards = past
+        ? item.entries.flatMap((e) => e.rewards ?? [])
+        : m.rewards;
+      const amount = rewardText(rewards?.filter((r) => r.kind === "silver"));
+      const x = left + 11,
+        end = right - 11;
       p.text(
         item.title,
-        left + 11,
+        x,
         cy - 14,
-        20,
+        21,
         cream,
         "left",
         "EB Garamond",
         0,
         400,
-        width - 133,
+        width - (past ? 102 : 126),
       );
+      if (!past)
+        p.text(
+          status(item),
+          end,
+          cy - 14,
+          16,
+          hint,
+          "right",
+          "Assistant",
+          0,
+          600,
+          100,
+        );
+      if (amount)
+        p.text(amount, end, cy + (past ? -14 : 13), 18, gold, "right");
+      const state = shipment(g, item);
+      if (state)
+        p.badge(
+          state,
+          end - 104,
+          cy + 13,
+          76,
+          state.endsWith("short") ? coral : mint,
+        );
       p.text(
-        status(item),
-        right - 10,
-        cy - 14,
-        14,
-        hint,
-        "right",
-        "Assistant",
-        0,
-        600,
-        105,
-      );
-      p.text(
-        progress(g, item),
-        left + 11,
-        cy + 12,
-        15,
-        silver,
+        past ? resultLine(item) : progress(item),
+        x,
+        cy + 13,
+        width < 295 ? 14 : 16,
+        past ? hint : silver,
         "left",
         "Assistant",
         0,
         600,
-        width - 99,
+        width - (past ? 22 : state ? 170 : 99),
       );
-      const rewards = past
-        ? item.entries.flatMap((e) => e.rewards ?? [])
-        : m.rewards;
-      const amount = rewardText(rewards?.filter((r) => r.kind === "silver"));
-      if (amount) p.text(amount, right - 10, cy + 12, 17, gold, "right");
-      else p.icon("arrow", right - 22, cy + 12, 16);
     });
     if (pages > 1) {
       for (const dir of [-1, 1]) {
@@ -330,11 +468,16 @@ export class Journal {
       }
       info(this.page + 1 + " / " + pages, bottom - 22, gold);
     } else
-      info(
-        shortDate(g.day) + "   ·   Tap a quest for details",
+      p.pair(
+        shortDate(g.day),
+        "Tap a quest for details",
+        left + 8,
+        right - 8,
         bottom - 22,
-        gold,
         15,
+        gold,
+        silver,
+        0.34,
       );
   }
 }

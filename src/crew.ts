@@ -32,7 +32,7 @@ export function buyRound(g: Game) {
   g.cash -= roundCost;
   voyageIncome(g, -roundCost);
   g.morale = Math.min(100, g.morale + moraleStep);
-  record(g, "A round for the crew · " + money(roundCost));
+  record(g, "A round for the crew cost " + money(roundCost));
   return true;
 }
 
@@ -111,12 +111,12 @@ export function pressOn(g: Game, drop: number[]) {
       return sum + loss;
     }, 0);
     f.loss = (f.loss ?? 0) + abandoned;
-    record(g, "Abandoned " + shed + " kg · " + money(abandoned));
+    record(g, "Abandoned " + shed + " kg worth " + money(abandoned));
   }
   record(
     g,
-    "Pressed on · " +
-      (hungry && tired ? "Both unfed" : hungry ? "Crew unfed" : "Asha unfed"),
+    "Flew on without feeding " +
+      (hungry && tired ? "the crew or Asha." : hungry ? "the crew." : "Asha."),
   );
   return true;
 }

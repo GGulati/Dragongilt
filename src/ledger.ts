@@ -76,7 +76,9 @@ export function ledger(
   const line = (py: number) => p.line(left, py, right, py, "#dabb7d44");
   if (page === "Prices") {
     info(
-      "Buy / sell per lot in silver rupees",
+      rowHeight < 34
+        ? "Buy and sell prices in silver rupees"
+        : "Silver rupees per lot",
       mid,
       base - (short ? 34 : 39),
       gold,
@@ -114,16 +116,50 @@ export function ledger(
       );
       ports.forEach((port, j) => {
         const entry = g.books.visits[port];
-        const pair = entry
-          ? (entry.buy[i] || "–") + " / " + entry.sell[i]
-          : "—";
-        info(
-          pair,
-          column(j),
-          cy,
-          port === g.port ? gold : entry ? cream : "#8293a1",
-          narrow ? 13 : size,
-        );
+        if (!entry) {
+          info("—", column(j), cy, "#8293a1");
+          return;
+        }
+        const buy = String(entry.buy[i] || "–"),
+          sell = String(entry.sell[i]);
+        if (rowHeight < 34 && col > 105) {
+          p.pair(
+            "Buy " + buy,
+            "Sell " + sell,
+            column(j) - col / 2 + 4,
+            column(j) + col / 2 - 4,
+            cy,
+            13,
+            cream,
+            green,
+            0.48,
+          );
+        } else {
+          const pad = Math.min(43, col / 2 - 5),
+            dy = Math.min(11, rowHeight / 4);
+          p.pair(
+            "Buy",
+            buy,
+            column(j) - pad,
+            column(j) + pad,
+            cy - dy,
+            narrow ? 13 : 15,
+            muted,
+            cream,
+            0.48,
+          );
+          p.pair(
+            "Sell",
+            sell,
+            column(j) - pad,
+            column(j) + pad,
+            cy + dy,
+            narrow ? 13 : 15,
+            green,
+            green,
+            0.48,
+          );
+        }
       });
     });
     const foot = tableTop + 18 + rowHeight * 6;
@@ -171,14 +207,14 @@ export function ledger(
       );
       if (rowHeight > 40)
         info(
-          v.days +
+          (i === 0 ? "Latest trip took " : "") +
+            v.days +
             " day" +
-            (v.days === 1 ? "" : "s") +
-            (i === 0 ? " · current" : ""),
+            (v.days === 1 ? "" : "s"),
           left,
           cy + 11,
-          muted,
-          13,
+          i === 0 ? green : muted,
+          narrow ? 12 : 13,
           "left",
         );
       const net = v.profit - v.food;
@@ -202,7 +238,7 @@ export function ledger(
     );
     if (!short)
       info(
-        "Amounts in silver rupees · Includes days ashore",
+        "Daily profit in rupees includes time ashore.",
         mid,
         foot + 46,
         muted,

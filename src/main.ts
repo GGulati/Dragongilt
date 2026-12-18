@@ -1,7 +1,9 @@
 import "@fontsource/eb-garamond/latin-400.css";
 import "@fontsource/eb-garamond/latin-400-italic.css";
+import "@fontsource/pinyon-script/latin-400.css";
 import "@fontsource/cinzel/latin-600.css";
 import "@fontsource/assistant/latin-600.css";
+import "@fontsource/assistant/latin-700.css";
 import { Engine } from "@babylonjs/core/Engines/engine";
 import { AdvancedDynamicTexture } from "@babylonjs/gui/2D/advancedDynamicTexture";
 import { openDB } from "idb";
@@ -89,8 +91,10 @@ async function start() {
     [
       '400 20px "EB Garamond"',
       'italic 400 20px "EB Garamond"',
+      '400 30px "Pinyon Script"',
       "600 20px Cinzel",
       "600 14px Assistant",
+      "700 14px Assistant",
     ].map((f) => document.fonts.load(f)),
   );
   function point(e: PointerEvent) {
@@ -116,7 +120,7 @@ async function start() {
       );
   }
   let pressed: Hit | undefined;
-  let pressedAt = 0;
+
   function cancelPress() {
     pressed?.cancel?.();
     pressed = undefined;
@@ -124,8 +128,9 @@ async function start() {
   }
   canvas.onpointermove = (e) => {
     if (!e.isPrimary || fade) return;
-    if (pressed?.hold) {
-      if (target(e)?.id !== pressed.id) cancelPress();
+    if (pressed?.drag) {
+      pressed.drag(point(e).px);
+      dirty = true;
       return;
     }
     if (e.pointerType !== "mouse") return;
@@ -137,17 +142,16 @@ async function start() {
       dirty = true;
     }
   };
-  // A long touch over a price is a game gesture, including on mobile Safari.
+  // Suppress the browser menu while adjusting a quantity on mobile.
   canvas.oncontextmenu = (e) => e.preventDefault();
   canvas.onpointerdown = (e) => {
     if (fade || !e.isPrimary || e.button !== 0) return;
     if (pressed) cancelPress();
     pressed = target(e);
     if (!game.muted) sound.toggle(true);
-    if (pressed?.hold) {
+    if (pressed?.drag) {
       canvas.setPointerCapture(e.pointerId);
-      pressedAt = performance.now();
-      pressed.hold(0);
+      pressed.drag(point(e).px);
       dirty = true;
     }
   };
@@ -156,6 +160,13 @@ async function start() {
   };
   canvas.onpointerup = (e) => {
     if (!e.isPrimary) return;
+    if (pressed?.drag) {
+      // A captured slider can finish over a price. Only a separate tap may trade.
+      pressed.drag(point(e).px);
+      pressed = undefined;
+      dirty = true;
+      return;
+    }
     const hit = target(e);
     if (fade || !hit || hit.id !== pressed?.id) {
       cancelPress();
@@ -172,7 +183,7 @@ async function start() {
   window.onkeydown = (e) => {
     if (fade) return;
     if (!game.muted) sound.toggle(true);
-    if (pressed?.hold) {
+    if (pressed?.drag) {
       cancelPress();
       if (e.key === "Escape") return;
     }
@@ -200,10 +211,9 @@ async function start() {
   let last = performance.now();
   engine.runRenderLoop(() => {
     const now = performance.now();
-    pressed?.hold?.(now - pressedAt);
+
     if (
       !dirty &&
-      !pressed?.hold &&
       !fade &&
       now - last <
         (game.still || ui.view === "Atlas"
@@ -231,7 +241,7 @@ async function start() {
       if (fade >= 400) fade = 0;
     }
     if (!fade) ui.updateFlight(elapsed / 1000);
-    ui.updateStamp(now);
+    ui.updateTavern(now);
     world.draw(time, game, ui.flightTime);
     canvas.dataset.view = ui.view;
     canvas.dataset.contract = ui.contractPane;

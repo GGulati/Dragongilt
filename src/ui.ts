@@ -128,8 +128,12 @@ export class Interface extends Control {
     if (offer && offer.stamp) return "stamping";
     return offer ? (offer.topic ?? "contract") : "";
   }
-  updateStamp(now: number) {
+  updateTavern(now: number) {
     if (this.view !== "Tavern") return;
+    if (this.board.receipt && now >= this.board.receipt.until) {
+      this.board.receipt = undefined;
+      this.redraw();
+    }
     const stamp = this.board.offer?.stamp;
     if (!stamp) return;
     const elapsed = now - stamp.startedAt + (this.game.still ? revealMs : 0);
@@ -233,8 +237,8 @@ export class Interface extends Control {
           }
         },
         () => this.open("Harbor"),
-        (port, reserve) => {
-          if (provision(this.game, port, reserve)) {
+        (port) => {
+          if (provision(this.game, port)) {
             this.play("buy");
             this.change();
           }
@@ -283,14 +287,31 @@ export class Interface extends Control {
         this.panel(p, this.view);
       }
     }
-    if (this.lostSave)
-      p.text("Storage unavailable · progress is temporary", p.w / 2, 95, 16);
+
     this.hits = p.hits;
     c.restore();
   }
   private harbor(p: Paint) {
     const { w, h, c } = p,
       g = this.game;
+    if (this.lostSave && this.view === "Harbor") {
+      const bw = Math.min(370, w - 26),
+        by = w < 730 ? 106 : 86;
+      p.frame((w - bw) / 2, by, bw, 61, "#301c1bf5", "#dca579");
+      p.small("Autosave unavailable", w / 2, by + 18, 13, "#ffb190");
+      p.text(
+        "Closing the game will lose your progress.",
+        w / 2,
+        by + 41,
+        16,
+        cream,
+        "center",
+        "Assistant",
+        0,
+        600,
+        bw - 14,
+      );
+    }
     const mobile = w < 730,
       compact = h < 520,
       margin = mobile ? 19 : Math.round(w * 0.041);
@@ -476,8 +497,15 @@ export class Interface extends Control {
       cy0 = Math.min(471, 941 - h / scale / 2);
     const ex = w / 2 + (962 - cx) * scale,
       ey = h / 2 + (226 - cy0) * scale;
-    const ax = Math.max(margin + 47, ex - 44 * scale),
-      ay = Math.max(top + (mobile ? 96 : 69), ey + 175 * scale);
+    const ax =
+        this.lostSave && compact && w < 500
+          ? w - margin - 48
+          : Math.max(margin + 47, ex - 44 * scale),
+      ay = Math.max(
+        this.lostSave && this.view === "Harbor" ? (mobile ? 190 : 168) : 0,
+        top + (mobile ? 96 : 69),
+        ey + 175 * scale,
+      );
     const glow = p.hit("Dragon", ax - 62, ay - 24, 124, 48, () =>
       this.open("Dragon"),
     );
@@ -537,28 +565,32 @@ export class Interface extends Control {
     p.line(left, y + head, right, y + head, "#b18c54a8");
     p.diamond(mid, y + head, 7);
     if (name === "Settings") {
-      p.button(
-        "Sound  ·  " + (g.muted ? "off" : "on"),
-        left,
-        y + 86,
-        right - left,
-        46,
-        () => {
-          g.muted = !g.muted;
-          this.change();
-        },
-      );
-      p.button(
-        "Motion  ·  " + (g.still ? "reduced" : "full"),
-        left,
-        y + 146,
-        right - left,
-        46,
-        () => {
-          g.still = !g.still;
-          this.change();
-        },
-      );
+      const setting = (
+        label: string,
+        value: string,
+        sy: number,
+        run: () => void,
+      ) => {
+        p.button("", left, sy, right - left, 46, run, false, label);
+        p.pair(
+          label,
+          value,
+          left + 21,
+          right - 21,
+          sy + 23,
+          18,
+          cream,
+          value === "On" ? "#a8e0c6" : gold,
+        );
+      };
+      setting("Sound", g.muted ? "Off" : "On", y + 86, () => {
+        g.muted = !g.muted;
+        this.change();
+      });
+      setting("Motion", g.still ? "Reduced" : "Full", y + 146, () => {
+        g.still = !g.still;
+        this.change();
+      });
       p.text(
         this.lostSave ? "Temporary session" : "Autosave on this device",
         mid,
@@ -566,7 +598,8 @@ export class Interface extends Control {
         19,
         gold,
       );
-      p.text("Dragongilt    ·    The Monsoon Trade", mid, y + ph - 40, 16);
+      p.text("Dragongilt", mid, y + ph - 45, 19);
+      p.small("The Monsoon Trade", mid, y + ph - 23, 12, cream);
     } else if (name === "Journal") {
       this.journal.draw(
         p,
@@ -594,9 +627,15 @@ export class Interface extends Control {
             "Your creditors can have the silver.",
             "The shell belongs to me.",
           ];
-      p.small("Indigo dragon  ·  Companion", mid, y + 90, 12);
+      p.small("Indigo dragon", mid, y + 86, 12);
+      p.badge("Companion", mid, y + 114, 108);
       lines.forEach((s, i) =>
-        p.text(s, mid, y + ph * 0.49 + (i - 1) * 28, pw < 375 ? 18 : 22),
+        p.text(
+          s,
+          mid,
+          y + Math.max(174, ph * 0.49) + (i - 1) * 26,
+          pw < 375 ? 18 : 22,
+        ),
       );
       p.button(
         this.page ? "Return to port" : "Ask about trade",

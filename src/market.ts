@@ -11,9 +11,7 @@ import {
   limit,
   trade,
   provision,
-  capacity,
   weight,
-  load,
   rations,
   goats,
   route,
@@ -23,23 +21,13 @@ import {
 import { GoodsArt, Paint, cream, gold, ink } from "./paint";
 import type { Cue } from "./audio";
 
-type Order = { i: number; sell: boolean; quantity: number };
+type Order = { i: number; quantity: number };
 const daysLabel = (n: number) => n + " day" + (n === 1 ? "" : "s");
 const brown = "#342320",
   dark = "#39231a",
   mint = "#a9e1c7",
   coral = "#ffac85";
 const rule = "#dabb7d66";
-
-// Allow a tap, then count individual lots faster after the tenth lot.
-function heldLots(elapsed: number) {
-  if (elapsed < 440) return 1;
-  const elapsedSinceRepeat = elapsed - 440;
-  const firstEight = 8 * 165;
-  if (elapsedSinceRepeat < firstEight)
-    return 2 + Math.floor(elapsedSinceRepeat / 165);
-  return 10 + Math.floor((elapsedSinceRepeat - firstEight) / 90);
-}
 
 function label(
   p: Paint,
@@ -57,6 +45,7 @@ export class Market {
   private mail: Mail;
   private order?: Order;
   private report?: Page;
+  private page = 0;
   private undoState?: Pick<Game, "cash" | "cargo" | "log" | "books">;
   private skyline = new Image();
   private port?: Port;
@@ -77,6 +66,7 @@ export class Market {
 
   reset() {
     this.mail.reset();
+    this.page = 0;
     this.report = undefined;
     this.order = undefined;
     this.undoState = undefined;
@@ -91,92 +81,154 @@ export class Market {
       books: structuredClone(g.books),
     };
     if (!action()) return;
+    this.order = undefined;
     this.undoState = before;
     this.play(cue);
     this.change();
+  }
+
+  private select(i: number, quantity: number) {
+    if (this.order?.i === i && this.order.quantity === quantity) return;
+    this.order = { i, quantity };
+    this.play("tick");
+    this.redraw();
+  }
+
+  private slider(
+    p: Paint,
+    i: number,
+    quantity: number,
+    max: number,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+  ) {
+    const left = x + 20,
+      right = x + w - 20,
+      cy = y + h / 2;
+    const active = this.order?.i === i;
+    const center =
+      max > 1 ? left + ((right - left) * (quantity - 1)) / (max - 1) : left;
+    if (max > 1) {
+      const before = this.order;
+      p.hits.push({
+        id: "Quantity " + goods[i],
+        x,
+        y,
+        w,
+        h,
+        drag: (px) => {
+          const step = Math.round(((px - left) / (right - left)) * (max - 1));
+          this.select(i, Math.min(max, Math.max(1, 1 + step)));
+        },
+        cancel: () => {
+          this.order = before;
+          this.redraw();
+        },
+        run: () => {},
+      });
+    }
+    const track = active ? "#18594c" : "#74462c";
+    p.line(left, cy, right, cy, "#aa8052", 5);
+    p.line(left, cy, center, cy, track, 5);
+    if (max > 1 && max <= 11)
+      for (let n = 1; n < max - 1; n++) {
+        const px = left + (n * (right - left)) / (max - 1);
+        p.line(px, cy - 2, px, cy + 2, "#fce7be", 1);
+      }
+    p.diamond(right, cy, 8, max > 1 ? track : "#aa8052");
+    p.ring(center, cy, 14, "#ffecbf", max > 1 ? track : "#9c7d5c");
+    label(p, String(quantity), center, cy, 16, cream);
   }
 
   private price(
     p: Paint,
     i: number,
     sell: boolean,
+    quantity: number,
+    max: number,
     x: number,
     y: number,
     w: number,
     h: number,
   ) {
-    const max = limit(this.game, i, sell);
-    const unit = quote(this.game, i, sell);
     const action = sell ? "Sell" : "Buy";
     const id = action + " " + goods[i];
-    if (max)
-      p.hits.push({
-        id,
-        x,
-        y,
-        w,
-        h,
-        hold: (elapsed) => {
-          const quantity = Math.min(max, heldLots(elapsed));
-          if (this.order?.quantity === quantity) return;
-          if (this.order) this.play("tick");
-          this.order = { i, sell, quantity };
-          this.redraw();
-        },
-        cancel: () => {
-          this.order = undefined;
-          this.redraw();
-        },
-        run: () => {
-          const order = this.order;
-          this.order = undefined;
-          if (order)
-            this.transact(
-              () => trade(this.game, i, sell, order.quantity),
-              sell ? "sell" : "buy",
-            );
-        },
-      });
-    const selected = this.order?.i === i && this.order.sell === sell;
-    const hot = p.hover === id;
-    const fill = !max
+    const enabled = quantity <= max;
+    const hot =
+      enabled &&
+      p.hit(id, x, y, w, h, () =>
+        this.transact(
+          () => trade(this.game, i, sell, quantity),
+          sell ? "sell" : "buy",
+        ),
+      );
+    const fill = !enabled
       ? "#e1c699"
-      : selected
-        ? "#224f48"
-        : sell
-          ? hot
-            ? "#fff0c8"
-            : "#f8dfad"
-          : hot
-            ? "#954d31"
-            : "#733e2c";
-    p.frame(
-      x,
-      y,
-      w,
-      h,
-      fill,
-      selected ? "#bbffdb" : max ? "#a17748" : "#c8aa7f",
-      4,
-    );
-    if (!max) {
-      p.c.save();
-      p.c.globalAlpha *= 0.6;
+      : sell
+        ? hot
+          ? "#fff0c8"
+          : "#f8dfad"
+        : hot
+          ? "#954d31"
+          : "#733e2c";
+    p.frame(x, y, w, h, fill, enabled ? "#a17748" : "#c8aa7f", 4);
+    const color = !enabled ? "#83674b" : sell ? "#683621" : cream;
+    const soldOut = !sell && !this.game.books.stock[this.game.port][i];
+    const size = w < 77 ? 13 : w < 95 ? 15 : 17;
+    const mid = x + w / 2,
+      cy = y + h / 2;
+    if (soldOut) label(p, "Sold out", mid, cy, size, color);
+    else if (quantity === 1) {
+      p.text(
+        action + " " + money(quote(this.game, i, sell)),
+        mid,
+        cy,
+        size,
+        color,
+        "center",
+        "Assistant",
+        0,
+        600,
+        w - 6,
+      );
+    } else {
+      label(
+        p,
+        enabled ? action + " " + quantity : action,
+        mid,
+        cy - 9,
+        14,
+        color,
+      );
+      const price = enabled
+        ? money(orderTotal(this.game, i, sell, quantity))
+        : max
+          ? "Max " + max
+          : "—";
+      p.text(
+        price,
+        mid,
+        cy + 9,
+        16,
+        color,
+        "center",
+        "Assistant",
+        0,
+        700,
+        w - 6,
+      );
     }
-    const text = selected
-      ? "× " + this.order!.quantity
-      : !sell && !this.game.books.stock[this.game.port][i]
-        ? "Sold out"
-        : action + " " + money(unit);
-    label(
-      p,
-      text,
-      x + w / 2,
-      y + h / 2,
-      w < 77 ? 13 : w < 95 ? 15 : 17,
-      !max ? dark : selected || !sell ? cream : "#683621",
-    );
-    if (!max) p.c.restore();
+  }
+
+  private paper(p: Paint, x: number, y: number, w: number, h: number) {
+    const paper = p.c.createLinearGradient(0, y, 0, y + h);
+    paper.addColorStop(0, "#fae7c1");
+    paper.addColorStop(0.65, "#f5deae");
+    paper.addColorStop(1, "#d5ad76");
+    p.frame(x, y, w, h, paper, "#8f6235", 7);
+    p.frame(x + 4, y + 4, w - 8, h - 8, "transparent", "#ac7b4899", 4);
   }
 
   private card(
@@ -190,75 +242,82 @@ export class Market {
   ) {
     const n = this.game.cargo[i],
       center = x + w / 2;
-    const paper = p.c.createLinearGradient(0, y, 0, y + h);
-    paper.addColorStop(0, "#fae7c1");
-    paper.addColorStop(0.65, "#f5deae");
-    paper.addColorStop(1, "#d5ad76");
-    p.frame(x, y, w, h, paper, "#8f6235", 7);
-    p.frame(x + 4, y + 4, w - 8, h - 8, "transparent", "#ac7b4899", 4);
-    const inset = h < 105 ? 4 : 7;
-    const bh = Math.min(h - 26, Math.max(44, Math.min(50, h * 0.22)));
-    const body = market ? h - bh - inset : h;
+    const title = goods[i] + " (" + weight[i] * (market ? 1 : n) + " kg)";
+    const stock = this.game.books.stock[this.game.port][i];
+    const inset = h < 140 ? 4 : 7;
+    let body = h;
     if (market) {
+      const quantity = this.order?.i === i ? this.order.quantity : 1;
+      const buy = limit(this.game, i, false),
+        sell = limit(this.game, i, true);
       const bw = (w - inset * 2 - 4) / 2;
-      this.price(p, i, false, x + inset, y + body, bw, bh);
-      this.price(p, i, true, x + w - inset - bw, y + body, bw, bh);
+      const sh = h >= 140 ? 43 : 35;
+      const buttonY = y + h - 44 - inset;
+      body = buttonY - y - sh;
+      this.slider(
+        p,
+        i,
+        quantity,
+        Math.max(buy, sell),
+        x + inset,
+        buttonY - sh,
+        w - inset * 2,
+        sh,
+      );
+      this.price(p, i, false, quantity, buy, x + inset, buttonY, bw, 44);
+      this.price(
+        p,
+        i,
+        true,
+        quantity,
+        sell,
+        x + w - inset - bw,
+        buttonY,
+        bw,
+        44,
+      );
     }
-    if (body < 46) {
-      // Very short windows have space for a single caption above the prices.
-      const r = Math.min(14, body / 2 - 4);
-      this.art.draw(p, i, x + r + 9, y + body / 2, r);
-      p.text(goods[i], x + 2 * r + 17, y + body / 2, 17, dark, "left");
-      if (n) label(p, "× " + n, x + w - 10, y + body / 2, 14, dark, "right");
-      return;
-    }
-    const compact = body < 88;
+    const compact = body < 86;
     const radius = compact
-      ? Math.min(28, body / 2 - 8, w * 0.15)
-      : Math.min((body - 52) / 2, w * 0.275);
+      ? Math.min(31, body / 2 - 3, w * 0.135)
+      : Math.min((body - (market ? 44 : 52)) / 2, w * 0.275);
     const cx = compact ? x + radius + 11 : center,
       cy = compact ? y + body / 2 : y + (body - 36) / 2;
     this.art.draw(p, i, cx, cy, radius);
     const infoX = compact ? cx + radius + 8 : center;
-    const infoY = compact ? cy : y + body - 23;
+    const infoY = compact ? cy : y + body - (market ? 20 : 23);
     const align = compact ? "left" : "center";
-    const active = this.order?.i === i ? this.order : null;
-    const total = weight[i] * n;
-    const stock = this.game.books.stock[this.game.port][i];
+
     const locked = entrusted(this.game, i);
-    const meta = locked
-      ? (market ? stock + " left" : total + " kg") +
-        (n > locked && !compact ? " · " + (n - locked) + " yours" : "") +
-        " · " +
-        locked +
-        " freight"
-      : market
-        ? weight[i] + " kg  ·  " + stock + (compact ? " left" : " in port")
-        : total +
-          " kg  ·  Avg " +
-          money(Math.round(10 * average(this.game, i)) / 10);
-    const amount = active
-      ? "× " +
-        active.quantity +
-        "   " +
-        money(orderTotal(this.game, i, active.sell, active.quantity))
-      : meta;
+    const meta = market
+      ? stock + " left"
+      : locked
+        ? locked + " of " + n + " for delivery"
+        : "Avg cost " + money(Math.round(10 * average(this.game, i)) / 10);
+    const max = compact ? x + w - infoX - (n && w >= 202 ? 45 : 8) : w - 14;
     p.text(
-      goods[i],
+      title,
       infoX,
-      infoY - (compact ? 8 : 9),
-      compact ? (w < 177 ? 16 : 18) : w < 210 ? 22 : 25,
+      infoY - (compact ? 8 : 10),
+      compact ? (w < 180 ? 15 : 16) : w < 210 ? 20 : 23,
       dark,
       align,
+      "EB Garamond",
+      0,
+      400,
+      max,
     );
-    label(
-      p,
-      amount,
+    p.text(
+      meta,
       infoX,
       infoY + 10,
-      compact ? 12 : w < 200 ? 14 : 16,
-      active ? "#17544b" : "#664126",
+      compact ? 14 : w < 200 ? 15 : 16,
+      "#664126",
       align,
+      "Assistant",
+      0,
+      600,
+      max,
     );
     if (n) {
       const bw = compact ? 30 : Math.min(44, w * 0.21);
@@ -274,12 +333,12 @@ export class Market {
   private banner(
     p: Paint,
     market: boolean,
-    to: Port | null,
     x: number,
     y: number,
     w: number,
     h: number,
     close: () => void,
+    paging: boolean,
   ) {
     const { c } = p;
     const g = this.game;
@@ -309,20 +368,20 @@ export class Market {
     c.fillStyle = shade;
     c.fillRect(x, y, w, h);
     const title = market ? "Market" : "Cargo";
-    const location = to
-      ? g.port + " → " + to + " · " + daysLabel(route(g, to).days)
-      : g.port + "  ·  " + date(g);
+    const location = g.port + ", " + date(g);
     c.shadowColor = "#090b0e";
     c.shadowBlur = 5;
     if (h >= 56) {
-      p.small(
-        location,
-        x + 17,
+      p.pair(
+        g.port,
+        date(g),
+        x + 16,
+        x + Math.min(238, w - 141),
         y + h * 0.26,
-        h < 75 ? 11 : 13,
+        h < 75 ? 14 : 16,
+        gold,
         cream,
-        "left",
-        1.25,
+        0.43,
       );
       p.text(
         title,
@@ -336,7 +395,7 @@ export class Market {
       p.text(title, x + 13, y + h / 2 + 1, 25, cream, "left");
       label(
         p,
-        w > 475 ? location : g.port,
+        paging ? "" : w > 475 ? location : g.port,
         x + 98,
         y + h / 2,
         14,
@@ -375,7 +434,7 @@ export class Market {
       trip = to ? route(g, to) : null;
     const mid = y + h * 0.24,
       small = w < 375;
-    const cargo = market ? holdLabel(g) : capacity - load(g) + " kg free";
+    const cargo = holdLabel(g);
     const days = Math.min(g.cargo[rations], g.cargo[goats]);
     const stat = (
       icon: "cargo" | "dragon" | null,
@@ -482,39 +541,99 @@ export class Market {
     const mid = x + w / 2,
       cy = y + h / 2;
     p.line(x + 12, y, x + w - 12, y, rule);
+    const undo = () => {
+      if (!this.undoState) return;
+      Object.assign(this.game, this.undoState);
+      this.order = undefined;
+      this.undoState = undefined;
+      this.play("tick");
+      this.change();
+    };
     if (this.order) {
-      const { i, sell, quantity } = this.order;
-      const price = money(orderTotal(this.game, i, sell, quantity));
-      const text =
-        (sell ? "Sell " : "Buy ") + quantity + " × " + goods[i] + " · " + price;
-      p.text(text, mid, cy - 9, 19, cream);
-      const profit = sell ? margin(this.game, i, quantity) : 0;
-      label(
-        p,
-        sell
-          ? "Slide off to cancel  ·  " +
-              (profit < 0 ? "Loss " : "Profit ") +
-              money(Math.abs(profit))
-          : "Release to trade  ·  Slide off to cancel",
-        mid,
-        cy + 11,
-        14,
-        gold,
+      const { i, quantity } = this.order;
+      const buy = limit(this.game, i, false),
+        sell = limit(this.game, i, true),
+        max = Math.max(buy, sell);
+      const hasUndo = !!this.undoState;
+      const bw = Math.min(54, Math.max(46, (w - (hasUndo ? 171 : 105)) / 5));
+      const start = x + w - 5 * bw - 6;
+      const left = x + (hasUndo ? 68 : 0);
+      if (hasUndo) p.button("Undo", x + 6, cy - 22, 62, 44, undo);
+      const tx = (left + start) / 2;
+      const space = start - left - 6;
+      const profit =
+        quantity <= sell ? margin(this.game, i, quantity) : undefined;
+      if (space >= 74)
+        p.text(
+          quantity + " " + goods[i],
+          tx,
+          cy - 10,
+          16,
+          cream,
+          "center",
+          "Assistant",
+          0,
+          700,
+          space,
+        );
+      const detail =
+        profit === undefined
+          ? weight[i] * quantity + " kg"
+          : (profit < 0 ? "Loss " : "Profit ") + money(Math.abs(profit));
+      p.text(
+        space < 74 ? "× " + quantity : detail,
+        tx,
+        cy + (space < 74 ? 0 : 10),
+        15,
+        profit !== undefined && profit < 0 ? coral : gold,
+        "center",
+        "Assistant",
+        0,
+        600,
+        space,
       );
+      const options: [string, number][] = [
+        ["−", quantity - 1],
+        ["1", 1],
+        ["5", 5],
+        ["Max", max],
+        ["+", quantity + 1],
+      ];
+      options.forEach(([title, n], j) => {
+        p.button(
+          title,
+          start + j * bw,
+          cy - 22,
+          bw - 3,
+          44,
+          n < 1 || n > max ? null : () => this.select(i, n),
+          quantity === n && title !== "Max",
+          "Set " + title,
+        );
+      });
     } else if (this.undoState) {
       const profit = this.game.books.realized - this.undoState.books.realized;
       const sold = this.game.cargo.some((n, i) => n < this.undoState!.cargo[i]);
-      p.text(
-        this.game.log[0],
-        x + 16,
+      const changed = this.game.cargo
+        .map((v, i) => ({ i, count: Math.abs(v - this.undoState!.cargo[i]) }))
+        .filter((v) => v.count);
+      const summary =
+        changed.length === 1
+          ? (sold ? "Sold " : "Bought ") +
+            changed[0].count +
+            " × " +
+            goods[changed[0].i]
+          : "Bought provisions";
+      p.pair(
+        summary,
+        money(Math.abs(this.game.cash - this.undoState.cash)),
+        x + 14,
+        x + w - 106,
         cy - (sold ? 9 : 0),
-        w < 370 ? 16 : 18,
+        w < 370 ? 15 : 17,
         mint,
-        "left",
-        "EB Garamond",
-        0,
-        400,
-        w - 118,
+        gold,
+        0.66,
       );
       if (sold)
         label(
@@ -527,64 +646,10 @@ export class Market {
           profit < 0 ? coral : gold,
           "left",
         );
-      p.button("Undo", x + w - 94, cy - 21, 80, 42, () => {
-        if (!this.undoState) return;
-        Object.assign(this.game, this.undoState);
-        this.reset();
-        this.play("tick");
-        this.change();
-      });
+      p.button("Undo", x + w - 94, cy - 21, 80, 42, undo);
     } else {
-      p.diamond(mid - 142, cy, 5);
-      p.diamond(mid + 142, cy, 5);
-      p.text("Tap for one  ·  Hold for more", mid, cy, 20, gold);
+      label(p, "Set a quantity, then tap Buy or Sell.", mid, cy, 17, gold);
     }
-  }
-
-  private manifest(p: Paint, to: Port | null, y: number, w: number, h: number) {
-    const g = this.game,
-      mid = p.w / 2,
-      cy = y + h / 2;
-    const trip = to ? route(g, to) : null;
-    const needs = [];
-    if (trip?.crew)
-      needs.push(trip.crew + " ration" + (trip.crew === 1 ? "" : "s"));
-    if (trip?.dragon)
-      needs.push(trip.dragon + " goat" + (trip.dragon === 1 ? "" : "s"));
-    const status = needs.length
-      ? "Short by " + needs.join(" and ")
-      : to
-        ? "Provisioned for " + to
-        : "Food for " + daysLabel(Math.min(g.cargo[rations], g.cargo[goats]));
-    const large = h > 108;
-    const span = Math.min(w - 54, 354);
-    if (h > 190) p.icon("cargo", mid, cy - 65, 40);
-    p.text(
-      holdLabel(g) + " aboard",
-      mid,
-      cy - (large ? 14 : 9),
-      large ? 25 : 18,
-      gold,
-    );
-    if (large) {
-      p.line(mid - span / 2, cy + 10, mid + span / 2, cy + 10, "#140d0d", 6);
-      p.line(
-        mid - span / 2,
-        cy + 10,
-        mid - span / 2 + (span * load(g)) / capacity,
-        cy + 10,
-        gold,
-        6,
-      );
-    }
-    label(
-      p,
-      status,
-      mid,
-      cy + (large ? 36 : 11),
-      large ? 18 : 15,
-      needs.length ? coral : cream,
-    );
   }
 
   draw(p: Paint, market: boolean, to: Port | null, close: () => void) {
@@ -602,19 +667,32 @@ export class Market {
       h = Math.min(p.h, columns === 3 ? 784 : 906);
     const x = (p.w - w) / 2,
       y = (p.h - h) / 2;
-    const compact = h < 550;
+    const compact = h < (market ? 590 : 550);
     const gap = compact ? 5 : w > 500 ? 12 : 8;
     const head = compact ? 44 : Math.min(112, Math.max(58, h * 0.22 - 82));
-    const info = compact ? 76 : h < 700 ? 86 : 102;
+    const info = compact ? (market ? 68 : 76) : h < 700 ? 86 : 102;
     const footer = compact ? 46 : h < 700 ? 50 : 60;
     const letters = market ? [] : this.mail.letters(this.game);
-    const mailH = letters.length ? (compact ? 48 : 62) : 0;
-    const top = y + head + info + mailH,
-      bottom = y + h - footer;
-    const items = goods
-      .map((_, i) => i)
-      .filter((i) => market || this.game.cargo[i]);
-    const rows = Math.max(1, Math.ceil(items.length / columns));
+    const top = y + head + info;
+    const items = [
+      ...letters,
+      ...goods.map((_, i) => i).filter((i) => market || this.game.cargo[i]),
+    ];
+    const rowHeight = (market ? 116 : 72) + gap;
+    const maxRows = Math.max(
+      1,
+      Math.floor((h - head - info - gap - (market ? footer : 0)) / rowHeight),
+    );
+    const paging = items.length > columns * maxRows;
+    const bottom = y + h - (market || paging ? footer : 0);
+    const rowsPerPage = paging
+      ? Math.max(1, Math.floor((bottom - top - gap) / rowHeight))
+      : maxRows;
+    const size = columns * rowsPerPage;
+    const pages = Math.ceil(items.length / size);
+    if (this.order) this.page = Math.floor(this.order.i / size);
+    this.page = Math.max(0, Math.min(pages - 1, this.page));
+    const rows = Math.max(1, Math.ceil(Math.min(items.length, size) / columns));
     const cw = (w - gap * (columns + 1)) / columns;
     const ch = Math.min((bottom - top - gap * (rows + 1)) / rows, cw * 1.08);
     p.c.fillStyle = "#0b0909a6";
@@ -623,23 +701,55 @@ export class Market {
     p.hit("Panel", x, y, w, h, () => {});
     p.c.fillStyle = brown;
     p.c.fillRect(x, y, w, h);
-    this.banner(p, market, to, x, y, w, head, close);
+    this.banner(p, market, x, y, w, head, close, market && paging);
     this.supplies(p, market, to, x, y + head, w, info);
-    if (mailH) this.mail.banner(p, letters, x, top - mailH, w, mailH);
+
     p.line(x + 12, top, x + w - 12, top, rule);
-    items.forEach((i, index) => {
-      const left = x + gap + (index % columns) * (cw + gap);
-      const rowY = top + gap + Math.floor(index / columns) * (ch + gap);
-      this.card(p, i, market, left, rowY, cw, ch);
-    });
+    items
+      .slice(this.page * size, (this.page + 1) * size)
+      .forEach((i, index) => {
+        const left = x + gap + (index % columns) * (cw + gap);
+        const rowY = top + gap + Math.floor(index / columns) * (ch + gap);
+        this.paper(p, left, rowY, cw, ch);
+        if (typeof i === "number") this.card(p, i, market, left, rowY, cw, ch);
+        else this.mail.item(p, i, left, rowY, cw, ch);
+      });
     if (!items.length && !letters.length) {
       p.icon("cargo", p.w / 2, (top + bottom) / 2 - 23, 40);
       p.text("Your hold is empty", p.w / 2, (top + bottom) / 2 + 22, 24);
     }
     if (market) this.receipt(p, x, bottom, w, footer);
-    else {
-      const end = items.length ? top + rows * (ch + gap) + gap : bottom;
-      this.manifest(p, to, end, w, y + h - end);
+    if (paging) {
+      const a = market ? x + 91 : x + 12;
+      const b = market ? x + w - 141 : x + w - 12;
+      const cy = market ? y + head / 2 : bottom + footer / 2;
+      const buttonW = market ? 40 : 56;
+      for (const dir of [-1, 1]) {
+        const page = this.page + dir;
+        p.button(
+          dir < 0 ? "‹" : "›",
+          dir < 0 ? a : b - buttonW,
+          cy - 22,
+          buttonW,
+          44,
+          page < 0 || page >= pages
+            ? null
+            : () => {
+                this.order = undefined;
+                this.page = page;
+                this.redraw();
+              },
+        );
+      }
+      if (b - a > buttonW * 2 + 40)
+        label(
+          p,
+          (market ? "" : "Page ") + (this.page + 1) + " / " + pages,
+          (a + b) / 2,
+          cy,
+          16,
+          gold,
+        );
     }
     if (x || y) p.frame(x, y, w, h, "transparent", gold, 0);
   }

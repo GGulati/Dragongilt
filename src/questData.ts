@@ -41,6 +41,7 @@ export type Definition = {
   key: string;
   title: string;
   from: Port;
+  sender?: { office: string; signer: string };
   intro?: string;
   art?: string;
   prerequisites?: Condition[];
@@ -86,9 +87,10 @@ export const stories: Definition[] = [
   {
     key: "name-in-ink",
     title: "A Name in Ink",
+    sender: { office: "Harbour registry", signer: "Anand Joshi" },
     from: "Bombay",
     intro:
-      "A reef chart lies open on the bar. The pilot signed it. The captain signed it. Vara, the dragon who mapped the reef, appears only on the cargo list.",
+      "The captain and sailing master signed the reef chart. Vara, the dragon who drew it, appears only on the cargo list. Take her case to Goa.",
     milestones: [
       {
         id: "passage",
@@ -107,7 +109,7 @@ export const stories: Definition[] = [
           kind: "choice",
           to: "Goa",
           prompt:
-            "Vara dips a claw in ink. “One copy for the registry, or a hundred for the pilots? Where would you put my name?”",
+            "Vara dips a claw in ink. “One copy for the registry, or a hundred for the sailors? Where would you put my name?”",
           options: [
             {
               label: "File the original",
@@ -153,6 +155,7 @@ export const stories: Definition[] = [
   {
     key: "night-school",
     title: "The Night School",
+    sender: { office: "Spice merchants", signer: "M. Perera" },
     from: "Colombo",
     prerequisites: [{ kind: "completed", key: "name-in-ink" }],
     intro:
@@ -176,6 +179,7 @@ export const stories: Definition[] = [
   {
     key: "lantern-run",
     title: "The Lantern Run",
+    sender: { office: "North light", signer: "João Costa" },
     from: "Goa",
     art: "lantern",
     prerequisites: [{ kind: "completed", key: "night-school" }],

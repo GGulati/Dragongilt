@@ -1,3 +1,4 @@
+import { letterText } from "../src/letter";
 import { expect, test } from "vitest";
 import {
   begin,
@@ -54,6 +55,22 @@ test("the board stays stocked and stable, including with both mail routes occupi
   const previous = offers(g)[1].key;
   g.day++;
   expect(accept(g, previous)).toBe(false);
+});
+
+test("dispatches keep their own sender when signed and reloaded", () => {
+  const g = begin();
+  const [warning] = offers(g);
+  expect(warning.sender?.office).toBe("Naval office");
+  expect(accept(g, warning.key)).toBe(true);
+  expect(reload(g).quests.active[0].sender).toEqual(warning.sender);
+  const offices = new Set<string>();
+  for (let day = 0; day < 90; day++) {
+    const [letter] = offers({ ...g, day });
+    expect(letter.sender?.signer).toBeTruthy();
+    offices.add(letter.sender!.office);
+  }
+  expect(offices).toContain("The mint");
+  expect(offices).toContain("Harbourmaster’s office");
 });
 
 test("a season of postings covers both destinations and pays the freight premium on every route", () => {
@@ -162,7 +179,7 @@ test("an authored choice checks the shipment before recording any decision", () 
   expect(g.quests.active[0].due).toBeGreaterThan(g.day);
 });
 
-test("breaking the seal burns both cities' trust, retains real quotes and can never pay", () => {
+test("breaking the seal burns both cities' trust, retains a dated market tip and can never pay", () => {
   let g = begin();
   accept(g, offers(g)[0].key);
   accept(g, offers(g)[1].key);
@@ -178,12 +195,12 @@ test("breaking the seal burns both cities' trust, retains real quotes and can ne
   expect(deliver(g, 1)).toBe(false);
   expect(g.quests.history[0]).toMatchObject({
     result: "Failed",
-    intelligence: [
-      "Indigo · 2 June",
-      "Goa expected bid · Rs " + quote(g, 0, true),
-      "Bombay ask today · Rs 42",
-    ],
+    intelligence: { good: "Indigo", day: 1, port: "Goa", outlook: "strong" },
   });
+  expect(quote(g, 0, true)).toBeGreaterThan(42);
+  const lines = letterText(g.quests.history[0].intelligence!);
+  expect(lines.join(" ")).toContain("2 June in Goa");
+  expect(lines.join(" ")).not.toMatch(/Rs|expected bid|ask today|·/);
   expect(g.quests.active[0].dispatch?.deposit).toBe(53);
   expect(standing(milestone(g.quests.active[0])).origin).toBeGreaterThan(2);
 });
@@ -216,4 +233,16 @@ test("previous milestone saves keep already purchased goods and the old payout",
   expect(migrated.quests.active[0].due).toBe(7);
   expect(migrated.quests.trust).toEqual({ Bombay: 0, Goa: 0, Colombo: 0 });
   expect(reload(migrated)).toEqual(migrated);
+});
+
+test("old letters retain the trade hint without revealing quotes", () => {
+  const legacy = [
+    "Indigo · 2 June",
+    "Goa expected bid · Rs 61",
+    "Bombay ask today · Rs 42",
+  ];
+  const text = letterText(legacy).join(" ");
+  expect(text).toContain("indigo");
+  expect(text).toContain("2 June in Goa");
+  expect(text).not.toMatch(/61|42|Rs|·/);
 });

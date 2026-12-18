@@ -86,7 +86,7 @@ export function trade(g: Game, i: number, sell: boolean, count = 1) {
   remember(g);
   record(
     g,
-    `${sell ? "Sold" : "Bought"} ${count} × ${goods[i]} · ${money(total)}`,
+    `${sell ? "Sold" : "Bought"} ${count} × ${goods[i]} for ${money(total)}`,
   );
   return true;
 }
@@ -109,7 +109,7 @@ export function provision(g: Game, to: Port, reserve = false) {
   if (crew) settle(g, rations, false, crew);
   if (dragon) settle(g, goats, false, dragon);
   remember(g);
-  record(g, `Stocked up for ${to} · ${money(cost)}`);
+  record(g, `Supplies for ${to} cost ${money(cost)}`);
   return true;
 }
 export function depart(g: Game, to: Port) {
@@ -155,7 +155,7 @@ export function forage(g: Game) {
   for (const i of [rations, goats]) if (!g.cargo[i]) g.cargo[i] = 1;
   f.stops++;
   advanceDay(g);
-  record(g, "Landed to forage · 1 day ashore");
+  record(g, "Landed to forage for one day.");
   return true;
 }
 export function flyDay(g: Game) {
@@ -165,12 +165,12 @@ export function flyDay(g: Game) {
     if (g.cargo[i]) f.foodCost += consume(g, i, 1);
   f.flown++;
   advanceDay(g);
-  if (f.flown === f.stormAt) record(g, "Storm diversion · 1 extra flight day");
+  if (f.flown === f.stormAt) record(g, "The storm added a day in flight.");
   if (f.flown === duration(f)) {
     const elapsed = g.day - f.started;
     record(
       g,
-      `${f.from} to ${f.to} · ${elapsed} day${elapsed === 1 ? "" : "s"}${delayed(f) ? " · storm" : ""}`,
+      `${f.from} to ${f.to} took ${elapsed} day${elapsed === 1 ? "" : "s"}${delayed(f) ? " after a storm" : ""}.`,
     );
     g.port = f.to;
     g.flight = null;
@@ -192,6 +192,6 @@ export function workAtRoost(g: Game, to: Port) {
   if (g.flight || (!unavailable && g.cash >= cost)) return false;
   advanceDay(g);
   g.cash += roostWage;
-  record(g, "Worked at the roost · " + money(roostWage));
+  record(g, "Worked at the roost for " + money(roostWage));
   return true;
 }

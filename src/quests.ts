@@ -38,7 +38,7 @@ export function rewardText(rewards: Reward[] = []) {
     else labels.push("+" + reward.amount + " reputation");
   }
   if (silver) labels.push(money(silver));
-  return labels.join("  ·  ");
+  return labels.join(", ");
 }
 
 export function deliveryDeadline(g: Game, m: Milestone) {
@@ -86,7 +86,7 @@ export function pickup(g: Game, id: number) {
   q.dispatch = terms(g, m.objective);
   loadDispatch(g, q.dispatch);
   q.pickup = undefined;
-  record(g, "Loaded · " + q.title);
+  record(g, "Loaded freight for " + q.title);
   return true;
 }
 function eligible(g: Game, def: Definition) {
@@ -159,7 +159,7 @@ export function accept(g: Game, key: string) {
   issue(g, q, first);
   active.push(q);
   if (q.post) g.quests.posts[q.post] = (g.quests.posts[q.post] ?? 0) + 1;
-  record(g, "Accepted · " + def.title);
+  record(g, "Accepted " + def.title);
   return true;
 }
 function close(g: Game, q: Quest, result: PastQuest["result"]) {
@@ -185,7 +185,7 @@ function adjustTrust(g: Game, q: Quest, failed = false) {
   g.quests.trust[from] += origin;
   g.quests.trust[to] += destination;
   const sign = failed ? "" : "+";
-  return from + " " + sign + origin + "  ·  " + to + " " + sign + destination;
+  return from + " " + sign + origin + ", " + to + " " + sign + destination;
 }
 function fail(g: Game, q: Quest, opened: boolean) {
   const deposit = q.dispatch?.deposit ?? 0;
@@ -199,7 +199,10 @@ function fail(g: Game, q: Quest, opened: boolean) {
     refund: -deposit,
   });
   close(g, q, opened ? "Failed" : "Expired");
-  record(g, (opened ? "Seal broken · " : "Expired · ") + q.title);
+  record(
+    g,
+    (opened ? "Broke the seal on " : "Expired contract for ") + q.title,
+  );
 }
 export function openLetter(g: Game, id: number, expected: string) {
   const q = g.quests.active.find((q) => q.id === id);
@@ -214,11 +217,18 @@ export function openLetter(g: Game, id: number, expected: string) {
   const to = q.dispatch.to === g.port ? q.dispatch.from : q.dispatch.to;
   const days = forecast(g.port, to, g.day).days;
   const hint = marketLetter(g, to, days);
-  q.intelligence = [
-    hint.good + " · " + date({ day: hint.day }, false),
-    to + " expected bid · " + money(hint.bid),
-    g.port + " ask today · " + (hint.ask ? money(hint.ask) : "sold out"),
-  ];
+  q.intelligence = {
+    good: hint.good,
+    port: to,
+    day: hint.day,
+    outlook: !hint.ask
+      ? "unknown"
+      : hint.bid >= hint.ask * 1.2
+        ? "strong"
+        : hint.bid > hint.ask
+          ? "modest"
+          : "weak",
+  };
   fail(g, q, true);
   return true;
 }
@@ -267,7 +277,7 @@ function complete(g: Game, q: Quest, choice?: number) {
     issue(g, q, next);
   } else close(g, q, "Completed");
   const reward = rewardText(m.rewards);
-  record(g, q.title + " · " + (reward || text));
+  record(g, reward ? q.title + " paid " + reward : text + " for " + q.title);
   return true;
 }
 

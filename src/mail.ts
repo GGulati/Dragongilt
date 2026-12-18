@@ -1,3 +1,4 @@
+import { letterText } from "./letter";
 import { type Game, date } from "./game";
 import {
   milestone,
@@ -46,43 +47,65 @@ export class Mail {
   letters(g: Game) {
     return g.quests.active.filter((q) => q.dispatch?.good === null);
   }
-  banner(
-    p: Paint,
-    letters: Quest[],
-    x: number,
-    y: number,
-    width: number,
-    h: number,
-  ) {
-    const cy = y + h / 2;
-    const over = p.hit("Sealed letters", x, y, width, h, () => {
-      this.selected = letters[0];
+  item(p: Paint, q: Quest, x: number, y: number, width: number, h: number) {
+    const hot = p.hit("Sealed letter " + q.id, x, y, width, h, () => {
+      this.selected = q;
       this.redraw();
     });
+    if (hot) p.frame(x + 4, y + 4, width - 8, h - 8, "#fff4d550", "#99482b", 5);
+    const small = h < 90;
+    const cx = small ? x + 25 : x + width / 2,
+      cy = y + h / 2;
+    const r = small
+      ? Math.min(15, h * 0.27)
+      : Math.min((h - 52) * 0.42, width * 0.21);
+    const center = small ? cy : cy - 19;
     p.frame(
-      x + 9,
-      y + 4,
-      width - 18,
-      h - 8,
-      over ? "#fcdfaa" : "#efd4a1",
-      "#ac7242",
+      cx - r * 1.21,
+      center - r * 0.83,
+      r * 2.42,
+      r * 1.66,
+      "#ffecc7",
+      "#a97644",
+      3,
     );
-    seal(p, x + 39, cy, Math.min(18, h * 0.36));
+    for (const dir of [-1, 1])
+      p.line(
+        cx + dir * r * 1.21,
+        center - r * 0.83,
+        cx,
+        center + r * 0.12,
+        "#ab7b42",
+      );
+    seal(p, cx, center + r * 0.08, r * 0.53);
+    const tx = small ? x + 51 : cx,
+      ty = small ? cy : y + h - 23,
+      align = small ? "left" : "center",
+      max = width - (small ? 58 : 14);
     p.text(
-      letters.length === 1
-        ? "Sealed letter · " + letters[0].dispatch!.to
-        : letters.length + " sealed letters",
-      x + 67,
-      cy,
-      20,
-      ink,
-      "left",
+      "Sealed letter",
+      tx,
+      ty - 10,
+      small ? 16 : 21,
+      "#39231a",
+      align,
       "EB Garamond",
       0,
       400,
-      width - 130,
+      max,
     );
-    p.icon("arrow", x + width - 39, cy, 21, ink);
+    p.text(
+      "To " + q.dispatch!.to,
+      tx,
+      ty + 10,
+      15,
+      "#664126",
+      align,
+      "Assistant",
+      0,
+      600,
+      max,
+    );
   }
   draw(p: Paint, g: Game) {
     const q = this.selected;
@@ -138,7 +161,7 @@ export class Mail {
       w - (many ? 126 : 32),
     );
     const top = y + 63,
-      ph = h - (compact ? 206 : 235);
+      ph = h - (compact ? 206 : 235) + (read ? 28 : 0);
     const left = x + 18,
       right = x + w - 18;
     const paper = p.c.createLinearGradient(0, top, 0, top + ph);
@@ -149,37 +172,21 @@ export class Mail {
     const line = (s: string, cy: number, size = 16, color = silver) =>
       p.text(s, mid, cy, size, color, "center", "Assistant", 0, 600, w - 52);
     if (read) {
-      p.small(
-        "Private correspondence",
-        mid,
-        top + ph * 0.16,
-        12,
-        "#77201a",
-        "center",
-        1.1,
-      );
-      const notes: Record<string, string> = {
-        Indigo: "“The sailmakers want a deeper blue.”",
-        Pepper: "“The spice brokers are buying quietly.”",
-        Cinnamon: "“There’s a wedding at the palace.”",
-        Chrysalisk: "“The kiln fires will burn all night.”",
-      };
-      const note = notes[read[0].split(" · ")[0]];
-      if (note)
+      const lines = letterText(read);
+      const leading = Math.min(29, ph / (lines.length + 1));
+      lines.forEach((s, i) =>
         p.text(
-          note,
+          s,
           mid,
-          top + ph * 0.335,
-          compact ? 16 : 20,
-          "#683821",
+          top + ph / 2 + (i - (lines.length - 1) / 2) * leading,
+          Math.min(20, leading),
+          "#552b18",
           "center",
           "EB Garamond",
           0,
           400,
-          w - 53,
-        );
-      read.forEach((s, i) =>
-        line(s, top + ph * (0.53 + i * 0.165), compact ? 16 : 19, ink),
+          w - 58,
+        ),
       );
     } else {
       const center = top + ph * 0.48;
@@ -190,10 +197,9 @@ export class Mail {
       line(d.from + "  →  " + d.to, top + ph * 0.15, 17, ink);
       seal(p, mid, center, Math.min(ph * 0.225, 44));
       line(
-        (q.due !== undefined
-          ? "By " + date({ day: q.due }, false)
-          : "Untimed") +
-          "  ·  Fee " +
+        "Deliver" +
+          (q.due === undefined ? "" : " by " + date({ day: q.due }, false)) +
+          " to earn " +
           rewardText(m.rewards),
         top + ph * 0.85,
         16,
@@ -203,17 +209,11 @@ export class Mail {
     const penalty = standing(m, true);
     const step = compact ? 21 : 28;
     const cy = end - 55 - step * 1.5;
+    if (!read)
+      line("Inside is a merchant’s private letter.", cy - step, 16, gold);
     line(
       read
         ? "The seal is broken. The job has failed."
-        : "Inside · A merchant’s price forecast",
-      cy - step,
-      16,
-      gold,
-    );
-    line(
-      read
-        ? "Forecast saved in Journal history."
         : q.intro
           ? "Opening ends this story and forfeits the fee."
           : "Opening fails the job and forfeits the fee.",
@@ -222,14 +222,17 @@ export class Mail {
       cream,
     );
     line(
-      "Trust  ·  " +
+      "Trust " +
+        (read ? "fell" : "will fall") +
+        " by " +
+        Math.abs(penalty.origin) +
+        " in " +
         d.from +
-        " " +
-        penalty.origin +
-        "  ·  " +
+        " and " +
+        Math.abs(penalty.destination) +
+        " in " +
         d.to +
-        " " +
-        penalty.destination,
+        ".",
       cy + step,
       15,
       "#ffb88c",

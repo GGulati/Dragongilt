@@ -7,30 +7,43 @@ import type { Game } from "./game";
 // generated separately and printed below the sender’s request.
 const dispatches = [
   [
-    "The pilot’s warning",
-    "A wreck lies across the harbour approach. Get this warning to the pilots before another ship runs aground.",
+    "A warning to the fleet",
+    "A wreck lies across the harbour mouth. Get this warning to the commodore before he brings the squadron in on the evening tide.",
+    { office: "Naval office", signer: "Raghav Naik" },
   ],
   [
     "A factor’s confession",
     "I kept two ledgers. My partners deserve to know which one tells the truth. Take this to their counting house.",
+    { office: "Merchant house", signer: "D. Shah" },
   ],
   [
     "The missing fleet",
     "A lookout spotted three of our lost ships. Their families have waited two seasons for word. Fly with this tide.",
+    { office: "Harbourmaster’s office", signer: "Manuel Pereira" },
   ],
   [
     "The mint’s new orders",
     "The mint has changed the weight of a rupee. Carry the new orders to the silver merchants before they open.",
+    { office: "The mint", signer: "S. Das" },
   ],
   [
     "A captain’s wager",
     "The captain swears his cutter can outrun a dragon. Put this letter in the harbourmaster’s hands before he docks.",
+    { office: "Sailors’ mess", signer: "Thomas Bell" },
   ],
   [
     "The auction list",
     "A late bidder has changed the order of sale. The auctioneer needs this list before the first lot goes under the hammer.",
+    { office: "Auction house", signer: "I. D’Souza" },
   ],
+] as const;
+const shippers = [
+  { office: "Dyers’ guild", signer: "Devi Rao" },
+  { office: "Spice merchants", signer: "K. Menon" },
+  { office: "Cinnamon traders", signer: "M. Perera" },
+  { office: "Crystal workers", signer: "A. Sen" },
 ];
+
 const freight = [
   [
     [
@@ -88,7 +101,7 @@ const freight = [
       "The court has ordered a new dinner service. Our potters need this chrysalisk to give the glaze its fire.",
     ],
   ],
-];
+] as const;
 
 // Underwriters quote against normal trade values, never a manipulable local bid.
 export function fee(
@@ -145,7 +158,7 @@ export function offers(g: Game): Definition[] {
         ? 0
         : (good === 3 ? 2 : 5) - ((seed >>> 10) % (good === 3 ? 2 : 4));
     const titles = good === null ? dispatches : freight[good];
-    const [title, description] = titles[(seed >>> 15) % titles.length];
+    const [title, description, sender] = titles[(seed >>> 15) % titles.length];
     const trip = forecast(from, to, day);
     const reward = fee(from, to, day, good, quantity);
     const due = day + trip.days + Number(trip.risk > 0);
@@ -159,6 +172,7 @@ export function offers(g: Game): Definition[] {
         reward,
         due,
       }),
+      sender: good === null ? sender : shippers[good],
       post,
       key: post + "/" + day + "/" + serial + "/" + to + "/" + good,
     };
