@@ -78,6 +78,7 @@ export function tavernState(): State {
 
 export function backFromOffer(state: State) {
   if (!state.offer) return false;
+  if (state.offer.stamp) return true;
   if (state.offer.topic) {
     state.offer.topic = undefined;
     state.offer.openedAt = performance.now();
@@ -91,7 +92,7 @@ export function tavern(
   art: HTMLImageElement,
   wash: HTMLImageElement,
   state: State,
-  commit: (cue: Cue) => void,
+  commit: (cue?: Cue) => void,
   close: () => void,
 ) {
   if (state.offer) {
@@ -111,13 +112,19 @@ export function tavern(
         commit("tick");
       },
       () => {
-        if (state.offer !== offer || offer.topic || !accept(g, offer.job.key))
+        if (
+          state.offer !== offer ||
+          offer.topic ||
+          offer.stamp ||
+          !accept(g, offer.job.key)
+        )
           return;
-        state.offer = undefined;
+        // Persist acceptance now, even if the player closes the tab mid-stamp.
+        offer.stamp = { startedAt: performance.now(), elapsed: -1 };
         state.receipt = "Accepted · " + offer.job.title;
         if (offer.job.intro)
           state.detail = g.quests.active.find((q) => q.key === offer.job.key);
-        commit("open");
+        commit();
       },
     );
   }

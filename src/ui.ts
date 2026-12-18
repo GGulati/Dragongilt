@@ -1,6 +1,7 @@
 import { CargoChoice } from "./shortage";
 import { pressOn } from "./crew";
 import { tavern, tavernState, backFromOffer } from "./tavern";
+import { impactMs, revealMs, stampDurationMs } from "./seal";
 import { localWork } from "./quests";
 import { Journal } from "./journal";
 import { rumour } from "./economy";
@@ -124,7 +125,21 @@ export class Interface extends Control {
   }
   get contractPane() {
     const offer = this.view === "Tavern" && this.board.offer;
+    if (offer && offer.stamp) return "stamping";
     return offer ? (offer.topic ?? "contract") : "";
+  }
+  updateStamp(now: number) {
+    if (this.view !== "Tavern") return;
+    const stamp = this.board.offer?.stamp;
+    if (!stamp) return;
+    const elapsed = now - stamp.startedAt + (this.game.still ? revealMs : 0);
+    if (stamp.elapsed < impactMs && elapsed >= impactMs) this.play("stamp");
+    if (elapsed >= stampDurationMs) this.board.offer = undefined;
+    else {
+      if (stamp.elapsed >= revealMs) return;
+      stamp.elapsed = elapsed;
+    }
+    this.redraw();
   }
   backFromOffer() {
     if (this.view !== "Tavern" || !backFromOffer(this.board)) return false;
@@ -245,13 +260,13 @@ export class Interface extends Control {
       tavern(
         p,
         this.game,
-        this.board.detail && this.storyArt.naturalWidth
+        !this.board.offer && this.board.detail && this.storyArt.naturalWidth
           ? this.storyArt
           : this.tavernArt,
         this.atlasArt,
         this.board,
         (cue) => {
-          this.play(cue);
+          if (cue) this.play(cue);
           if (cue === "tick") this.redraw();
           else this.change();
         },

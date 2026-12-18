@@ -1,4 +1,5 @@
-export type Cue = "buy" | "sell" | "tick" | "depart" | "open" | "work";
+export type Cue =
+  "buy" | "sell" | "tick" | "depart" | "open" | "work" | "stamp";
 export class Sound {
   private ctx?: AudioContext;
   private master?: GainNode;
@@ -28,6 +29,12 @@ export class Sound {
         this.tone(f * 2.53, 0.028, i * 0.072, 0.135, i * 0.26 - 0.26);
         this.tone(184, 0.075, i * 0.072, 0.07);
       });
+    } else if (cue === "stamp") {
+      // The die striking the desk, followed by a short brass ring.
+      this.tone(132, 0.16, 0, 0.16);
+      this.tone(254, 0.09, 0, 0.09);
+      this.tone(1230, 0.045, 0.002, 0.05);
+      this.tone(1850, 0.018, 0.008, 0.17);
     } else if (cue === "depart") {
       for (const [i, f] of [146, 293, 439, 609].entries())
         this.tone(f, 0.09 / (i + 1), 0, 3, -0.35);

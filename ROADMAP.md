@@ -71,6 +71,7 @@ Start with an egg or a newly hatched dragon. Let the player name their companion
 
 - **Hatching and naming.** Give the hatching a scene of its own. Carry the chosen name into dialogue, the Journal, the Market and the Atlas.
 - **Origins to explore.** Character creation could unfold through a few choices about the captain’s past. Those choices could set starting stats and determine which egg hatches. For example, a ship’s courier might be delivering several eggs when one cracks open at sea. A different history could bring the captain to a different egg.
+- **Captain’s insignia.** During character creation, let the player design a personal insignia. Fly it on the banner carried by their dragon and stamp the same design into the wax seal when they accept a contract.
 - **Feeding.** Let the player choose what to feed the hatchling from the hold. Show how much food they need now and how their appetite changes as they grow. Keep dragon food tradeable and crew rations accounted for separately.
 - **Growth and evolution.** Explore how a sustained diet, such as vegetarian or meat-heavy fare, and occasional special foods could shape size, carrying capacity, abilities and other stats. Give each path a trade-off. A larger dragon might haul more cargo but need more of that space for food. A smaller one might fly farther on the same supplies.
 

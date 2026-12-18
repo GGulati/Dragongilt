@@ -608,3 +608,30 @@ test("a blocked contract stays readable offline and previewing it leaves the Atl
   await expect(canvas).toHaveAttribute("data-balance", purse!);
   await expect(canvas).toHaveAttribute("data-cargo", "4,0,0,0,2,2");
 });
+
+test("signing a contract commits once even if the captain reloads mid-stamp", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/Dragongilt/");
+  const canvas = page.locator("canvas");
+  const harbor = () =>
+    expect(canvas).toHaveAttribute("data-view", "Harbor", { timeout: 12000 });
+  await harbor();
+  await page.keyboard.press("t");
+  await expect(canvas).toHaveAttribute("data-view", "Tavern");
+  await page.touchscreen.tap(320, 798);
+  await expect(canvas).toHaveAttribute("data-contract", "contract");
+  await page.waitForTimeout(350);
+  await page.touchscreen.tap(195, 765);
+  await expect(canvas).toHaveAttribute("data-contract", "stamping");
+  await page.touchscreen.tap(195, 765);
+  await expect(canvas).toHaveAttribute("data-balance", "1347");
+  await expect(canvas).toHaveAttribute("data-cargo", "5,0,0,0,2,2");
+  await page.reload();
+  await harbor();
+  await expect(canvas).toHaveAttribute("data-contract", "");
+  await expect(canvas).toHaveAttribute("data-balance", "1347");
+  await expect(canvas).toHaveAttribute("data-cargo", "5,0,0,0,2,2");
+});

@@ -1,3 +1,4 @@
+import { drawSeal, type Stamp } from "./seal";
 import { drawMap } from "./atlas";
 import {
   type Game,
@@ -20,7 +21,12 @@ import {
 } from "./quests";
 
 type Topic = "route" | "cargo" | "deposit" | "fee";
-export type Offer = { job: Definition; topic?: Topic; openedAt: number };
+export type Offer = {
+  job: Definition;
+  topic?: Topic;
+  openedAt: number;
+  stamp?: Stamp;
+};
 
 const red = "#812c21",
   brown = "#422716",
@@ -84,41 +90,6 @@ function commission(g: Game, job: Definition) {
   };
 }
 type Commission = ReturnType<typeof commission>;
-
-function wax(p: Paint, x: number, y: number, r: number) {
-  const c = p.c;
-  c.save();
-  c.translate(x, y);
-  c.scale(r / 30, r / 30);
-  c.rotate(0.18);
-  c.shadowColor = "#341508a0";
-  c.shadowOffsetY = 5;
-  c.shadowBlur = 7;
-  c.fillStyle = "#7c1e17";
-  c.fill(
-    new Path2D("M-15 19L-28 51L-14 46L-6 58L5 23M0 17L7 54L16 45L29 50L15 17"),
-  );
-  const color = c.createLinearGradient(0, -31, 0, 32);
-  color.addColorStop(0, "#ed6951");
-  color.addColorStop(0.5, "#982214");
-  color.addColorStop(1, "#5f130f");
-  c.fillStyle = color;
-  c.fill(
-    new Path2D(
-      "M-22 -21Q-12 -34 -1 -30Q21 -34 27 -15Q37 2 26 15Q23 31 7 29Q-7 36 -25 21Q-34 14 -29 3Q-34 -11 -22 -21",
-    ),
-  );
-  c.shadowColor = "transparent";
-  p.ring(0, 0, 25, "#ff9c6e", "#701e17");
-  p.ring(0, 1, 23, "#de6643", "#9d2818");
-  for (let i = 0; i < 28; i++) {
-    c.rotate(Math.PI / 14);
-    p.diamond(0, 20, 1.8, "#f28e62");
-  }
-  p.icon("dragon", 0, 1, 30, "#570f0c");
-  p.icon("dragon", 0, -0.5, 30, "#f89764");
-  c.restore();
-}
 
 function paper(
   p: Paint,
@@ -265,6 +236,7 @@ function documentView(
   top: number,
   inspect: (t: Topic) => void,
   sign: () => void,
+  stamp?: Stamp,
 ) {
   const { w, h, c } = p;
   const spread = w >= 540 && (h < 560 || w > h * 1.24);
@@ -321,7 +293,6 @@ function documentView(
     600,
     headWidth,
   );
-  wax(p, end - headH * 0.33, y + headH * 0.58, Math.min(34, headH * 0.31));
   const rule = y + headH;
   p.line(left, rule, end, rule, tan);
   p.line(left, rule + 3, end, rule + 3, tan);
@@ -428,6 +399,23 @@ function documentView(
     c.restore();
   }
   const bw = right - start;
+  if (stamp) {
+    const cx = (start + right) / 2,
+      cy = buttonY + buttonH / 2;
+    for (const dir of [-1, 1]) {
+      p.line(cx + dir * 72, cy, cx + dir * (bw / 2 - 10), cy, tan);
+      p.diamond(cx + dir * 72, cy, 5, red);
+    }
+    p.small("Accepted", cx, cy, 16, red, "center", 2.5);
+    drawSeal(
+      p,
+      end - headH * 0.33,
+      y + headH * 0.58,
+      Math.min(34, headH * 0.31),
+      stamp.elapsed,
+    );
+    return;
+  }
   const hot =
     !a.reason && p.hit("Accept & sign", start, buttonY, bw, buttonH, sign);
   const bg = c.createLinearGradient(0, buttonY, 0, buttonY + buttonH);
@@ -714,13 +702,35 @@ export function contractView(
     c.fillRect(0, 0, w, h);
     if (offer.topic) explain(p, g, a, offer.topic, back);
     else
-      documentView(p, wash, a, top, inspect, () => {
-        // A second tap on the bottom Read button must not sign a new offer.
-        if (performance.now() - offer.openedAt >= 320) sign();
-      });
+      documentView(
+        p,
+        wash,
+        a,
+        top,
+        inspect,
+        () => {
+          // A second tap on the bottom Read button must not sign a new offer.
+          if (performance.now() - offer.openedAt >= 320) sign();
+        },
+        offer.stamp,
+      );
   }
   const left = Math.max(13, (w - 900) / 2),
     right = w - left;
+  if (offer.stamp) {
+    // The signed page is a receipt. Disable every underlying term and link.
+    p.hits.length = 0;
+    p.small(
+      g.port + "  ·  " + date(g),
+      right,
+      top / 2,
+      13,
+      cream,
+      "right",
+      1.3,
+    );
+    return;
+  }
   const bw = offer.topic ? 114 : 82;
   const hot = p.hit("Back", left, top / 2 - 22, bw, 44, back);
   p.frame(

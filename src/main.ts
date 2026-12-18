@@ -231,6 +231,7 @@ async function start() {
       if (fade >= 400) fade = 0;
     }
     if (!fade) ui.updateFlight(elapsed / 1000);
+    ui.updateStamp(now);
     world.draw(time, game, ui.flightTime);
     canvas.dataset.view = ui.view;
     canvas.dataset.contract = ui.contractPane;
