@@ -1,4 +1,13 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
+// The contract ignores an immediate second tap on the Read button.
+async function signContract(page: Page) {
+  const canvas = page.locator("canvas");
+  await expect(canvas).toHaveAttribute("data-contract", "contract");
+  await page.waitForTimeout(350);
+  await page.touchscreen.tap(195, 765);
+  await expect(canvas).toHaveAttribute("data-contract", "");
+}
+
 declare global {
   interface Window {
     tones: number[];
@@ -295,6 +304,26 @@ test("a full hold, a hungry flight and an on-time tavern delivery", async ({
   await view("Tavern");
   expect((await bombay).ok()).toBe(true);
   await tap(320, 798); // Five indigo due in Colombo.
+  await expect(canvas).toHaveAttribute("data-contract", "contract");
+  await tap(272, 475);
+  await expect(canvas).toHaveAttribute("data-contract", "route");
+  await tap(195, 805);
+  await expect(canvas).toHaveAttribute("data-contract", "contract");
+  for (const [topic, y] of [
+    ["cargo", 525],
+    ["deposit", 575],
+    ["fee", 625],
+  ] as const) {
+    await tap(320, y);
+    await expect(canvas).toHaveAttribute("data-contract", topic);
+    await page.keyboard.press("Escape");
+    await expect(canvas).toHaveAttribute("data-contract", "contract");
+  }
+  await expect(canvas).toHaveAttribute("data-balance", "1400");
+  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,2,2");
+  await signContract(page);
+  await expect(canvas).toHaveAttribute("data-balance", "1347");
+  await expect(canvas).toHaveAttribute("data-cargo", "5,0,0,0,2,2");
   await page.keyboard.press("m");
   await view("Market");
   for (let i = 0; i < 2; i++) await tap(55, 366);
@@ -384,11 +413,16 @@ test("a letter, an order and Vara's branching story persist together offline", a
   await tap(98, 790);
   await view("Tavern");
   await tap(320, 700); // Letter below the story.
+  await signContract(page);
   await tap(320, 798); // Freight.
+  await signContract(page);
   await tap(315, 602); // Read the first job.
-  await tap(45, 516); // Back to Jobs.
+  await tap(45, 35); // Back to Jobs.
   await tap(315, 602);
-  await tap(195, 810);
+  await tap(285, 35); // Departure city previews the same route.
+  await expect(canvas).toHaveAttribute("data-contract", "route");
+  await tap(50, 35);
+  await signContract(page);
   await context.setOffline(true);
   await page.reload();
   await view("Harbor");
@@ -490,6 +524,12 @@ test("inspect a seal safely, then open it from Cargo and persist the consequence
   await page.keyboard.press("t");
   await view("Tavern");
   await tap(320, 700);
+  await expect(canvas).toHaveAttribute("data-contract", "contract");
+  await page.keyboard.press("Escape");
+  await expect(canvas).toHaveAttribute("data-contract", "");
+  await view("Tavern");
+  await tap(320, 700);
+  await signContract(page);
   await page.keyboard.press("c");
   await view("Cargo");
   await tap(160, 236);
@@ -519,4 +559,52 @@ test("inspect a seal safely, then open it from Cargo and persist the consequence
     ],
   });
   await expect(canvas).toHaveAttribute("data-balance", "1400");
+});
+
+test("a blocked contract stays readable offline and previewing it leaves the Atlas unselected", async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/Dragongilt/");
+  const canvas = page.locator("canvas");
+  const view = (name: string) =>
+    expect(canvas).toHaveAttribute("data-view", name, { timeout: 12000 });
+  const pane = (name: string) =>
+    expect(canvas).toHaveAttribute("data-contract", name);
+  await view("Harbor");
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await context.setOffline(true);
+  await page.reload();
+  await view("Harbor");
+  await page.keyboard.press("m");
+  await view("Market");
+  for (let i = 1; i <= 4; i++) {
+    await page.touchscreen.tap(55, 366);
+    await expect(canvas).toHaveAttribute("data-cargo", i + ",0,0,0,2,2");
+  }
+  const purse = await canvas.getAttribute("data-balance");
+  await page.keyboard.press("t");
+  await view("Tavern");
+  await page.touchscreen.tap(321, 798);
+  await pane("contract");
+  await page.touchscreen.tap(275, 475);
+  await pane("route");
+  await page.setViewportSize({ width: 667, height: 375 });
+  await page.touchscreen.tap(56, 26);
+  await pane("contract");
+  await page.waitForTimeout(350);
+  await page.touchscreen.tap(490, 320);
+  await page.touchscreen.tap(51, 27);
+  await pane("");
+  await expect(canvas).toHaveAttribute("data-balance", purse!);
+  await expect(canvas).toHaveAttribute("data-cargo", "4,0,0,0,2,2");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.keyboard.press("a");
+  await view("Atlas");
+  await page.touchscreen.tap(190, 810);
+  await view("Atlas");
+  await expect(canvas).toHaveAttribute("data-balance", purse!);
+  await expect(canvas).toHaveAttribute("data-cargo", "4,0,0,0,2,2");
 });

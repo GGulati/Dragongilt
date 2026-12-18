@@ -21,6 +21,8 @@ The Atlas shows seasonal winds, estimated flight time and storm risk. A diversio
 
 Visit the **Tavern** in Bombay, Goa or Colombo. A round costs 18 silver rupees and restores up to 25 morale. The **Jobs** board lists ready deliveries first, then other local steps, then new stories. Two generated postings follow and refill as you accept them. Use the arrows to see more jobs when the board fills up. You can carry one generated mailbag per route at a time. When both destinations have mail aboard, both postings offer freight. Offers change with the day. Accepted fees and deadlines stay fixed.
 
+Tap **Read** on any offer to review the contract. Tap the city at the top or the **Route** row to preview the flight, forecast, supplies and deadline. Tap the cargo, deposit or fee row for its terms. **Back to contract** or **Escape** returns without changing the job or the Trade Atlas. Only **Accept & sign** takes the job and loads any goods. You can read a blocked contract to see what you need before signing.
+
 **Freight** pays more than a letter on the same route. The sender supplies the goods for both tavern jobs and story deliveries. Leave room for the shipment and the food required for the flight. A deposit depends on your trust in the city where you collect the goods.
 
 | Local trust | Refundable deposit |
@@ -35,7 +37,7 @@ Personal goods stay available to trade. Freight is reserved for its customer. Dr
 
 **Letters** need no space or deposit. Open **Cargo** and tap a sealed envelope to inspect its route, fee and stakes. **Keep sealed** leaves it deliverable. **Break seal** permanently fails the job, forfeits its fee and costs trust at both ends. The letter reveals a merchant’s expected bid on the projected arrival date and today’s local asking price. Delays and intervening trades can change the actual return. The Journal keeps the forecast.
 
-Tap **Read** beside **A Name in Ink** on the Bombay Jobs board to begin. The untimed passage pays 18 silver rupees on arrival in Goa. Meet Vara at The Pepper Pot and choose a timed delivery. Complete either branch to unlock **The Night School** in Colombo.
+Sign **A Name in Ink** on the Bombay Jobs board to begin. The untimed passage pays 18 silver rupees on arrival in Goa. Meet Vara at The Pepper Pot and choose a timed delivery. Complete either branch to unlock **The Night School** in Colombo.
 
 Finish **The Night School** to unlock **The Lantern Run** on the Goa Jobs board. You get one attempt. Hand the code to the keeper in Bombay within three days for 48 silver rupees. That starts a six-day deadline to deliver the keeper’s chrysalisk to Colombo. If you lack the deposit or space, return to the Bombay tavern to collect it before time runs out. The final payment includes 284 silver rupees, one lot of rations and one point of reputation. You keep completed payments if a later delivery fails.
 

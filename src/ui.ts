@@ -1,6 +1,6 @@
 import { CargoChoice } from "./shortage";
 import { pressOn } from "./crew";
-import { tavern, tavernState } from "./tavern";
+import { tavern, tavernState, backFromOffer } from "./tavern";
 import { localWork } from "./quests";
 import { Journal } from "./journal";
 import { rumour } from "./economy";
@@ -122,6 +122,16 @@ export class Interface extends Control {
   redraw() {
     this.markAsDirty();
   }
+  get contractPane() {
+    const offer = this.view === "Tavern" && this.board.offer;
+    return offer ? (offer.topic ?? "contract") : "";
+  }
+  backFromOffer() {
+    if (this.view !== "Tavern" || !backFromOffer(this.board)) return false;
+    this.play("tick");
+    this.redraw();
+    return true;
+  }
   open(view: View) {
     if (this.game.flight && view !== "Flight") {
       if (view === "Harbor") this.cargoChoice?.back();
@@ -148,8 +158,8 @@ export class Interface extends Control {
     this.market.reset();
     this.hover = "";
     this.page = 0;
-    if (view === "Atlas") {
-      this.destination = null;
+    if (view === "Atlas") this.destination = null;
+    if (view === "Atlas" || view === "Tavern") {
       if (!this.atlasArt.src) {
         this.atlasArt.onload = () => this.redraw();
         this.atlasArt.src = "./wash.webp";
@@ -238,6 +248,7 @@ export class Interface extends Control {
         this.board.detail && this.storyArt.naturalWidth
           ? this.storyArt
           : this.tavernArt,
+        this.atlasArt,
         this.board,
         (cue) => {
           this.play(cue);

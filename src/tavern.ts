@@ -16,11 +16,11 @@ import {
   standing,
   rewardText,
   objective,
-  type Definition,
   type PastQuest,
   type Quest,
 } from "./quests";
 import { Paint, cream, gold, ink } from "./paint";
+import { contractView, type Offer } from "./contractView";
 import type { Cue } from "./audio";
 
 const mint = "#a8e0c6",
@@ -34,25 +34,18 @@ function nextLoad(g: Game, q: Quest) {
   return { name: goods[next.good], deposit };
 }
 
-function storyTerms(
-  g: Game,
-  tale: Definition,
-  active: Quest | undefined,
-  when: string,
-) {
-  const m = milestone(tale);
+function storyTerms(g: Game, active: Quest, when: string) {
+  const m = milestone(active);
   const d = m.objective;
-  if (!active && tale.from !== g.port)
-    return ["Start at " + taverns[tale.from] + " in " + tale.from];
   const lines = [objective(d) + (when ? "  ·  " + when : "")];
   const reward = rewardText(m.rewards);
   if ((m.rewards?.length ?? 0) > 1) lines.push("Reward · " + reward);
   else if (reward) lines[0] += "  ·  " + reward;
   if (d.kind === "delivery" && d.good !== null) {
-    if (active?.dispatch?.deposit)
+    if (active.dispatch?.deposit)
       lines.push("Deposit back · " + money(active.dispatch.deposit));
-    else if (!active || active.pickup) {
-      const s = terms(g, d, active?.pickup ?? tale.from);
+    else if (active.pickup) {
+      const s = terms(g, d, active.pickup);
       lines.push(
         "Supplied · " +
           s.held * weight[d.good] +
@@ -61,7 +54,7 @@ function storyTerms(
       );
     }
   }
-  const next = active && nextLoad(g, active);
+  const next = nextLoad(g, active);
   if (next)
     lines.push(
       "Next load · " +
@@ -73,7 +66,8 @@ function storyTerms(
 }
 
 type State = {
-  detail?: Definition | Quest | PastQuest;
+  offer?: Offer;
+  detail?: Quest | PastQuest;
   focus?: number;
   receipt: string;
   page: number;
@@ -82,14 +76,51 @@ export function tavernState(): State {
   return { receipt: "", page: 0 };
 }
 
+export function backFromOffer(state: State) {
+  if (!state.offer) return false;
+  if (state.offer.topic) {
+    state.offer.topic = undefined;
+    state.offer.openedAt = performance.now();
+  } else state.offer = undefined;
+  return true;
+}
+
 export function tavern(
   p: Paint,
   g: Game,
   art: HTMLImageElement,
+  wash: HTMLImageElement,
   state: State,
   commit: (cue: Cue) => void,
   close: () => void,
 ) {
+  if (state.offer) {
+    const offer = state.offer;
+    return contractView(
+      p,
+      g,
+      art,
+      wash,
+      offer,
+      () => {
+        backFromOffer(state);
+        commit("tick");
+      },
+      (topic) => {
+        offer.topic = topic;
+        commit("tick");
+      },
+      () => {
+        if (state.offer !== offer || offer.topic || !accept(g, offer.job.key))
+          return;
+        state.offer = undefined;
+        state.receipt = "Accepted · " + offer.job.title;
+        if (offer.job.intro)
+          state.detail = g.quests.active.find((q) => q.key === offer.job.key);
+        commit("open");
+      },
+    );
+  }
   const { c, w, h } = p;
   const split = w >= 580 && w > h * 1.15;
   const width = split
@@ -187,11 +218,11 @@ export function tavern(
   if (state.detail) {
     const tale = state.detail;
     const ending = "result" in tale;
-    const active = "id" in tale && !ending ? tale : undefined;
+    const active = ending ? undefined : tale;
     const stage = milestone(tale);
     const step = stage.objective;
     const here = (active?.pickup ?? step.to) === g.port;
-    const due = active ? active.due : deliveryDeadline(g, stage);
+    const due = tale.due;
     const latest = rewardText(active?.entries.at(-1)?.rewards);
     const when =
       due === undefined ? "Untimed" : "By " + date({ day: due }, false);
@@ -231,8 +262,8 @@ export function tavern(
     const space = bottom - storyTop;
     const optionH = Math.min(65, (space - 65) / 2);
     const details =
-      !ending && !choice
-        ? storyTerms(g, tale, active, latest && due !== undefined ? when : "")
+      active && !choice
+        ? storyTerms(g, active, latest && due !== undefined ? when : "")
         : [];
     const area =
       space -
@@ -336,7 +367,7 @@ export function tavern(
           );
         p.icon("arrow", right - 17, ty + optionH / 2, 17, ink);
       });
-    } else {
+    } else if (active) {
       const d = stage.objective;
       details.forEach((line, i) =>
         info(
@@ -351,20 +382,15 @@ export function tavern(
       );
       let label: string;
       let action: (() => void) | null = null;
-      if (!active || active.pickup) {
-        const port = active?.pickup ?? tale.from;
+      if (active.pickup) {
         const reason = blocked(g, stage);
-        if (port !== g.port) label = "Visit " + port + " tavern";
+        if (!here) label = "Visit " + active.pickup + " tavern";
         else if (reason) label = reason;
         else {
-          label = active ? "Collect freight" : "Accept job";
+          label = "Collect freight";
           action = () => {
-            if (active ? pickup(g, active.id) : accept(g, tale.key)) {
-              state.detail =
-                active ?? g.quests.active.find((q) => q.key === tale.key);
-              state.receipt = active
-                ? "Freight collected"
-                : "Accepted · " + tale.title;
+            if (pickup(g, active.id)) {
+              state.receipt = "Freight collected";
               commit("open");
             }
           };
@@ -480,7 +506,8 @@ export function tavern(
       available = bx - base - 10;
     const gap = Math.min(27, cardH * 0.275);
     const inspect = () => {
-      state.detail = job;
+      if (q) state.detail = q;
+      else state.offer = { job, openedAt: performance.now() };
       state.receipt = "";
       commit("tick");
     };
@@ -533,7 +560,7 @@ export function tavern(
       note = d.options.map((o) => o.label).join("  /  ");
       action = inspect;
     } else {
-      label = job.intro ? "Read" : "Accept";
+      label = "Read";
       line = (d.kind === "arrival" ? objective(d) : d.to) + "  ·  " + when;
       note =
         d.kind === "arrival"
@@ -547,24 +574,11 @@ export function tavern(
               weight[d.good] * d.quantity +
               " kg" +
               (deposit ? " · Deposit " + money(deposit) : "");
-      action = job.intro
-        ? inspect
-        : reason
-          ? null
-          : () => {
-              if (accept(g, job.key)) {
-                state.receipt =
-                  (d.kind === "delivery" && d.good !== null
-                    ? "Loaded " + d.quantity + " × " + goods[d.good]
-                    : "Letter") +
-                  " → " +
-                  d.to;
-                commit("open");
-              }
-            };
+      action = inspect;
     }
     const hot =
-      job.intro && p.hit("Read " + id, left, ty, bx - left - 3, cardH, inspect);
+      (!q || job.intro) &&
+      p.hit("Read " + id, left, ty, bx - left - 3, cardH, inspect);
     p.frame(
       left,
       ty,

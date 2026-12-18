@@ -1,4 +1,5 @@
 import "@fontsource/eb-garamond/latin-400.css";
+import "@fontsource/eb-garamond/latin-400-italic.css";
 import "@fontsource/cinzel/latin-600.css";
 import "@fontsource/assistant/latin-600.css";
 import { Engine } from "@babylonjs/core/Engines/engine";
@@ -85,9 +86,12 @@ async function start() {
   new ResizeObserver(resize).observe(canvas);
   resize();
   await Promise.all(
-    ['400 20px "EB Garamond"', "600 20px Cinzel", "600 14px Assistant"].map(
-      (f) => document.fonts.load(f),
-    ),
+    [
+      '400 20px "EB Garamond"',
+      'italic 400 20px "EB Garamond"',
+      "600 20px Cinzel",
+      "600 14px Assistant",
+    ].map((f) => document.fonts.load(f)),
   );
   function point(e: PointerEvent) {
     const w = canvas.clientWidth,
@@ -173,6 +177,10 @@ async function start() {
       if (e.key === "Escape") return;
     }
     if (e.repeat) return;
+    if (e.key === "Escape" && ui.backFromOffer()) {
+      dirty = true;
+      return;
+    }
     const view = (
       {
         m: "Market",
@@ -225,6 +233,7 @@ async function start() {
     if (!fade) ui.updateFlight(elapsed / 1000);
     world.draw(time, game, ui.flightTime);
     canvas.dataset.view = ui.view;
+    canvas.dataset.contract = ui.contractPane;
     canvas.dataset.port = game.port;
     canvas.dataset.balance = String(game.cash);
     canvas.dataset.day = String(game.day);

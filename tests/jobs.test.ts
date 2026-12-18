@@ -69,6 +69,7 @@ test("a season of postings covers both destinations and pays the freight premium
           d = m.objective;
         if (d.kind !== "delivery") throw Error("Expected a delivery");
         const trip = forecast(from, d.to, day);
+        expect(d.description).toBeTruthy();
         expect(d.to).not.toBe(from);
         expect(m.deadline).toEqual({
           day: day + trip.days + Number(trip.risk > 0),

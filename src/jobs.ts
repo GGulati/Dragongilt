@@ -3,19 +3,91 @@ import { hash, markets, ports, weight, type Port } from "./world";
 import { forecast } from "./weather";
 import type { Game } from "./game";
 
+// Keep posting order stable. The destination, quantity and terms are
+// generated separately and printed below the sender’s request.
 const dispatches = [
-  "The pilot’s warning",
-  "A factor’s confession",
-  "The missing fleet",
-  "The mint’s new orders",
-  "A captain’s wager",
-  "The auction list",
+  [
+    "The pilot’s warning",
+    "A wreck lies across the harbour approach. Get this warning to the pilots before another ship runs aground.",
+  ],
+  [
+    "A factor’s confession",
+    "I kept two ledgers. My partners deserve to know which one tells the truth. Take this to their counting house.",
+  ],
+  [
+    "The missing fleet",
+    "A lookout spotted three of our lost ships. Their families have waited two seasons for word. Fly with this tide.",
+  ],
+  [
+    "The mint’s new orders",
+    "The mint has changed the weight of a rupee. Carry the new orders to the silver merchants before they open.",
+  ],
+  [
+    "A captain’s wager",
+    "The captain swears his cutter can outrun a dragon. Put this letter in the harbourmaster’s hands before he docks.",
+  ],
+  [
+    "The auction list",
+    "A late bidder has changed the order of sale. The auctioneer needs this list before the first lot goes under the hammer.",
+  ],
 ];
 const freight = [
-  ["The dyers’ order", "Blue sails for the fleet", "The printer’s ink"],
-  ["The pepper auction", "The admiral’s table", "Spice for the convoy"],
-  ["The apothecary’s cure", "A wedding feast", "The baker’s oath"],
-  ["The lampmaker’s lens", "A dragon’s dowry", "Porcelain for court"],
+  [
+    [
+      "The dyers’ order",
+      "Our last vat runs dry tonight. Carry our indigo to the dyers before the fleet sails, or every bolt will go to market uncoloured.",
+    ],
+    [
+      "Blue sails for the fleet",
+      "A blue topsail marks a friendly ship. We have the canvas and the sailmakers. All we lack is your shipment of indigo.",
+    ],
+    [
+      "The printer’s ink",
+      "The presses stand idle halfway through a run of sea charts. Bring this indigo so the printers can finish the soundings.",
+    ],
+  ],
+  [
+    [
+      "The pepper auction",
+      "The brokers are holding a place for us at the spice auction. Bring these sacks before they close the bidding.",
+    ],
+    [
+      "The admiral’s table",
+      "The admiral has invited half the port to supper. His steward just found weevils in the pepper. Bring him our best.",
+    ],
+    [
+      "Spice for the convoy",
+      "The convoy leaves at first light after the last ships come in. The quartermaster still needs this pepper for the crossing.",
+    ],
+  ],
+  [
+    [
+      "The apothecary’s cure",
+      "The apothecary has a queue at her door and an empty spice drawer. Bring her these bundles of cinnamon.",
+    ],
+    [
+      "A wedding feast",
+      "Two families have agreed on a wedding date at last. The cooks need this cinnamon in time for the feast.",
+    ],
+    [
+      "The baker’s oath",
+      "I promised the bakers fresh cinnamon for the festival loaves. The road is washed out. Will you keep my word?",
+    ],
+  ],
+  [
+    [
+      "The lampmaker’s lens",
+      "The old harbour lens has cracked from edge to edge. Fly this chrysalisk to the lampmaker before the next fog.",
+    ],
+    [
+      "A dragon’s dowry",
+      "The bride has asked for a bowl carved from her own hatching crystal. Take this chrysalisk to the carvers.",
+    ],
+    [
+      "Porcelain for court",
+      "The court has ordered a new dinner service. Our potters need this chrysalisk to give the glaze its fire.",
+    ],
+  ],
 ];
 
 // Underwriters quote against normal trade values, never a manipulable local bid.
@@ -73,12 +145,20 @@ export function offers(g: Game): Definition[] {
         ? 0
         : (good === 3 ? 2 : 5) - ((seed >>> 10) % (good === 3 ? 2 : 4));
     const titles = good === null ? dispatches : freight[good];
-    const title = titles[(seed >>> 15) % titles.length];
+    const [title, description] = titles[(seed >>> 15) % titles.length];
     const trip = forecast(from, to, day);
     const reward = fee(from, to, day, good, quantity);
     const due = day + trip.days + Number(trip.risk > 0);
     return {
-      ...contract(from, { title, to, good, quantity, reward, due }),
+      ...contract(from, {
+        title,
+        description,
+        to,
+        good,
+        quantity,
+        reward,
+        due,
+      }),
       post,
       key: post + "/" + day + "/" + serial + "/" + to + "/" + good,
     };
