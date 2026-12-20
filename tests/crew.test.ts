@@ -149,8 +149,8 @@ test("every port offers both kinds of work and a letter needs no hold space", ()
   expect(accept(g, first)).toBe(true);
   expect(load(g)).toBe(140);
   expect(accept(g, first)).toBe(false);
-  expect(offers(g)[0].key).not.toBe(first);
-  expect(accept(g, offers(g)[1].key)).toBe(true);
+  expect(offers(g)).toHaveLength(1);
+  expect(accept(g, offers(g)[0].key)).toBe(true);
   expect(deliver(g, 1)).toBe(false);
   expect(depart(g, "Goa")).toBe(true);
   expect(flyDay(g)).toBe(true);

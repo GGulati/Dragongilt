@@ -18,6 +18,7 @@ import {
   nextStory,
   onQuestEvent,
   pickup,
+  questMarkers,
 } from "../src/quests";
 import type { OldBook } from "../src/questSave";
 
@@ -238,12 +239,16 @@ test("the first hand-in always pays, even if the next deposit is out of reach", 
   const g = signal(false);
   const q = g.quests.active[0];
   expect(q.pickup).toBe("Bombay");
+  expect(questMarkers(g, "Bombay").story).toBe(true);
+  expect(questMarkers(g, "Colombo").story).toBe(false);
   expect(g.cargo[3]).toBe(0);
   expect(pickup(g, q.id)).toBe(false);
   expect(deliver(g, q.id)).toBe(false);
   const due = q.due;
   g.cash += 5;
   expect(pickup(g, q.id)).toBe(true);
+  expect(questMarkers(g, "Bombay").story).toBe(false);
+  expect(questMarkers(g, "Colombo").story).toBe(true);
   expect(pickup(g, q.id)).toBe(false);
   expect(q.due).toBe(due);
   expect(g.cash).toBe(0);

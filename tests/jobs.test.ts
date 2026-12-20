@@ -3,7 +3,6 @@ import { expect, test } from "vitest";
 import {
   begin,
   restore,
-  load,
   provision,
   trade,
   limit,
@@ -19,6 +18,7 @@ import {
   deliver,
   choose,
   offers,
+  tavernJobs,
   milestone,
   openLetter,
   onQuestEvent,
@@ -35,26 +35,34 @@ function fly(g: Game, to: Port) {
   expect(depart(g, to)).toBe(true);
   while (g.flight) expect(flyDay(g)).toBe(true);
 }
-test("the board stays stocked and stable, including with both mail routes occupied", () => {
-  const g = begin();
+test("signed jobs hold their city slots across travel, reloads and daily offer changes", () => {
+  let g = begin();
   const [letter, freight] = offers(g);
-  expect(accept(g, letter.key)).toBe(true);
-  expect(accept(g, letter.key)).toBe(false);
-  expect(offers(g)[1]).toEqual(freight);
-  expect(accept(g, offers(g)[0].key)).toBe(true);
-  expect(load(g)).toBe(140);
-  expect(offers(g)).toHaveLength(2);
-  for (const job of offers(g))
-    expect(milestone(job).objective).toMatchObject({
-      kind: "delivery",
-      good: expect.any(Number),
-    });
   expect(accept(g, freight.key)).toBe(true);
-  expect(offers(g)).toEqual(offers(reload(g)));
-  expect(offers(g)[1].key).not.toBe(freight.key);
-  const previous = offers(g)[1].key;
+  expect(offers(g)).toEqual([letter]);
+  expect(tavernJobs(g).slice(-2)).toEqual([letter, g.quests.active[0]]);
+  expect(accept(g, letter.key)).toBe(true);
+  expect(offers(g)).toEqual([]);
+  const refreshed = offers({ ...g, quests: { ...g.quests, active: [] } });
+  for (const job of refreshed) expect(accept(g, job.key)).toBe(false);
+  fly(g, "Goa");
+  expect(offers(g)).toHaveLength(2);
+  expect(deliver(g, 2)).toBe(true);
+  fly(g, "Bombay");
+  g = reload(g);
+  expect(offers(g)).toHaveLength(1);
+  expect(offers(g)[0].post).toBe(letter.post);
+  expect(tavernJobs(g).at(-1)).toMatchObject({
+    key: freight.key,
+    id: 1,
+    due: 5,
+  });
+  const previous = offers(g)[0].key;
   g.day++;
   expect(accept(g, previous)).toBe(false);
+  g.day = 6;
+  onQuestEvent(g, "day");
+  expect(offers(g)).toHaveLength(2);
 });
 
 test("dispatches keep their own sender when signed and reloaded", () => {
@@ -64,8 +72,9 @@ test("dispatches keep their own sender when signed and reloaded", () => {
   expect(accept(g, warning.key)).toBe(true);
   expect(reload(g).quests.active[0].sender).toEqual(warning.sender);
   const offices = new Set<string>();
+  const fresh = begin();
   for (let day = 0; day < 90; day++) {
-    const [letter] = offers({ ...g, day });
+    const [letter] = offers({ ...fresh, day });
     expect(letter.sender?.signer).toBeTruthy();
     offices.add(letter.sender!.office);
   }
@@ -181,8 +190,7 @@ test("an authored choice checks the shipment before recording any decision", () 
 
 test("breaking the seal burns both cities' trust, retains a dated market tip and can never pay", () => {
   let g = begin();
-  accept(g, offers(g)[0].key);
-  accept(g, offers(g)[1].key);
+  for (const job of offers(g)) accept(g, job.key);
   const before = structuredClone(g.books);
   expect(openLetter(g, 2, "deliver")).toBe(false);
   expect(openLetter(g, 1, "wrong")).toBe(false);

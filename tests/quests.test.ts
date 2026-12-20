@@ -19,6 +19,7 @@ import {
   missing,
   nextStory,
   tavernJobs,
+  questMarkers,
   milestone,
   sharedShortfall,
   offers,
@@ -31,22 +32,54 @@ function fly(g: Game, to: Port) {
   expect(depart(g, to)).toBe(true);
   while (g.flight) expect(flyDay(g)).toBe(true);
 }
-function start() {
+function previousSave() {
+  // Before the city limit, players could sign all three Bombay contracts.
   const g = begin();
-  for (const q of [...offers(g), nextStory(g)!]) {
-    expect(accept(g, q.key)).toBe(true);
-    expect(accept(g, q.key)).toBe(false);
-  }
-  expect(g.quests.active.map((q) => q.id)).toEqual([1, 2, 3]);
-  return g;
+  for (const q of offers(g)) expect(accept(g, q.key)).toBe(true);
+  const story = begin();
+  expect(accept(story, "name-in-ink")).toBe(true);
+  g.quests.active.push({ ...story.quests.active[0], id: 3 });
+  return reload(g);
 }
 
-test("Jobs leads with local work and fills the remaining slots with generated offers", () => {
-  const fresh = begin();
-  expect(tavernJobs(fresh)).toEqual([nextStory(fresh), ...offers(fresh)]);
-  const g = start();
-  expect(tavernJobs(g)).toEqual(offers(g));
-  const [letter, , story] = g.quests.active;
+test("two regular jobs block a story and its Atlas marker until a slot opens", () => {
+  const g = begin();
+  const story = nextStory(g)!;
+  expect(tavernJobs(g)).toEqual([story, ...offers(g)]);
+  for (const q of offers(g)) expect(accept(g, q.key)).toBe(true);
+  expect(accept(g, story.key)).toBe(false);
+  expect(tavernJobs(g)).toEqual(g.quests.active);
+  expect(questMarkers(g, "Bombay").story).toBe(false);
+  fly(g, "Goa");
+  expect(deliver(g, 1)).toBe(true);
+  expect(questMarkers(g, "Bombay").story).toBe(true);
+  fly(g, "Bombay");
+  expect(accept(g, story.key)).toBe(true);
+  expect(offers(g)).toHaveLength(0);
+});
+
+test("story and regular jobs share two slots at their origin, even after travel", () => {
+  const g = begin();
+  const [letter, freight] = offers(g);
+  expect(accept(g, "name-in-ink")).toBe(true);
+  expect(accept(g, freight.key)).toBe(true);
+  expect(accept(g, letter.key)).toBe(false);
+  expect(offers(g)).toEqual([]);
+  fly(g, "Goa");
+  expect(offers(g)).toHaveLength(2);
+  expect(accept(g, offers(g)[0].key)).toBe(true);
+  fly(g, "Bombay");
+  const saved = reload(g);
+  expect(offers(saved)).toEqual([]);
+  expect(tavernJobs(saved).filter((q) => q.from === "Bombay")).toEqual(
+    saved.quests.active.slice(0, 2),
+  );
+});
+
+test("Jobs keeps outgoing quests visible and puts local obligations first", () => {
+  const g = previousSave();
+  const [letter, freight, story] = g.quests.active;
+  expect(tavernJobs(g)).toEqual([story, letter, freight]);
   fly(g, "Goa");
   expect(tavernJobs(g)).toEqual([letter, story, ...offers(g)]);
   expect(deliver(g, letter.id)).toBe(true);
@@ -54,11 +87,28 @@ test("Jobs leads with local work and fills the remaining slots with generated of
   expect(choose(g, story.id, 0)).toBe(true);
   expect(tavernJobs(g)).toEqual(offers(g));
   fly(g, "Bombay");
-  expect(tavernJobs(g)).toEqual([story, ...offers(g)]);
+  expect(tavernJobs(g)).toEqual([story, freight]);
 });
 
-test("accept both jobs and a story, deliver the letter, replace a dropped lot and pay each order once", () => {
-  let g = start();
+test("Atlas marks the current stop for each kind of quest and unlocked stories", () => {
+  const g = previousSave();
+  expect(questMarkers(g, "Bombay")).toEqual({ story: false, job: false });
+  expect(questMarkers(g, "Goa")).toEqual({ story: true, job: true });
+  expect(questMarkers(g, "Colombo")).toEqual({ story: false, job: true });
+  fly(g, "Goa");
+  expect(deliver(g, 1)).toBe(true);
+  expect(questMarkers(g, "Goa")).toEqual({ story: true, job: false });
+  expect(choose(g, 3, 0)).toBe(true);
+  expect(questMarkers(g, "Goa")).toEqual({ story: false, job: false });
+  expect(questMarkers(g, "Bombay").story).toBe(true);
+  fly(g, "Bombay");
+  expect(deliver(g, 3)).toBe(true);
+  expect(questMarkers(g, "Bombay").story).toBe(false);
+  expect(questMarkers(g, "Colombo")).toEqual({ story: true, job: true });
+});
+
+test("an older save with three Bombay quests can replace a dropped lot and finish each order once", () => {
+  let g = previousSave();
   expect(g.cargo[0]).toBe(5);
   expect(trade(g, 3, false, 2)).toBe(true);
   expect(choose(g, 3, 0)).toBe(false);
@@ -133,7 +183,7 @@ test("accept both jobs and a story, deliver the letter, replace a dropped lot an
 });
 
 test("a late letter and a foraging delay leave the untimed story alone", () => {
-  let g = start();
+  let g = previousSave();
   provision(g, "Colombo");
   depart(g, "Colombo");
   for (let i = 0; i < 4; i++) expect(flyDay(g)).toBe(true);

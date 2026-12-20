@@ -1,4 +1,5 @@
 import { type Game, date, goods, weight, money } from "./game";
+import { openFrom, questLimit } from "./jobs";
 import { terms } from "./freight";
 import { rewardSpace } from "./economy";
 import { buyRound, roundCost, moraleStep, taverns } from "./crew";
@@ -8,6 +9,7 @@ import {
   choose,
   deliver,
   tavernJobs,
+  questStop,
   missing,
   milestone,
   deliveryDeadline,
@@ -618,10 +620,19 @@ export function tavern(
     }
     if (inHeader) p.icon("close", right - 14, head, 21);
   }
-  p.tabs(["Jobs", "Crew"], state.tab, left, ry - 21, right - left, (tab) => {
-    state.tab = tab;
-    commit("tick");
-  });
+  const count = openFrom(g, g.port).length;
+  const slots = count > questLimit ? String(count) : count + "/" + questLimit;
+  p.tabs(
+    ["Jobs · " + slots + " open", "Crew"],
+    state.tab,
+    left,
+    ry - 21,
+    right - left,
+    (tab) => {
+      state.tab = tab;
+      commit("tick");
+    },
+  );
   if (state.tab === 1) {
     crewTable(p, g, state, left, right, top, bottom, commit);
     return;
@@ -688,7 +699,8 @@ export function tavern(
       commit("tick");
     };
     const id = q ? "Job " + q.id + "/" + m.id : "Offer " + job.key;
-    const delivery = q && !q.pickup && d.kind === "delivery";
+    const away = q && questStop(q) !== g.port;
+    const delivery = q && !away && !q.pickup && d.kind === "delivery";
     const need = delivery ? missing(g, q) : 0;
     const space = delivery ? rewardSpace(g, m) : 0;
     const reason = delivery
@@ -697,12 +709,23 @@ export function tavern(
         : space
           ? "Free " + space + " kg first"
           : ""
-      : q?.pickup
+      : q?.pickup && !away
         ? blocked(g, m)
         : "";
     let label: string, line: string, note: string;
     let action: (() => void) | null;
-    if (delivery) {
+    if (away) {
+      label = "Details";
+      line = "Open · " + questStop(q);
+      note = q.pickup
+        ? "Collect freight"
+        : job.intro
+          ? "Story quest"
+          : d.kind === "delivery" && d.good !== null
+            ? d.quantity + " × " + goods[d.good]
+            : "Sealed letter";
+      action = inspect;
+    } else if (delivery) {
       label = "Deliver";
       line = "Ready in " + d.to;
       note =
@@ -741,14 +764,14 @@ export function tavern(
       action = inspect;
     }
     const hot =
-      (!q || job.intro) &&
+      (!q || job.intro || away) &&
       p.hit("Read " + id, left, ty, bx - left - 3, cardH, inspect);
     p.frame(
       left,
       ty,
       width - 32,
       cardH,
-      hot ? "#ffedc5" : reason ? "#e2d4b9" : "#f5deb1",
+      hot ? "#ffedc5" : away ? "#d6dfbe" : reason ? "#e2d4b9" : "#f5deb1",
       "#ae8146",
       7,
     );

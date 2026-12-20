@@ -1,4 +1,5 @@
 import land from "./land.txt?raw";
+import { questMarkers } from "./quests";
 import { Paint, cream, gold, ink } from "./paint";
 import {
   ports,
@@ -11,6 +12,10 @@ import {
   type Port,
 } from "./game";
 const coast = new Path2D(land);
+const markers = [
+  { kind: "story", icon: "dragon", color: gold, label: "Story quest" },
+  { kind: "job", icon: "journal", color: "#a8e0c6", label: "Active job" },
+] as const;
 const coords = {
   Bombay: [72.88, 19.08],
   Goa: [73.82, 15.49],
@@ -45,7 +50,7 @@ export function atlas(
           ? 89
           : 120,
     top = short ? 46 : 82;
-  drawMap(p, wash, g.port, selected, top, bar, choose);
+  drawMap(p, wash, g.port, selected, top, bar, { game: g, choose });
   p.frame(-2, -2, w + 4, top - 4, ink, gold, 0);
   p.text("Trade Atlas", w / 2, top / 2, short ? 25 : 34);
   p.icon("close", w - 30, top / 2 - 2, 23);
@@ -55,7 +60,7 @@ export function atlas(
     p.text(
       "You’re in " + g.port + ".",
       w / 2,
-      h - bar / 2 - 14,
+      h - bar / 2 - 27,
       17,
       gold,
       "center",
@@ -64,9 +69,15 @@ export function atlas(
     p.text(
       "Select a destination on the map",
       w / 2,
-      h - bar / 2 + 14,
+      h - bar / 2,
       w < 580 ? 22 : 26,
     );
+    markers.forEach(({ icon, color, label }, i) => {
+      const x = w / 2 - 103 + i * 119;
+      const y = h - bar / 2 + 28;
+      p.icon(icon, x, y, 19, color);
+      p.text(label, x + 15, y, 15, color, "left", "Assistant", 0, 600);
+    });
     return;
   }
   const trip = route(g, selected);
@@ -191,8 +202,9 @@ export function drawMap(
   selected: Port | null,
   top = 0,
   bar = 0,
-  choose?: (port: Port) => void,
+  picker?: { game: Game; choose: (port: Port) => void },
 ) {
+  const choose = picker?.choose;
   const { c, w, h } = p;
   const short = h < 510;
   const s = Math.min((h - bar - top) / 16.5, w / 15);
@@ -336,7 +348,11 @@ export function drawMap(
     const [px, py] = pos(port);
     const current = port === from,
       on = port === selected;
-    const xx = px > w * 0.58 ? px - 115 : px + 17;
+    const quests = picker && questMarkers(picker.game, port);
+    const badges = markers.filter(({ kind }) => quests?.[kind]);
+    const width = 98 + badges.length * 25;
+    const left = px > w * 0.58 || px + 17 + width > w;
+    const xx = left ? px - 17 - width : px + 17;
     if (!choose && !current && !on) {
       p.ring(px, py, 4, "#664527", cream);
       if (h > 270)
@@ -351,7 +367,7 @@ export function drawMap(
     }
     const hot =
       choose &&
-      p.hit(port, Math.min(xx, px - 20), py - 21, 139, 42, () => {
+      p.hit(port, Math.min(xx, px - 20), py - 21, width + 37, 42, () => {
         if (!current) choose(port);
       });
     if (on || current) p.ring(px, py, 15, cream, "#18223280");
@@ -360,13 +376,16 @@ export function drawMap(
     p.frame(
       xx,
       py - 15,
-      98,
+      width,
       30,
       !choose ? (on ? "#872f1e" : "#083439") : hot || on ? "#65412a" : ink,
       gold,
       4,
     );
     p.text(port, xx + 49, py + 1, 18);
+    badges.forEach(({ icon, color }, i) => {
+      p.icon(icon, xx + 107 + i * 25, py, 20, color);
+    });
   }
   c.restore();
 }

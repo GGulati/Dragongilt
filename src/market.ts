@@ -1,6 +1,6 @@
 import { Mail } from "./mail";
 import { entrusted } from "./freight";
-import { average, margin, orderTotal } from "./economy";
+import { average, orderTotal } from "./economy";
 import { ledger, type Page } from "./ledger";
 import {
   goods,
@@ -549,69 +549,7 @@ export class Market {
       this.play("tick");
       this.change();
     };
-    if (this.order) {
-      const { i, quantity } = this.order;
-      const buy = limit(this.game, i, false),
-        sell = limit(this.game, i, true),
-        max = Math.max(buy, sell);
-      const hasUndo = !!this.undoState;
-      const bw = Math.min(54, Math.max(46, (w - (hasUndo ? 171 : 105)) / 5));
-      const start = x + w - 5 * bw - 6;
-      const left = x + (hasUndo ? 68 : 0);
-      if (hasUndo) p.button("Undo", x + 6, cy - 22, 62, 44, undo);
-      const tx = (left + start) / 2;
-      const space = start - left - 6;
-      const profit =
-        quantity <= sell ? margin(this.game, i, quantity) : undefined;
-      if (space >= 74)
-        p.text(
-          quantity + " " + goods[i],
-          tx,
-          cy - 10,
-          16,
-          cream,
-          "center",
-          "Assistant",
-          0,
-          700,
-          space,
-        );
-      const detail =
-        profit === undefined
-          ? weight[i] * quantity + " kg"
-          : (profit < 0 ? "Loss " : "Profit ") + money(Math.abs(profit));
-      p.text(
-        space < 74 ? "× " + quantity : detail,
-        tx,
-        cy + (space < 74 ? 0 : 10),
-        15,
-        profit !== undefined && profit < 0 ? coral : gold,
-        "center",
-        "Assistant",
-        0,
-        600,
-        space,
-      );
-      const options: [string, number][] = [
-        ["−", quantity - 1],
-        ["1", 1],
-        ["5", 5],
-        ["Max", max],
-        ["+", quantity + 1],
-      ];
-      options.forEach(([title, n], j) => {
-        p.button(
-          title,
-          start + j * bw,
-          cy - 22,
-          bw - 3,
-          44,
-          n < 1 || n > max ? null : () => this.select(i, n),
-          quantity === n && title !== "Max",
-          "Set " + title,
-        );
-      });
-    } else if (this.undoState) {
+    if (this.undoState) {
       const profit = this.game.books.realized - this.undoState.books.realized;
       const sold = this.game.cargo.some((n, i) => n < this.undoState!.cargo[i]);
       const changed = this.game.cargo
@@ -648,7 +586,7 @@ export class Market {
         );
       p.button("Undo", x + w - 94, cy - 21, 80, 42, undo);
     } else {
-      label(p, "Set a quantity, then tap Buy or Sell.", mid, cy, 17, gold);
+      label(p, "Tap Buy or Sell to trade.", mid, cy, 17, gold);
     }
   }
 

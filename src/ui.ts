@@ -252,7 +252,7 @@ export class Interface extends Control {
         () => this.open("Market"),
       );
     } else if (this.view === "Tavern") {
-      if (this.board.detail) {
+      if (this.board.detail?.intro) {
         const story = this.board.detail;
         const src = story.art === "lantern" ? "./lantern.webp" : "./vara.webp";
         if (this.storyArt.getAttribute("src") !== src) {
@@ -264,7 +264,9 @@ export class Interface extends Control {
       tavern(
         p,
         this.game,
-        !this.board.offer && this.board.detail && this.storyArt.naturalWidth
+        !this.board.offer &&
+          this.board.detail?.intro &&
+          this.storyArt.naturalWidth
           ? this.storyArt
           : this.tavernArt,
         this.atlasArt,

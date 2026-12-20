@@ -1,10 +1,10 @@
-import { offers } from "./jobs";
+import { offers, openFrom, postings, questLimit } from "./jobs";
 export { offers } from "./jobs";
 import { loadDispatch, owned, release, requiredSpace, terms } from "./freight";
 import { forecast } from "./weather";
 import type { Game } from "./game";
 import { marketLetter, rewardSpace, settleMilestone } from "./economy";
-import { date, goods, money, record } from "./world";
+import { date, goods, money, record, type Port } from "./world";
 import {
   stories,
   type Definition,
@@ -91,6 +91,7 @@ export function pickup(g: Game, id: number) {
 }
 function eligible(g: Game, def: Definition) {
   const { active, history, reputation, flags } = g.quests;
+  if (openFrom(g, def.from).length >= questLimit) return false;
   if (active.some((q) => q.key === def.key)) return false;
   // Authored stories are one-shot, including any payments kept on expiry.
   if (!def.repeatable && history.some((q) => q.key === def.key)) return false;
@@ -113,12 +114,24 @@ function eligible(g: Game, def: Definition) {
 export function nextStory(g: Game) {
   return stories.find((s) => eligible(g, s));
 }
+export function questStop(q: Quest) {
+  return q.pickup ?? milestone(q).objective.to;
+}
+
+export function questMarkers(g: Game, port: Port) {
+  const here = g.quests.active.filter((q) => questStop(q) === port);
+  return {
+    story:
+      here.some((q) => q.intro) ||
+      stories.some((s) => s.from === port && eligible(g, s)),
+    job: here.some((q) => !q.intro),
+  };
+}
+
 // Local obligations come first. Hand-ins that can be paid now lead each
 // board, then other steps by deadline, then new stories in author order.
 export function localWork(g: Game): (Quest | Definition)[] {
-  const active = g.quests.active.filter(
-    (q) => (q.pickup ?? milestone(q).objective.to) === g.port,
-  );
+  const active = g.quests.active.filter((q) => questStop(q) === g.port);
   const ready = (q: Quest) => {
     const stage = milestone(q);
     return (
@@ -140,7 +153,14 @@ export function localWork(g: Game): (Quest | Definition)[] {
   ];
 }
 export function tavernJobs(g: Game): (Quest | Definition)[] {
-  return [...localWork(g), ...offers(g)];
+  const outgoing = openFrom(g, g.port).filter(
+    (q) => q.intro && questStop(q) !== g.port,
+  );
+  return [
+    ...localWork(g),
+    ...outgoing,
+    ...postings(g).filter((job) => !("id" in job) || questStop(job) !== g.port),
+  ];
 }
 
 export function accept(g: Game, key: string) {

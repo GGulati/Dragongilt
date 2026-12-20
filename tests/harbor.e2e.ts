@@ -85,6 +85,7 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
   await tap(55, 366);
   await expect(canvas).toHaveAttribute("data-balance", "1358");
   await view("Market");
+  await tap(92, 323); // Preview another order without hiding Undo.
   await tap(337, 814);
   await expect(canvas).toHaveAttribute("data-balance", "1400");
   await press(55, 366);
@@ -94,14 +95,11 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
   });
   await release();
   await expect(canvas).toHaveAttribute("data-balance", "1400");
-  // Releasing on Buy only selects a quantity. Presets and fine tuning are previews too.
-  await dragQuantity(55, 366);
+  // Releasing over Buy selects five lots without committing the trade.
+  await dragQuantity(92, 366);
   await expect(canvas).toHaveAttribute("data-balance", "1400");
   await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,2,2");
-  await tap(247, 814); // 5
-  await tap(355, 814); // +
-  await tap(139, 814); // −
-  await expect(canvas).toHaveAttribute("data-balance", "1400");
+  await tap(355, 814); // The former + control cannot change the order.
   await tap(55, 366);
   await expect(canvas).toHaveAttribute("data-balance", "1180");
   await expect(canvas).toHaveAttribute("data-cargo", "5,0,0,0,2,2");
@@ -423,7 +421,7 @@ test("a full hold, a hungry flight and an on-time tavern delivery", async ({
   await expect(canvas).toHaveAttribute("data-cargo", "1,0,0,2,0,0");
 });
 
-test("a letter, an order and Vara's branching story persist together offline", async ({
+test("a letter and Vara's branching story fill the board and persist offline", async ({
   page,
   context,
 }) => {
@@ -458,8 +456,9 @@ test("a letter, an order and Vara's branching story persist together offline", a
   await view("Tavern");
   await tap(320, 700); // Letter below the story.
   await signContract(page);
-  await tap(320, 798); // Freight.
-  await signContract(page);
+  await tap(320, 700); // The signed letter now opens Details.
+  await expect(canvas).toHaveAttribute("data-contract", "");
+  await tap(52, 516); // Back to Jobs.
   await tap(315, 602); // Read the first job.
   await tap(45, 35); // Back to Jobs.
   await tap(315, 602);
@@ -477,13 +476,17 @@ test("a letter, an order and Vara's branching story persist together offline", a
       await img.decode();
     }
   });
+  await page.keyboard.press("t");
+  await view("Tavern");
+  await tap(320, 798); // No third contract while both slots are filled.
+  await expect(canvas).toHaveAttribute("data-contract", "");
   await fly(136, 325, "Goa");
   await page.keyboard.press("t");
   await view("Tavern");
   await tap(350, 811); // A fourth job is on the next page.
   await tap(45, 810);
   await tap(320, 595); // The ready letter comes first.
-  await expect(canvas).toHaveAttribute("data-balance", "1401");
+  await expect(canvas).toHaveAttribute("data-balance", "1454");
   await tap(315, 591); // The choice moved up to the first slot.
   await tap(192, 723); // File the original.
   await page.reload();
@@ -492,7 +495,7 @@ test("a letter, an order and Vara's branching story persist together offline", a
   await page.keyboard.press("t");
   await view("Tavern");
   await tap(320, 603); // Deliver the story letter.
-  await expect(canvas).toHaveAttribute("data-balance", "1491");
+  await expect(canvas).toHaveAttribute("data-balance", "1544");
   await page.reload();
   await view("Harbor");
   await page.keyboard.press("j");
@@ -511,7 +514,7 @@ test("a letter, an order and Vara's branching story persist together offline", a
     });
   });
   expect(quests).toMatchObject({
-    active: [{ title: "The dyers’ order", due: 5 }],
+    active: [],
     history: [
       {
         title: "A Name in Ink",
@@ -527,7 +530,7 @@ test("a letter, an order and Vara's branching story persist together offline", a
       { title: "A warning to the fleet", result: "Completed" },
     ],
   });
-  await expect(canvas).toHaveAttribute("data-balance", "1491");
+  await expect(canvas).toHaveAttribute("data-balance", "1544");
 });
 
 test("inspect a seal safely, then open it from Cargo and persist the consequences offline", async ({

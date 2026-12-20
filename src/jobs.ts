@@ -2,6 +2,7 @@ import { contract, type Definition } from "./questData";
 import { hash, markets, ports, weight, type Port } from "./world";
 import { forecast } from "./weather";
 import type { Game } from "./game";
+import type { Quest } from "./questSave";
 
 // Keep posting order stable. The destination, quantity and terms are
 // generated separately and printed below the sender’s request.
@@ -127,32 +128,32 @@ export function fee(
   );
 }
 
-// Two independently rotating postings. A route has one mailbag at a time
-// so zero-weight letters cannot be stacked indefinitely for a single flight.
-export function offers(g: Game): Definition[] {
+export const questLimit = 2;
+
+export function openFrom(g: Game, port: Port) {
+  return g.quests.active.filter((q) => q.from === port);
+}
+
+// A signed posting stays in its original slot until the contract closes.
+// Older saves can have more than two jobs or multiple jobs from one slot.
+export function postings(g: Game): (Definition | Quest)[] {
   const { port: from, day, quests } = g;
+  const local = openFrom(g, from);
+  const open = local.filter((q) => !q.intro);
+  if (local.length >= questLimit)
+    return open.sort((a, b) => (a.post ?? "").localeCompare(b.post ?? ""));
   const destinations = ports.filter((p) => p !== from);
-  const mail = destinations.filter(
-    (to) =>
-      !quests.active.some(
-        (q) =>
-          !q.intro &&
-          q.dispatch?.good === null &&
-          q.dispatch.from === from &&
-          q.dispatch.to === to,
-      ),
-  );
+  const signed = open[0];
+  const occupied =
+    signed?.post ?? from + (signed?.dispatch?.good === null ? "/0" : "/1");
   return [0, 1].map((slot) => {
     const post = from + "/" + slot;
+    if (signed && post === occupied) return signed;
     const serial = quests.posts[post] ?? 0;
     const seed = hash(day * 97 + ports.indexOf(from) * 31 + serial * 13);
-    const letter = slot === 0 && mail.length > 0;
-    const to = letter
-      ? mail[seed % mail.length]
-      : destinations[(seed + slot) % destinations.length];
-    const good = letter
-      ? null
-      : (ports.indexOf(from) + ((seed >>> 5) % 4) + (1 - slot)) % 4;
+    const to = destinations[(seed + slot) % destinations.length];
+    const good =
+      slot === 0 ? null : (ports.indexOf(from) + ((seed >>> 5) % 4)) % 4;
     const quantity =
       good === null
         ? 0
@@ -177,4 +178,8 @@ export function offers(g: Game): Definition[] {
       key: post + "/" + day + "/" + serial + "/" + to + "/" + good,
     };
   });
+}
+
+export function offers(g: Game): Definition[] {
+  return postings(g).filter((job) => !("id" in job));
 }
