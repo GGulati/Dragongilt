@@ -4,6 +4,7 @@ import { tavern, tavernState, backFromOffer } from "./tavern";
 import { impactMs, revealMs, stampDurationMs } from "./seal";
 import { localWork } from "./quests";
 import { Journal } from "./journal";
+import { ledger, type Page } from "./ledger";
 import { rumour } from "./economy";
 import { flightView, type FlightSpeed } from "./flight";
 import { Market } from "./market";
@@ -60,6 +61,7 @@ export class Interface extends Control {
   private storyArt = new Image();
   private board!: ReturnType<typeof tavernState>;
   private journal = new Journal();
+  private report?: Page;
   private atlasArt = new Image();
   get flightTime() {
     return this.view === "Flight" ? (this.game.still ? 0 : this.elapsed) : null;
@@ -116,12 +118,23 @@ export class Interface extends Control {
       () => this.redraw(),
       change,
       play,
+      (p, x, cy) => this.ledgerButton(p, x, cy),
     );
     this.isHitTestVisible = false;
     this.isPointerBlocker = false;
   }
   redraw() {
     this.markAsDirty();
+  }
+  private ledgerButton(p: Paint, x: number, cy: number) {
+    const over = p.hit("Ledger", x, cy - 22, 80, 44, () => {
+      this.report = "Prices";
+      this.play("open");
+      this.redraw();
+    });
+    p.frame(x, cy - 17, 80, 34, over ? "#663e2a" : "#1a191bec", gold, 6);
+    p.icon("journal", x + 16, cy, 16);
+    p.text("Ledger", x + 49, cy, 15, cream, "center", "Assistant", 0, 600);
   }
   get contractPane() {
     const offer = this.view === "Tavern" && this.board.offer;
@@ -174,6 +187,7 @@ export class Interface extends Control {
         this.tavernArt = art;
       }
     }
+    this.report = undefined;
     this.market.reset();
     this.hover = "";
     this.page = 0;
@@ -278,6 +292,12 @@ export class Interface extends Control {
         },
         () => this.open("Harbor"),
       );
+    } else if (this.report) {
+      ledger(p, this.game, this.report, (page) => {
+        this.report = page;
+        this.play("tick");
+        this.redraw();
+      });
     } else if (this.view === "Market" || this.view === "Cargo") {
       this.market.draw(p, this.view === "Market", this.destination, () =>
         this.open("Harbor"),
@@ -603,6 +623,7 @@ export class Interface extends Control {
       p.text("Dragongilt", mid, y + ph - 45, 19);
       p.small("The Monsoon Trade", mid, y + ph - 23, 12, cream);
     } else if (name === "Journal") {
+      this.ledgerButton(p, left, y + head / 2);
       this.journal.draw(
         p,
         g,

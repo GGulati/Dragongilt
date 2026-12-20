@@ -40,10 +40,8 @@ export function atlas(
       ? narrow
         ? short
           ? 166
-          : 212
-        : short
-          ? 132
-          : 158
+          : 188
+        : 132
       : narrow
         ? 148
         : short
@@ -159,19 +157,6 @@ export function atlas(
       cost ? "#ffb48f" : "#abe0bf",
       "left",
       "Assistant",
-    );
-  if (!short)
-    p.text(
-      "One ration and one goat per flight day.",
-      left,
-      sy + 55,
-      14,
-      "#c5cfd5",
-      "left",
-      "Assistant",
-      0,
-      600,
-      end - left,
     );
   let label = "Depart",
     price = "",

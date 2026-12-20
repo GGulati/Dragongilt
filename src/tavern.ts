@@ -1,5 +1,4 @@
 import { type Game, date, goods, weight, money } from "./game";
-import { openFrom, questLimit } from "./jobs";
 import { terms } from "./freight";
 import { rewardSpace } from "./economy";
 import { buyRound, roundCost, moraleStep, taverns } from "./crew";
@@ -620,19 +619,10 @@ export function tavern(
     }
     if (inHeader) p.icon("close", right - 14, head, 21);
   }
-  const count = openFrom(g, g.port).length;
-  const slots = count > questLimit ? String(count) : count + "/" + questLimit;
-  p.tabs(
-    ["Jobs · " + slots + " open", "Crew"],
-    state.tab,
-    left,
-    ry - 21,
-    right - left,
-    (tab) => {
-      state.tab = tab;
-      commit("tick");
-    },
-  );
+  p.tabs(["Jobs", "Crew"], state.tab, left, ry - 21, right - left, (tab) => {
+    state.tab = tab;
+    commit("tick");
+  });
   if (state.tab === 1) {
     crewTable(p, g, state, left, right, top, bottom, commit);
     return;
@@ -716,7 +706,7 @@ export function tavern(
     let action: (() => void) | null;
     if (away) {
       label = "Details";
-      line = "Open · " + questStop(q);
+      line = "In Progress · " + questStop(q);
       note = q.pickup
         ? "Collect freight"
         : job.intro
@@ -790,7 +780,7 @@ export function tavern(
       "#35251e",
     );
     const fee = rewardText(m.rewards?.filter((r) => r.kind === "silver"));
-    const badgeW = Math.min(94, available * 0.46);
+    const badgeW = Math.min(away ? 76 : 94, available * 0.46);
     info(line, base, cy + 1, "#14584b", 15, available - badgeW - 5);
     const today = due === g.day;
     p.badge(

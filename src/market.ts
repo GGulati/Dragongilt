@@ -1,7 +1,6 @@
 import { Mail } from "./mail";
 import { entrusted } from "./freight";
 import { average, orderTotal } from "./economy";
-import { ledger, type Page } from "./ledger";
 import {
   goods,
   money,
@@ -44,7 +43,6 @@ function label(
 export class Market {
   private mail: Mail;
   private order?: Order;
-  private report?: Page;
   private page = 0;
   private undoState?: Pick<Game, "cash" | "cargo" | "log" | "books">;
   private skyline = new Image();
@@ -56,6 +54,7 @@ export class Market {
     private redraw: () => void,
     private change: () => void,
     private play: (cue: Cue) => void,
+    private ledgerButton: (p: Paint, x: number, cy: number) => void,
   ) {
     this.mail = new Mail(redraw, () => {
       this.play("work");
@@ -67,7 +66,6 @@ export class Market {
   reset() {
     this.mail.reset();
     this.page = 0;
-    this.report = undefined;
     this.order = undefined;
     this.undoState = undefined;
   }
@@ -406,15 +404,7 @@ export class Market {
     c.shadowBlur = 0;
     const right = x + w - 27,
       cy = y + Math.min(h / 2, 29);
-    const bookX = right - 105;
-    const over = p.hit("Ledger", bookX, cy - 22, 80, 44, () => {
-      this.report = "Prices";
-      this.play("open");
-      this.redraw();
-    });
-    p.frame(bookX, cy - 17, 80, 34, over ? "#663e2a" : "#1a191bec", gold, 6);
-    p.icon("journal", bookX + 16, cy, 16);
-    label(p, "Ledger", bookX + 49, cy, 15, cream);
+    this.ledgerButton(p, right - 105, cy);
     const hot = p.hit("Close", right - 23, cy - 22, 46, 44, close);
     p.ring(right, cy, 17, gold, hot ? "#653e29" : "#170f10ce");
     p.icon("close", right, cy, 20, cream);
@@ -592,14 +582,6 @@ export class Market {
 
   draw(p: Paint, market: boolean, to: Port | null, close: () => void) {
     if (!market && this.mail.draw(p, this.game)) return;
-    if (this.report) {
-      ledger(p, this.game, this.report, (page) => {
-        this.report = page;
-        this.play("tick");
-        this.redraw();
-      });
-      return;
-    }
     const columns = p.w >= 540 ? 3 : 2;
     const w = Math.min(p.w, columns === 3 ? 780 : 490),
       h = Math.min(p.h, columns === 3 ? 784 : 906);
