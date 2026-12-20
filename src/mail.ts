@@ -215,8 +215,8 @@ export class Mail {
       read
         ? "The seal is broken. The job has failed."
         : q.intro
-          ? "Opening ends this story and forfeits the fee."
-          : "Opening fails the job and forfeits the fee.",
+          ? "Opening ends this story and forfeits the reward."
+          : "Opening fails the job and forfeits the reward.",
       cy,
       15,
       cream,

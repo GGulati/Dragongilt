@@ -23,7 +23,7 @@ Visit the **Tavern** in Bombay, Goa or Colombo. Open **Crew** to see how a round
 
 On the **Atlas**, a gold dragon marks an available story or the next step in an active story. A mint journal marks the destination of an accepted regular job. A city can show both.
 
-Tap **Read** on any offer to review the contract. Tap the city at the top or the **Route** row to preview the flight, forecast, supplies and deadline. Tap the cargo, deposit or fee row for its terms. **Back to contract** or **Escape** returns without changing the job or the Trade Atlas. Only **Accept & sign** takes the job and loads any goods. You can read a blocked contract to see what you need before signing.
+Tap **Read** on any offer to review the contract. Tap the city at the top or the **Route** row to preview the flight, forecast, supplies and deadline. Tap the cargo, deposit or **Reward** row for its terms. **Back to contract** or **Escape** returns without changing the job or the Trade Atlas. Only **Accept & sign** takes the job and loads any goods. You can read a blocked contract to see what you need before signing.
 
 **Freight** pays more than a letter on the same route. The sender supplies the goods for both tavern jobs and story deliveries. Leave room for the shipment and the food required for the flight. A deposit depends on your trust in the city where you collect the goods.
 
@@ -33,17 +33,17 @@ Tap **Read** on any offer to review the contract. Tap the city at the top or the
 | 0 to 5 | 25% of base value, rounded up |
 | 6 or more | None |
 
-Tap **Deliver** beside the job at the destination tavern by the end of the due date. A successful hand-in returns the deposit and pays the agreed fee regardless of market prices. For example, a new captain pays a 53-rupee deposit on the first five lots of indigo bound for Colombo. Delivery returns 53 plus the 420-rupee fee. A trusted captain pays nothing up front and receives 420. Both earn the same amount before travel costs.
+Tap **Deliver** beside the job at the destination tavern by the end of the due date. A successful hand-in returns the deposit and pays the agreed reward regardless of market prices. For example, a new captain pays a 53-rupee deposit on the first five lots of indigo bound for Colombo. Delivery returns 53 plus the 420-rupee reward. A trusted captain pays nothing up front and receives 420. Both earn the same amount before travel costs.
 
 Personal goods stay available to trade. Freight is reserved for its customer. Dropping a lot in an emergency leaves the order open and you can buy a replacement. If the deadline passes, the sender reclaims the remaining consignment, keeps the deposit and lowers your trust in both ports. A delivery already in progress in an older save keeps its original terms, including any obligation to source goods yourself.
 
-**Letters** need no space or deposit. Open **Cargo** and tap a sealed envelope to inspect its route, fee and stakes. **Keep sealed** leaves it deliverable. **Break seal** permanently fails the job, forfeits its fee and costs trust at both ends. The merchant’s letter hints at demand for a commodity in another port on a specific date. The Journal keeps the letter. Delays and intervening trades can change the actual return.
+**Letters** need no space or deposit. Open **Cargo** and tap a sealed envelope to inspect its route, reward and stakes. **Keep sealed** leaves it deliverable. **Break seal** permanently fails the job, forfeits its reward and costs trust at both ends. The merchant’s letter hints at demand for a commodity in another port on a specific date. The Journal keeps the letter. Delays and intervening trades can change the actual return.
 
 Sign **A Name in Ink** on the Bombay Jobs board to begin. The untimed passage pays 18 silver rupees on arrival in Goa. Meet Vara at The Pepper Pot and choose a timed delivery. Complete either branch to unlock **The Night School** in Colombo.
 
 Finish **The Night School** to unlock **The Lantern Run** on the Goa Jobs board. You get one attempt. Hand the code to the keeper in Bombay within three days for 48 silver rupees. That starts a six-day deadline to deliver the keeper’s chrysalisk to Colombo. If you lack the deposit or space, return to the Bombay tavern to collect it before time runs out. The final payment includes 284 silver rupees, one lot of rations and one point of reputation. You keep completed payments if a later delivery fails.
 
-Open the **Journal** to see active quests in deadline order. Tap an entry for its next stop, cargo needs, decisions and dated payments. **History** keeps completed, expired and failed quests. **Log** shows trust in each city, recent events and overall reputation. The city that supplied the delivery gains twice as much trust as the destination. Higher fees bring larger changes.
+Open the **Journal** to see active quests in deadline order. Tap an entry for its next stop, cargo needs, decisions and dated payments. **History** keeps completed, expired and failed quests. **Log** shows trust in each city, recent events and overall reputation. The city that supplied the delivery gains twice as much trust as the destination. Larger rewards bring larger changes.
 
 Use the pause or play icon to stop and resume. Choose **1×**, **2×** or **4×** to set the travel speed and resume immediately. Flights start at 1×. Reloading a flight or flying with reduced motion starts paused.
 
@@ -66,7 +66,7 @@ npm run dev
 
 The site uses TypeScript, Babylon.js and Babylon GUI. The interface draws into a single engine texture on demand. The illustrated harbors use a fixed camera with a shallow dragon mesh and animated shader effects. In flight, Asha and the rider use a painted relief with separate articulated wing meshes. The flight scene loads when the Atlas opens and shares the harbor’s Babylon.js scene. The simulation in `src/game.ts`, `src/weather.ts`, `src/world.ts`, `src/economy.ts` and `src/crew.ts` has no rendering dependencies. Forecasts are deterministic by route and day. The saved flight includes the storm outcome, elapsed days and food cost.
 
-Define stories in `src/questData.ts`. The board in `src/jobs.ts` generates postings from the city, day and saved counters. Its fees account for forecast duration, storm risk, weight, value and potential trading margin. `src/freight.ts` tracks reserved lots and refundable deposits separately from the cost of personal inventory.
+Define stories in `src/questData.ts`. The board in `src/jobs.ts` generates postings from the city, day and saved counters. Its rewards account for forecast duration, storm risk, weight, value and potential trading margin. `src/freight.ts` tracks reserved lots and refundable deposits separately from the cost of personal inventory.
 
 A tavern job has one milestone. Stories can link several by ID, starting with the first in the list. Each milestone has an arrival, choice or delivery objective and can specify a deadline, rewards, consequences and a next milestone. Choice options can direct the player to different milestones. A successor quest declares its prerequisites and waits for the player to accept it.
 

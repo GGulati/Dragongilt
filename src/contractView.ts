@@ -75,7 +75,6 @@ function commission(g: Game, job: Definition) {
       cargo?.description ??
       "Please bring this shipment to the destination below.",
     fee: rewardText(m.rewards),
-    feeLabel: cargo ? "Delivery fee" : "Arrival fee",
     reason: blocked(g, m),
     trip: route(g, d.to),
   };
@@ -365,7 +364,7 @@ function documentView(
       a.deposit ? "Refundable deposit" : "Deposit",
       a.deposit ? money(a.deposit) : "None",
     ],
-    ["fee", a.feeLabel, a.fee],
+    ["fee", "Reward", a.fee],
   ];
   fields.forEach(([topic, label, value], i) => {
     const cy = rows + (i + 0.5) * rowH;
@@ -636,7 +635,7 @@ function explain(
     cargo: {
       title: a.item,
       body: a.mail
-        ? "The seal is your bond. Break it and you forfeit the fee and the trust of both ports."
+        ? "The seal is your bond. Break it and you forfeit the reward and the trust of both ports."
         : a.kg
           ? "The guild supplies the goods. They’re yours to carry, never to sell. " +
             (a.trip.kg
@@ -650,18 +649,18 @@ function explain(
       ],
     },
     fee: {
-      title: a.feeLabel,
+      title: "Reward",
       body: a.arrival
-        ? "You earn this payment when you land in " +
+        ? "You earn this reward when you land in " +
           a.to +
           ". The next stage has its own terms."
         : "Deliver at the " +
           a.to +
           " tavern by the end of " +
           dateLabel(a.due) +
-          ". The fee is fixed, even if prices change." +
+          ". The reward is fixed, even if prices change." +
           (a.deposit ? " You also get your deposit back." : ""),
-      rows: [["Agreed fee", a.fee]],
+      rows: [["Reward", a.fee]],
     },
   };
   const { title, body, rows } = details[topic];
