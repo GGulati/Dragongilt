@@ -89,6 +89,12 @@ For example, an egg might hatch during a courier job. The quest can branch into 
 
 **Independence check.** Raise identical eggs with the same care and elapsed days, once with a courier quest and once without. Abandon the quest, save and reload. Both dragons should reach the same milestones and retain the same traits.
 
+### Branching conversations
+
+Use the dialogue choices in *Dragon Age* as a reference for conversations with Asha, tavern keepers and other characters. Let the captain choose a topic, ask follow-up questions and leave the conversation at any time. Characters can respond to earlier choices, local trust and current quests.
+
+**First playable check.** Ask Asha about a trade route, then ask a tavern keeper about work at the destination. Let the captain review the terms and walk away without accepting a job.
+
 ## Later phases
 
 - **2.3 Encounters** moves out of Phase 2. Defer the encounter system and narrative events, including pirates, wild dragons, rescues and inspections.

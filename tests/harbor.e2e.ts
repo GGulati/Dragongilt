@@ -195,7 +195,7 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
   await tones();
   await tap(750, 327);
   await view("Dragon");
-  await tap(130, 210);
+  await tap(683, 566); // Return to port directly from Asha’s advice.
   await view("Harbor");
   await tap(1200, 696);
   await view("Atlas");

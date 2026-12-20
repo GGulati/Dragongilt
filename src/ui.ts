@@ -54,7 +54,6 @@ export class Interface extends Control {
   hover = "";
   hits: Hit[] = [];
   lostSave = false;
-  page = 0;
   private market: Market;
   private goodsArt = new GoodsArt(() => this.redraw());
   private tavernArt = new Image();
@@ -190,7 +189,6 @@ export class Interface extends Control {
     this.report = undefined;
     this.market.reset();
     this.hover = "";
-    this.page = 0;
     if (view === "Atlas") this.destination = null;
     if (view === "Atlas" || view === "Tavern") {
       if (!this.atlasArt.src) {
@@ -639,17 +637,11 @@ export class Interface extends Control {
         },
       );
     } else {
-      const lines = this.page
-        ? [
-            "Word from the docks, Captain.",
-            rumour(g),
-            "Check the Ledger before we fly.",
-          ]
-        : [
-            "My eggshell is in that chest.",
-            "Your creditors can have the silver.",
-            "The shell belongs to me.",
-          ];
+      const lines = [
+        "Word from the docks, Captain.",
+        rumour(g),
+        "Check the Ledger before we fly.",
+      ];
       p.small("Indigo dragon", mid, y + 86, 12);
       p.badge("Companion", mid, y + 114, 108);
       lines.forEach((s, i) =>
@@ -661,18 +653,12 @@ export class Interface extends Control {
         ),
       );
       p.button(
-        this.page ? "Return to port" : "Ask about trade",
+        "Return to port",
         left,
         y + ph - 74,
         right - left,
         47,
-        () => {
-          if (this.page) this.open("Harbor");
-          else {
-            this.page++;
-            this.redraw();
-          }
-        },
+        close,
         true,
       );
     }

@@ -4,7 +4,7 @@ A single-player trading game for mobile and desktop browsers. Start with 1,400 s
 
 ## Play
 
-Tap a control or use **M** for Market, **C** for Cargo, **J** for Journal, **T** for Tavern, **D** for Asha, **A** for Atlas and **Escape** to return. Cargo shows the lots aboard and lets you inspect sealed letters. All buying and selling happens in Market. In Market, tap **Buy** or **Sell** to trade one lot. For larger orders, tap or drag the slider on a good to select the quantity. The buttons show the total for the selected quantity, including price changes between lots. Only tapping **Buy** or **Sell** commits the order. The quantity then resets to one. Undo reverses the last order while the Market stays open, including changes to stock and profit.
+Tap a control or use **M** for Market, **C** for Cargo, **J** for Journal, **T** for Tavern, **D** for Asha, **A** for Atlas and **Escape** to return. Asha shares a trade tip as soon as you talk to her. Cargo shows the lots aboard and lets you inspect sealed letters. All buying and selling happens in Market. In Market, tap **Buy** or **Sell** to trade one lot. For larger orders, tap or drag the slider on a good to select the quantity. The buttons show the total for the selected quantity, including price changes between lots. Only tapping **Buy** or **Sell** commits the order. The quantity then resets to one. Undo reverses the last order while the Market stays open, including changes to stock and profit.
 
 Each port has its own stock. Scarce goods get more expensive and surpluses drive prices down. Local producers and buyers adjust supplies every game day. Cargo shows the average cost of each stack. Open the **Ledger** from the Journal, Market or Cargo to see the last prices you saw at each port and a rumour about current demand. Check **Voyages** to compare the last six passages. Each row counts sales and quest payments at the arrival port until the next departure. Net per day deducts the cost of goods sold, delivered or abandoned, crew rounds and food consumed, then divides by elapsed travel days, including foraging. Starting supplies and goods from older saves use local purchase prices as their opening cost.
 
@@ -53,7 +53,7 @@ The game saves automatically in this browser using IndexedDB. Clearing site data
 
 ## Roadmap
 
-[Phase 2](ROADMAP.md) covers flight, weather, the dynamic economy, shortages, tavern jobs and branching stories. The [Phase 2 backlog](ROADMAP.md#phase-2-backlog) covers an independent simulation for hatching, raising and evolving a dragon. Encounters remain deferred.
+[Phase 2](ROADMAP.md) covers flight, weather, the dynamic economy, shortages, tavern jobs and branching stories. The [Phase 2 backlog](ROADMAP.md#phase-2-backlog) includes raising a dragon from an egg and [branching conversations](ROADMAP.md#branching-conversations) with Asha, tavern keepers and other characters. Encounters remain deferred.
 
 ## Develop
 
