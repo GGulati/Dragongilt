@@ -19,7 +19,7 @@ The Atlas shows wind conditions and estimated flight time. A storm diversion add
 
 ## Tavern and Journal
 
-Visit the **Tavern** in Bombay, Goa or Colombo. Open **Crew** to see how a round will affect morale. Each round costs 18 silver rupees and restores up to 25 morale. The **Jobs** board lists ready deliveries first, then other local steps, then new stories. You can have two quests in progress from each city, including story quests. Once both slots are full, that city stops offering new work. You can still make deliveries there and take jobs from other cities. Signed jobs stay marked **In Progress** at their original tavern until you complete them, miss the deadline or break a seal. Tap **Details** to check the next stop. Only unsigned offers change each day.
+Visit the **Tavern** in Bombay, Goa or Colombo. The header shows your **Trust** in that city and your overall **Reputation**. Open **Crew** to see how a round will affect morale. Each round costs 18 silver rupees and restores up to 25 morale. The **Jobs** board lists ready deliveries first, then other local steps, then new stories. You can have two quests in progress from each city, including story quests. Once both slots are full, that city stops offering new work. You can still make deliveries there and take jobs from other cities. Signed jobs stay marked **In Progress** at their original tavern until you complete them, miss the deadline or break a seal. Tap **Details** to check the next stop. Only unsigned offers change each day.
 
 On the **Atlas**, a gold dragon marks an available story or the next step in an active story. A mint journal marks the destination of an accepted regular job. A city can show both.
 

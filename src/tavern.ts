@@ -231,7 +231,11 @@ export function tavern(
   const side = split ? w - width : 0;
   const x = split ? side : (w - width) / 2;
   const compact = h < 490;
-  const panel = compact ? Math.min(321, h - 12) : Math.min(430, h * 0.75);
+  const standingHeight = 28;
+  const panel = Math.min(
+    h - 6,
+    (compact ? 321 : Math.min(430, h * 0.75)) + standingHeight,
+  );
   const y = split ? (h - panel) / 2 : h - panel;
   const left = x + 16,
     right = x + width - 16,
@@ -307,7 +311,32 @@ export function tavern(
       400,
       78,
     );
-  const ry = y + (compact ? 74 : 102);
+  const ry = y + (compact ? 74 : 102) + standingHeight;
+  const standingY = ry - 28 - standingHeight / 2 - 3;
+  const trust = g.quests.trust[g.port];
+  p.pair(
+    "Trust in " + g.port,
+    String(trust),
+    left,
+    mid - 12,
+    standingY,
+    15,
+    cream,
+    trust < 0 ? coral : mint,
+    0.74,
+  );
+  p.line(mid, standingY - 8, mid, standingY + 8, "#bc965b77");
+  p.pair(
+    "Reputation",
+    String(g.quests.reputation),
+    mid + 12,
+    right,
+    standingY,
+    15,
+    cream,
+    gold,
+    0.7,
+  );
   p.line(left, ry - 28, right, ry - 28, "#bc965b77");
   const bottom = y + panel - 12;
   const top = ry + 31;
