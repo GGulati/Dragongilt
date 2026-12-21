@@ -54,7 +54,6 @@ export class Market {
     private redraw: () => void,
     private change: () => void,
     private play: (cue: Cue) => void,
-    private ledgerButton: (p: Paint, x: number, cy: number) => void,
   ) {
     this.mail = new Mail(redraw, () => {
       this.play("work");
@@ -374,7 +373,7 @@ export class Market {
         g.port,
         date(g),
         x + 16,
-        x + Math.min(238, w - 141),
+        x + Math.min(238, w - 56),
         y + h * 0.26,
         h < 75 ? 14 : 16,
         gold,
@@ -404,7 +403,6 @@ export class Market {
     c.shadowBlur = 0;
     const right = x + w - 27,
       cy = y + Math.min(h / 2, 29);
-    this.ledgerButton(p, right - 105, cy);
     const hot = p.hit("Close", right - 23, cy - 22, 46, 44, close);
     p.ring(right, cy, 17, gold, hot ? "#653e29" : "#170f10ce");
     p.icon("close", right, cy, 20, cream);
@@ -641,7 +639,7 @@ export class Market {
     if (market) this.receipt(p, x, bottom, w, footer);
     if (paging) {
       const a = market ? x + 91 : x + 12;
-      const b = market ? x + w - 141 : x + w - 12;
+      const b = market ? x + w - 56 : x + w - 12;
       const cy = market ? y + head / 2 : bottom + footer / 2;
       const buttonW = market ? 40 : 56;
       for (const dir of [-1, 1]) {

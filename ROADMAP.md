@@ -21,9 +21,9 @@ Use elapsed game days from the flight simulation to replenish local inventories 
 
 - Let local stock, shortages, surpluses and player trades affect prices. Show the full order price as the player adjusts the quantity slider. Trade only on Buy or Sell.
 - Track average purchase cost and realized profit. Keep Cargo read-only.
-- Show last-known prices and their dates for ports the player has visited. Keep rumours out of the Ledger. Tavern regulars know local orders and incoming supplies. Asha hears older news from courier dragons arriving from other cities.
+- Show last-known prices and their dates under Prices in the Journal. Tavern regulars know local orders and incoming supplies. Asha hears older news from courier dragons arriving from other cities.
 
-**Trading check.** From a new game, take five indigo lots to Goa, sell them and bring four pepper lots back to Bombay. Sell the pepper and open the Ledger’s Voyages tab. With 12 silver rupees of food consumed each way, the two one-day legs net 56 and 60 silver rupees respectively.
+**Trading check.** From a new game, take five indigo lots to Goa, sell them and bring four pepper lots back to Bombay. Sell the pepper and open Prices in the Journal. Check that Bombay shows today’s prices, Goa shows prices from the last visit and Colombo is marked unvisited.
 
 ### Third · 2.4 Dragon fatigue, crew morale and taverns
 

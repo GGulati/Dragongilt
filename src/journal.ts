@@ -9,13 +9,89 @@ import {
   type Quest,
   type PastQuest,
 } from "./quests";
-import { Paint, cream, gold, ink, silver } from "./paint";
+import { Paint, cream, gold, silver } from "./paint";
 import { taverns } from "./crew";
 
 const shortDate = (day: number) => date({ day }, false);
 const mint = "#a8e0c6",
   coral = "#ffb88c";
 type Entry = Quest | PastQuest;
+
+function portPrices(
+  p: Paint,
+  g: Game,
+  left: number,
+  right: number,
+  top: number,
+  bottom: number,
+) {
+  const width = right - left;
+  const narrow = width < 370;
+  const nameWidth = narrow ? 80 : 123;
+  const column = (width - nameWidth) / ports.length;
+  const header = bottom - top < 250 ? 55 : 71;
+  const row = (bottom - top - header) / goods.length;
+  const center = (i: number) => left + nameWidth + column * (i + 0.5);
+  const offset = column * 0.22;
+  const rule = "#bc965b55";
+  const size = narrow ? 14 : 16;
+  const price = (value: number, x: number, y: number, color: string) =>
+    p.text(
+      String(value || "–"),
+      x,
+      y,
+      size + 1,
+      color,
+      "center",
+      "Assistant",
+      0,
+      600,
+    );
+  const dateY = top + header * 0.46;
+  const labelsY = top + header * 0.8;
+  p.text("Last seen", left, dateY, size, gold, "left", "Assistant");
+  p.text("Rupees / lot", left, labelsY, size, silver, "left", "Assistant");
+  ports.forEach((port, j) => {
+    const x = center(j);
+    const visit = g.books.visits[port];
+    const here = port === g.port;
+    p.text(port, x, top + header * 0.16, narrow ? 16 : 19, here ? gold : cream);
+    p.text(
+      visit ? date(visit, false, narrow ? "short" : "long") : "Unvisited",
+      x,
+      dateY,
+      size - 1,
+      here ? mint : silver,
+      "center",
+      "Assistant",
+      0,
+      600,
+      column - 5,
+    );
+    if (visit) {
+      p.text("Buy", x - offset, labelsY, size, cream, "center", "Assistant");
+      p.text("Sell", x + offset, labelsY, size, mint, "center", "Assistant");
+    }
+    p.line(x - column / 2, top + 2, x - column / 2, bottom, rule);
+  });
+  goods.forEach((name, i) => {
+    const y = top + header + i * row;
+    const cy = y + row / 2;
+    p.line(left, y, right, y, rule);
+    if (!narrow) p.icon(name, left + 10, cy, Math.min(20, row - 4));
+    p.text(name, left + (narrow ? 0 : 26), cy, narrow ? 16 : 18, cream, "left");
+    ports.forEach((port, j) => {
+      const x = center(j);
+      const visit = g.books.visits[port];
+      if (!visit) {
+        p.text("—", x, cy, size, "#8293a1");
+        return;
+      }
+      price(visit.buy[i], x - offset, cy, cream);
+      price(visit.sell[i], x + offset, cy, mint);
+    });
+  });
+}
 
 function status(q: Entry) {
   if ("result" in q) return shortDate(q.ended);
@@ -70,7 +146,7 @@ export class Journal {
     const info = (s: string, py: number, color = cream, size = 16) =>
       p.text(s, mid, py, size, color, "center", "Assistant", 0, 600, width);
     p.tabs(
-      ["Active", "History", "Log"],
+      ["Active", "History", "Prices", "Log"],
       this.tab,
       left,
       y,
@@ -290,6 +366,11 @@ export class Journal {
     }
 
     if (this.tab === 2) {
+      portPrices(p, g, left, right, top, bottom);
+      return;
+    }
+
+    if (this.tab === 3) {
       const lines = g.log.length
         ? g.log
         : [

@@ -45,10 +45,14 @@ export function record(g: { log: string[] }, line: string) {
   g.log = [line, ...g.log].slice(0, 5);
 }
 
-export function date(g: { day: number }, includeYear = true) {
+export function date(
+  g: { day: number },
+  includeYear = true,
+  month: "long" | "short" = "long",
+) {
   return new Date(Date.UTC(1805, 5, g.day + 1)).toLocaleDateString("en-GB", {
     day: "numeric",
-    month: "long",
+    month,
     year: includeYear ? "numeric" : undefined,
     timeZone: "UTC",
   });

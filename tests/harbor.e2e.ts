@@ -11,8 +11,51 @@ async function signContract(page: Page) {
 declare global {
   interface Window {
     tones: number[];
+    painted: Set<string>;
   }
 }
+
+test("the Journal shows last-seen prices directly after an offline reload", async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    window.painted = new Set();
+    const draw = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (...args) {
+      window.painted.add(args[0]);
+      draw.apply(this, args);
+    };
+  });
+  await page.goto("/Dragongilt/");
+  const canvas = page.locator("canvas");
+  await expect(canvas).toHaveAttribute("data-view", "Harbor");
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await page.keyboard.press("c");
+  await expect(canvas).toHaveAttribute("data-view", "Cargo");
+  await page.keyboard.press("m");
+  await expect(canvas).toHaveAttribute("data-view", "Market");
+  await page.touchscreen.tap(55, 366);
+  await expect(canvas).toHaveAttribute("data-balance", "1358");
+  expect(await page.evaluate(() => window.painted.has("Ledger"))).toBe(false);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(canvas).toHaveAttribute("data-view", "Harbor");
+  await page.keyboard.press("j");
+  await page.waitForFunction(() => window.painted.has("Prices"));
+  await page.touchscreen.tap(235, 273);
+  await page.waitForFunction(() => window.painted.has("Last seen"));
+  const text = await page.evaluate(() => [...window.painted]);
+  expect(text).toEqual(
+    expect.arrayContaining(["1 Jun", "Unvisited", "Buy", "Sell", "43", "39"]),
+  );
+  expect(text).not.toContain("Ledger");
+  expect(text).not.toContain("Voyages");
+  await page.touchscreen.tap(316, 273);
+  await page.waitForFunction(() => window.painted.has("1 JUNE 1805"));
+});
+
 test("touch trade, atlas, local autosave, offline reload and isolated previews", async ({
   page,
   context,
@@ -164,9 +207,6 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
     (await tones()).filter((f) => f === 1175 || f === 880 || f === 1760),
   ).toEqual([880, 1175, 1760]);
   await expect(canvas).toHaveAttribute("data-balance", "1462");
-  await tap(293, 29); // Ledger
-  await tap(194, 82); // Voyages
-  await tap(364, 82); // Back to Market
   await tap(337, 814); // Undo the sale, including the change in local prices.
   await expect(canvas).toHaveAttribute("data-balance", "923");
   await tradeToLimit(141, "923");
