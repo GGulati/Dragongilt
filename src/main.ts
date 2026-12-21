@@ -21,8 +21,10 @@ async function start() {
   });
   const world = harbor(engine);
   const sound = new Sound();
+  const demo = document.getElementById("city");
   const db = await openDB(
-    "dragongilt:" + new URL(".", location.href).pathname,
+    (demo ? "dragongilt-city:" : "dragongilt:") +
+      new URL(".", location.href).pathname,
     1,
     {
       upgrade(d) {
@@ -70,6 +72,9 @@ async function start() {
       ui.redraw();
     },
   );
+  const city =
+    demo && (await import("./city")).cityView(demo, canvas, world.scene, ui);
+  ui.cityDemo = !!city;
   ui.lostSave = !db;
   gui.addControl(ui);
   function resize() {
@@ -309,7 +314,13 @@ async function start() {
     }
     if (!fade) ui.updateFlight(elapsed / 1000);
     ui.updateTavern(now);
-    world.draw(time, game, ui.flightTime);
+    const aerial =
+      !!city &&
+      ui.view !== "Flight" &&
+      ui.view !== "Atlas" &&
+      ui.view !== "Tavern";
+    city?.draw(time, aerial);
+    world.draw(time, game, ui.flightTime, aerial);
     canvas.dataset.view = ui.view;
     canvas.dataset.contract = ui.contractPane;
     canvas.dataset.port = game.port;

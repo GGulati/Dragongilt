@@ -4,6 +4,8 @@ A single-player trading game for mobile and desktop browsers. Start with 1,400 s
 
 ## Play
 
+[Try the 3D city demo](https://ggulati.github.io/Dragongilt/city.html). It has its own save. Tap a building or its label to enter. Drag sideways to rotate or vertically to tilt. Pinch, scroll or use **+** and **−** to zoom. Drag while zoomed in to pan. The eye toggles the labels and outlines. Use the four corners button or **0** to reset the camera. **Exit demo** returns to your regular game.
+
 Tap a control or use **M** for Market, **C** for Cargo, **J** for Journal, **T** for Tavern, **D** for Asha, **A** for Atlas, **P** for Palace or Manor, **B** for Bank, **W** for Warehouse and **Escape** to return. Asha trades gossip with courier dragons from other cities. She tells you what sold well when a courier left and how old the news is. Winds and storms can delay it. Cargo shows the lots aboard and lets you inspect sealed letters. In Market, tap **Buy** or **Sell** to trade one lot. For larger orders, tap or drag the slider on a good to select the quantity. The buttons show the total for the selected quantity, including price changes between lots. Only tapping **Buy** or **Sell** commits the order. The quantity then resets to one. Undo reverses the last order while the Market stays open, including changes to stock and profit.
 
 **Trade routes.** Bombay exports indigo, Goa exports pepper and Colombo exports cinnamon and chrysalisk. The first two ports form the domestic route. On a good run, aim for 25–50% markup on coastal specialties and 100% or more on international specialties. A Market receipt measures gain or loss against the cost of the lots sold, before food. A large order or a crowded market can erase the opportunity.

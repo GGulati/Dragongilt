@@ -57,6 +57,7 @@ export class Interface extends Control {
   private destination: Port | null = null;
   hover = "";
   hits: Hit[] = [];
+  cityDemo = false;
   lostSave = false;
   readonly market: Market;
   private goodsArt = new GoodsArt(() => this.redraw());
@@ -289,7 +290,7 @@ export class Interface extends Control {
         this.open("Harbor"),
       );
     } else if (this.view !== "Flight") {
-      this.harbor(p);
+      if (!this.cityDemo) this.harbor(p);
       if (this.view !== "Harbor") {
         p.hits = [];
         this.panel(p, this.view);
