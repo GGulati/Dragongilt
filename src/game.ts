@@ -18,6 +18,7 @@ import {
   money,
   roostWage,
   record,
+  type LogEntry,
   type Port,
 } from "./world";
 import {
@@ -49,7 +50,7 @@ export function begin() {
     cargo,
     books: openBooks("Bombay", 0, cargo),
     courierStock: [] as Record<Port, number[]>[],
-    log: [] as string[],
+    log: [] as LogEntry[],
     muted: false,
     still: false,
   };
@@ -65,9 +66,11 @@ export function restore(saved?: Save): Game {
   if (!saved) return begin();
   // Old journals store completed trades as display strings.
   const log = saved.log.map((line) =>
-    line.replace(/£([\d,]+)/g, (_, amount: string) =>
-      money(Number(amount.replaceAll(",", ""))),
-    ),
+    typeof line === "string"
+      ? line.replace(/£([\d,]+)/g, (_, amount: string) =>
+          money(Number(amount.replaceAll(",", ""))),
+        )
+      : line,
   );
   if (saved.cargo.length === rations) {
     const days = Math.min(

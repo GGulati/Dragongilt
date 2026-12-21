@@ -1,6 +1,7 @@
 import { letterText } from "./letter";
 import { date, ports, goods, money, type Game } from "./game";
 import {
+  journalLog,
   missing,
   milestone,
   rewardText,
@@ -140,13 +141,13 @@ export class Journal {
   ) {
     const width = right - left,
       mid = (left + right) / 2;
-    const { active, history } = g.quests;
+    const { active } = g.quests;
     const top = y + 54;
     const height = bottom - top;
     const info = (s: string, py: number, color = cream, size = 16) =>
       p.text(s, mid, py, size, color, "center", "Assistant", 0, 600, width);
     p.tabs(
-      ["Active", "History", "Prices", "Log"],
+      ["Quests", "Prices", "Log"],
       this.tab,
       left,
       y,
@@ -365,88 +366,94 @@ export class Journal {
       return;
     }
 
-    if (this.tab === 2) {
+    if (this.tab === 1) {
       portPrices(p, g, left, right, top, bottom);
       return;
     }
 
-    if (this.tab === 3) {
-      const lines = g.log.length
-        ? g.log
-        : [
-            "Our first voyage",
-            "Buy indigo in Bombay.",
-            "Sell it in Goa for a profit.",
-            "Bring pepper home to Bombay.",
-            "Pack one lot of each food per day.",
-          ];
-      p.small(date(g), mid, top + 10);
+    const log = this.tab === 2;
+    const list: (Entry | string)[] = log
+      ? journalLog(g)
+      : [...active].sort((a, b) => (a.due ?? Infinity) - (b.due ?? Infinity));
+    if (log) {
+      p.pair(date(g), money(g.cash), left, right, top + 9, 17, cream, gold);
       info(
         "Reputation   " +
           ports
             .map((port) => port + " " + g.quests.reputation[port])
             .join("   "),
-        top + 33,
+        top + 31,
         gold,
         15,
       );
-      lines.forEach((s, i) =>
-        p.text(
-          s.replace(/\s*·\s*/g, ", "),
-          mid,
-          top + 49 + ((i + 0.5) * (height - 80)) / 5,
-          19,
-          cream,
-          "center",
-          "EB Garamond",
-          0,
-          400,
-          width,
-        ),
+      p.line(left, top + 44, right, top + 44, "#bc965b55");
+      if (!list.length) {
+        const tips = [
+          "Our first voyage",
+          "Buy indigo in Bombay.",
+          "Sell it in Goa for a profit.",
+          "Bring pepper home to Bombay.",
+          "Pack one lot of each food per day.",
+        ];
+        tips.forEach((s, i) =>
+          p.text(
+            s,
+            mid,
+            top + 48 + ((i + 0.5) * (height - 48)) / tips.length,
+            19,
+            i ? cream : gold,
+            "center",
+            "EB Garamond",
+            0,
+            400,
+            width,
+          ),
+        );
+        return;
+      }
+    } else if (!list.length) {
+      p.icon("letter", mid, top + height * 0.14, 31);
+      p.text("No quests in progress", mid, top + height * 0.32, 23);
+      info("Visit the tavern to find work.", top + height * 0.32 + 27, silver);
+      p.button(
+        "Visit tavern",
+        left,
+        bottom - 44,
+        width,
+        44,
+        () => visit(),
+        true,
       );
-      info(money(g.cash, true), bottom - 14, gold);
       return;
     }
 
-    const list: Entry[] =
-      this.tab === 1
-        ? history
-        : [...active].sort((a, b) => (a.due ?? Infinity) - (b.due ?? Infinity));
-    if (!list.length) {
-      p.icon(this.tab ? "journal" : "letter", mid, top + height * 0.14, 31);
-      p.text(
-        this.tab ? "No history yet" : "No active quests",
-        mid,
-        top + height * 0.32,
-        23,
-      );
-      info(
-        this.tab
-          ? "Completed and expired quests appear here."
-          : "Visit the tavern to find work.",
-        top + height * 0.32 + 27,
-        silver,
-      );
-      if (!this.tab) {
-        p.button(
-          "Visit tavern",
-          left,
-          bottom - 44,
-          width,
-          44,
-          () => visit(),
-          true,
-        );
-      }
-      return;
-    }
-    const size = Math.max(1, Math.floor((height - 48) / 72));
+    const start = log ? top + 48 : top;
+    const available = bottom - start;
+    const minRow = log ? 46 : 72;
+    const footer = log && list.length * minRow <= available ? 0 : 48;
+    const size = Math.max(1, Math.floor((available - footer) / minRow));
     const pages = Math.ceil(list.length / size);
     this.page = Math.min(this.page, pages - 1);
-    const slot = Math.min(100, (height - 48) / size);
+    const slot = Math.min(log ? 64 : 100, (available - footer) / size);
     list.slice(this.page * size, (this.page + 1) * size).forEach((item, i) => {
-      const ty = top + i * slot,
+      const ty = start + i * slot,
         cy = ty + (slot - 6) / 2;
+      if (typeof item === "string") {
+        p.text(
+          item.replace(/\s*·\s*/g, ", "),
+          left + 8,
+          cy,
+          18,
+          silver,
+          "left",
+          "EB Garamond",
+          0,
+          400,
+          width - 16,
+        );
+        if (i > 0) p.line(left, ty - 3, right, ty - 3, "#bc965b44");
+        return;
+      }
       const hot = p.hit("Quest " + item.id, left, ty, width, slot - 6, () => {
         this.detail = item;
         this.receiptPage = 0;
@@ -461,7 +468,6 @@ export class Journal {
         "#936e40",
         6,
       );
-      const m = milestone(item);
       const past = "result" in item;
       const hint = past
         ? item.result !== "Completed"
@@ -472,21 +478,22 @@ export class Journal {
           : gold;
       const rewards = past
         ? item.entries.flatMap((e) => e.rewards ?? [])
-        : m.rewards;
+        : milestone(item).rewards;
       const amount = rewardText(rewards?.filter((r) => r.kind === "silver"));
       const x = left + 11,
-        end = right - 11;
+        end = right - (past ? 30 : 11);
+      if (past) p.text("›", right - 14, cy, 24, gold);
       p.text(
         item.title,
         x,
-        cy - 14,
-        21,
+        cy - (past ? 9 : 14),
+        past ? 18 : 21,
         cream,
         "left",
         "EB Garamond",
         0,
         400,
-        width - (past ? 102 : 126),
+        width - (past ? (amount ? 111 : 44) : 126),
       );
       if (!past)
         p.text(
@@ -501,8 +508,7 @@ export class Journal {
           600,
           100,
         );
-      if (amount)
-        p.text(amount, end, cy + (past ? -14 : 13), 18, gold, "right");
+      if (amount) p.text(amount, end, cy + (past ? -9 : 13), 18, gold, "right");
       const state = shipment(g, item);
       if (state)
         p.badge(
@@ -515,14 +521,14 @@ export class Journal {
       p.text(
         past ? resultLine(item) : progress(item),
         x,
-        cy + 13,
+        cy + (past ? 10 : 13),
         width < 295 ? 14 : 16,
         past ? hint : silver,
         "left",
         "Assistant",
         0,
         600,
-        width - (past ? 22 : state ? 170 : 99),
+        width - (past ? 44 : state ? 170 : 99),
       );
     });
     if (pages > 1) {
@@ -544,7 +550,7 @@ export class Journal {
         );
       }
       info(this.page + 1 + " / " + pages, bottom - 22, gold);
-    } else
+    } else if (!log)
       p.pair(
         shortDate(g.day),
         "Tap a quest for details",

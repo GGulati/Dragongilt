@@ -15,11 +15,7 @@ declare global {
   }
 }
 
-test("the Journal shows last-seen prices directly after an offline reload", async ({
-  page,
-  context,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+async function trackJournal(page: Page) {
   await page.addInitScript(() => {
     window.painted = new Set();
     const draw = CanvasRenderingContext2D.prototype.fillText;
@@ -28,6 +24,14 @@ test("the Journal shows last-seen prices directly after an offline reload", asyn
       draw.apply(this, args);
     };
   });
+}
+
+test("the Journal shows last-seen prices directly after an offline reload", async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await trackJournal(page);
   await page.goto("/Dragongilt/");
   const canvas = page.locator("canvas");
   await expect(canvas).toHaveAttribute("data-view", "Harbor");
@@ -44,7 +48,7 @@ test("the Journal shows last-seen prices directly after an offline reload", asyn
   await expect(canvas).toHaveAttribute("data-view", "Harbor");
   await page.keyboard.press("j");
   await page.waitForFunction(() => window.painted.has("Prices"));
-  await page.touchscreen.tap(235, 273);
+  await page.touchscreen.tap(195, 273);
   await page.waitForFunction(() => window.painted.has("Last seen"));
   const text = await page.evaluate(() => [...window.painted]);
   expect(text).toEqual(
@@ -52,8 +56,13 @@ test("the Journal shows last-seen prices directly after an offline reload", asyn
   );
   expect(text).not.toContain("Ledger");
   expect(text).not.toContain("Voyages");
-  await page.touchscreen.tap(316, 273);
-  await page.waitForFunction(() => window.painted.has("1 JUNE 1805"));
+  expect(text).toContain("Quests");
+  expect(text).not.toContain("Active");
+  expect(text).not.toContain("History");
+  await page.touchscreen.tap(303, 273);
+  await page.waitForFunction(() =>
+    window.painted.has("Bought 1 × Indigo for 42"),
+  );
 });
 
 test("touch trade, atlas, local autosave, offline reload and isolated previews", async ({
@@ -536,10 +545,24 @@ test("a letter and Vara's branching story fill the board and persist offline", a
   await view("Tavern");
   await tap(320, 603); // Deliver the story letter.
   await expect(canvas).toHaveAttribute("data-balance", "1544");
+  await trackJournal(page);
   await page.reload();
   await view("Harbor");
   await page.keyboard.press("j");
   await view("Journal");
+  await tap(303, 273);
+  await page.waitForFunction(() =>
+    window.painted.has("Delivered to Bombay on 3 June"),
+  );
+  await tap(195, 375);
+  await page.waitForFunction(() =>
+    window.painted.has("Vara signs as chartmaker."),
+  );
+  await page.evaluate(() => window.painted.clear());
+  await tap(195, 617);
+  await page.waitForFunction(() =>
+    window.painted.has("A warning to the fleet"),
+  );
   const quests = await page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       const request = indexedDB.open("dragongilt:/Dragongilt/");
@@ -632,8 +655,17 @@ test("inspect a seal safely, then open it from Cargo and persist the consequence
     reputation: { Bombay: -2, Goa: -1, Colombo: 0 },
   });
   await context.setOffline(true);
+  await trackJournal(page);
   await page.reload();
   await view("Harbor");
+  await page.keyboard.press("j");
+  await view("Journal");
+  await tap(303, 273);
+  await page.waitForFunction(() => window.painted.has("Failed on 1 June"));
+  await tap(195, 375);
+  await page.waitForFunction(() =>
+    window.painted.has("The sailmakers want more blue dye."),
+  );
   expect(await saved()).toMatchObject({
     history: [
       {

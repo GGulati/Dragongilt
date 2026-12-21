@@ -41,7 +41,8 @@ export function hash(n: number) {
   return (x ^ (x >>> 16)) >>> 0;
 }
 
-export function record(g: { log: string[] }, line: string) {
+export type LogEntry = string | { questId: number };
+export function record(g: { log: LogEntry[] }, line: LogEntry) {
   g.log = [line, ...g.log].slice(0, 5);
 }
 

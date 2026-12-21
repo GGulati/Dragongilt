@@ -41,7 +41,7 @@ Give the captain a reason to risk a hungry flight. A delivery due tomorrow might
 Captains can take multiple jobs and follow a story on the same flight. Bombay’s **A Name in Ink** leads to a choice in Goa. Completing either branch unlocks **The Night School** in Colombo.
 
 - **Definitions and progress.** Use the same format for authored stories and generated contracts. Define prerequisites, objectives, branching stages, optional deadlines, rewards and consequences. Give each accepted quest its own saved progress and history.
-- **Journal.** Show multiple active quests, the next step for each and any deadlines. Keep completed and expired quests in a separate history.
+- **Journal.** Show multiple active quests, the next step for each and any deadlines. Keep completed, expired and failed quests available in the Log alongside recent events.
 - **Deliveries.** Preserve existing contracts and their original deadlines and payouts when loading older saves. Personal cargo stays tradeable. Delivery lots can be dropped and replaced before hand-in.
 - **Simulation events.** Let the game report arrivals, elapsed days and player choices to the quest system. A quest can react to these events and offer rewards. The system responsible for each reward applies it once.
 
@@ -53,7 +53,7 @@ Each regular job uses one milestone. A longer quest can pay on arrival, branch o
 
 **The Lantern Run** unlocks in Goa after **The Night School**. The keeper pays for a signal code in Bombay, then starts a new deadline for a lens delivery in Colombo. Expiry ends this story and leaves earlier rewards intact. Accepted jobs and stories from earlier versions keep their terms.
 
-**Playable check.** Reload between hand-ins. Confirm the first payment appears only once, the new deadline starts at hand-in and the final reward includes silver, rations and reputation. In a second playthrough, miss the final deadline and check the earlier receipt in History.
+**Playable check.** Reload between hand-ins. Confirm the first payment appears only once, the new deadline starts at hand-in and the final reward includes silver, rations and reputation. In a second playthrough, miss the final deadline and check the earlier receipt in the Log.
 
 ### 2.5.2 Generated work, local reputation and sealed mail
 

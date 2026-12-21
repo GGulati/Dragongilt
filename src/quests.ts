@@ -186,6 +186,23 @@ function close(g: Game, q: Quest, result: PastQuest["result"]) {
   const book = g.quests;
   book.active.splice(book.active.indexOf(q), 1);
   book.history.unshift({ ...q, result, ended: g.day });
+  record(g, { questId: q.id });
+}
+
+// A quest stays in its original place among recent events, then remains
+// available in the Log even after those events have rolled off.
+export function journalLog(g: Game) {
+  const older = new Map(g.quests.history.map((q) => [q.id, q]));
+  const entries: (string | PastQuest)[] = [];
+  for (const event of g.log) {
+    if (typeof event === "string") entries.push(event);
+    else {
+      const quest = older.get(event.questId);
+      if (quest) entries.push(quest);
+      older.delete(event.questId);
+    }
+  }
+  return entries.concat([...older.values()]);
 }
 
 export function standing(m: Milestone, failed = false) {
@@ -219,10 +236,6 @@ function fail(g: Game, q: Quest, opened: boolean) {
     refund: -deposit,
   });
   close(g, q, opened ? "Failed" : "Expired");
-  record(
-    g,
-    (opened ? "Broke the seal on " : "Expired contract for ") + q.title,
-  );
 }
 export function openLetter(g: Game, id: number, expected: string) {
   const q = g.quests.active.find((q) => q.id === id);
@@ -295,9 +308,9 @@ function complete(g: Game, q: Quest, choice?: number) {
   });
   if (next) {
     issue(g, q, next);
+    const reward = rewardText(m.rewards);
+    record(g, reward ? q.title + " paid " + reward : text + " for " + q.title);
   } else close(g, q, "Completed");
-  const reward = rewardText(m.rewards);
-  record(g, reward ? q.title + " paid " + reward : text + " for " + q.title);
   return true;
 }
 

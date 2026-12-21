@@ -20,6 +20,7 @@ import {
   nextStory,
   tavernJobs,
   questMarkers,
+  journalLog,
   milestone,
   sharedShortfall,
   offers,
@@ -41,6 +42,23 @@ function previousSave() {
   g.quests.active.push({ ...story.quests.active[0], id: 3 });
   return reload(g);
 }
+
+test("the Log keeps a single receipt in order as recent events roll off", () => {
+  const g = begin();
+  expect(accept(g, offers(g)[0].key)).toBe(true);
+  fly(g, "Goa");
+  expect(deliver(g, 1)).toBe(true);
+  expect(trade(g, 1, false)).toBe(true);
+  const receipt = g.quests.history[0];
+  expect(journalLog(reload(g))).toEqual([
+    expect.stringContaining("Bought 1 × Pepper"),
+    receipt,
+    "Bombay to Goa took 1 day.",
+    "Accepted A warning to the fleet",
+  ]);
+  for (let i = 0; i < 5; i++) expect(trade(g, 1, false)).toBe(true);
+  expect(journalLog(reload(g))).toEqual([...g.log, receipt]);
+});
 
 test("two regular jobs block a story and its Atlas marker until a slot opens", () => {
   const g = begin();
@@ -200,6 +218,9 @@ test("a late letter and a foraging delay leave the untimed story alone", () => {
     ended: 6,
     result: "Expired",
   });
+  expect(journalLog(g).filter((entry) => typeof entry !== "string")).toEqual(
+    g.quests.history,
+  );
   expect(g.quests.active).toHaveLength(1);
   expect(milestone(g.quests.active[0]).objective.kind).toBe("arrival");
   expect(accept(g, "night-school")).toBe(false);

@@ -43,7 +43,7 @@ Sign **A Name in Ink** on the Bombay Jobs board to begin. The untimed passage pa
 
 Finish **The Night School** to unlock **The Lantern Run** on the Goa Jobs board. You get one attempt. Hand the code to the keeper in Bombay within three days for 48 silver rupees. That starts a six-day deadline to deliver the keeper’s chrysalisk to Colombo. If you lack the deposit or space, return to the Bombay tavern to collect it before time runs out. The final payment includes 284 silver rupees, one lot of rations and one extra point of reputation in Colombo. You keep completed payments if a later delivery fails.
 
-Open the **Journal** to see active quests in deadline order. Tap an entry for its next stop, cargo needs, decisions and dated payments. **History** keeps completed, expired and failed quests. **Log** shows reputation in each city and recent events. The city that supplied the delivery gains twice as much reputation as the destination. Larger rewards bring larger changes.
+Open **Quests** in the Journal to see work in progress in deadline order. Tap a quest for its next stop, cargo needs, decisions and dated payments. **Log** shows your balance, reputation in each city and recent events. Tap a completed, expired or failed quest to review its receipts, decisions and any opened letter. Older quests stay in the Log after newer events fill the first page. The city that supplied the delivery gains twice as much reputation as the destination. Larger rewards bring larger changes.
 
 Use the pause or play icon to stop and resume. Choose **1×**, **2×** or **4×** to set the travel speed and resume immediately. Flights start at 1×. Reloading a flight or flying with reduced motion starts paused.
 
