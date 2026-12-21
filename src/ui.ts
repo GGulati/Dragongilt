@@ -641,10 +641,8 @@ export class Interface extends Control {
       const lines = tip
         ? [
             `A courier dragon from ${tip.port}`,
-            `told me ${tip.good} fetched a fine price.`,
-            tip.age === 1
-              ? "She left yesterday."
-              : `She left ${tip.age} days ago.`,
+            `told me ${tip.good} fetched a fine price`,
+            `when she was there ${tip.age === 1 ? "yesterday" : `${tip.age} days ago`}.`,
           ]
         : ["The courier dragons haven’t", "brought me any trade tips yet."];
       p.small("Indigo dragon", mid, y + 86, 12);
