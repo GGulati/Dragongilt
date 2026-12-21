@@ -194,6 +194,9 @@ async function start() {
     }
     const view = (
       {
+        p: "Court",
+        w: "Warehouse",
+        b: "Bank",
         m: "Market",
         t: "Tavern",
         d: "Dragon",

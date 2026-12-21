@@ -1,22 +1,6 @@
 import type { Quest } from "./questSave";
 import { date } from "./world";
 
-const news: Record<string, string[]> = {
-  Indigo: [
-    "The sailmakers want more blue dye.",
-    "They’ve bought up half the indigo already.",
-  ],
-  Pepper: ["Every spice broker on the quay", "is quietly buying pepper."],
-  Cinnamon: [
-    "The palace has ordered cinnamon",
-    "for a wedding feast fit for a king.",
-  ],
-  Chrysalisk: [
-    "The kilns burn till dawn. The potters",
-    "are asking after every lot of chrysalisk.",
-  ],
-};
-
 export function letterText(hint: NonNullable<Quest["intelligence"]>) {
   // Old letters carry literal quotes. Extract only the subject, port and date.
   const legacy = Array.isArray(hint);
@@ -32,7 +16,12 @@ export function letterText(hint: NonNullable<Quest["intelligence"]>) {
     unknown: "keep an eye on the bidding.",
   }[outlook];
   return [
-    ...(news[good] ?? ["There’s talk of " + good + " on the quay."]),
+    good === "Indigo" && port === "Goa"
+      ? "The sailmakers want more blue dye."
+      : "I’ve been following the trade in " + good.toLowerCase() + ".",
+    good === "Indigo" && port === "Goa"
+      ? "Keep some indigo aside for them."
+      : "The bids may change before we land.",
     "By " + day + " in " + port + ",",
     ending,
   ];

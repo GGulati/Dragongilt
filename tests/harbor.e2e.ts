@@ -1,3 +1,4 @@
+import { begin, trade, waitDays } from "../src/game";
 import { test, expect, type Page } from "@playwright/test";
 // The contract ignores an immediate second tap on the Read button.
 async function signContract(page: Page) {
@@ -69,6 +70,7 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
   page,
   context,
 }) => {
+  test.slow();
   await page.addInitScript(() => {
     const start = OscillatorNode.prototype.start;
     const tones: number[] = [];
@@ -150,11 +152,11 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
   // Releasing over Buy selects five lots without committing the trade.
   await dragQuantity(92, 366);
   await expect(canvas).toHaveAttribute("data-balance", "1400");
-  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,2,2");
+  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,2,2,0,0,0,0");
   await tap(355, 814); // The former + control cannot change the order.
   await tap(55, 366);
   await expect(canvas).toHaveAttribute("data-balance", "885");
-  await expect(canvas).toHaveAttribute("data-cargo", "5,0,0,0,2,2");
+  await expect(canvas).toHaveAttribute("data-cargo", "5,0,0,0,2,2,0,0,0,0");
   await tap(337, 814);
   await expect(canvas).toHaveAttribute("data-balance", "1400");
   await tones();
@@ -259,12 +261,12 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
   await page.reload();
   await view("Flight");
   await expect(canvas).toHaveAttribute("data-flight", "1");
-  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,3,3");
+  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,3,3,0,0,0,0");
   await page.keyboard.press("m");
   await view("Flight");
   await tap(785, 714); // Select 4× to resume the saved flight.
   await expect(canvas).toHaveAttribute("data-flight", "4", { timeout: 6500 });
-  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,0,0");
+  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,0,0,0,0,0,0");
   await tap(439, 456); // Land & forage, then automatically complete the last day.
   await view("Harbor");
   await expect(canvas).toHaveAttribute("data-day", "6");
@@ -314,7 +316,7 @@ test("a storm resumes offline with reserve supplies and reduced motion", async (
   await page.keyboard.press("m");
   await expect(canvas).toHaveAttribute("data-view", "Market");
   await tap(55, 747);
-  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,5,4");
+  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,5,4,0,0,0,0");
   await tap(245, 747);
   await expect(canvas).toHaveAttribute("data-balance", "1364");
   await page.keyboard.press("a");
@@ -328,7 +330,7 @@ test("a storm resumes offline with reserve supplies and reduced motion", async (
   );
   await tap(270, 810);
   await expect(canvas).toHaveAttribute("data-view", "Flight");
-  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,5,5");
+  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,5,5,0,0,0,0");
   await tap(225, 790); // 2× starts a reduced-motion flight.
   await expect(canvas).toHaveAttribute("data-day", "1");
   await tap(81, 790); // Pause for longer than a full day at 2×.
@@ -352,14 +354,14 @@ test("a storm resumes offline with reserve supplies and reduced motion", async (
     );
   });
   await expect(canvas).toHaveAttribute("data-flight", "2");
-  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,3,3");
+  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,3,3,0,0,0,0");
   await tap(297, 790); // 4×, no stop required.
   await expect(canvas).toHaveAttribute("data-view", "Harbor", {
     timeout: 6500,
   });
   await expect(canvas).toHaveAttribute("data-day", "5");
   await expect(canvas).toHaveAttribute("data-port", "Colombo");
-  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,0,0");
+  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,0,0,0,0,0,0");
   await expect(canvas).toHaveAttribute("data-balance", "1364");
   expect(errors).toEqual([]);
 });
@@ -406,10 +408,10 @@ test("a full hold, a hungry flight and an on-time tavern delivery", async ({
     await expect(canvas).toHaveAttribute("data-contract", "contract");
   }
   await expect(canvas).toHaveAttribute("data-balance", "1400");
-  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,2,2");
+  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,2,2,0,0,0,0");
   await signContract(page);
   await expect(canvas).toHaveAttribute("data-balance", "1275");
-  await expect(canvas).toHaveAttribute("data-cargo", "5,0,0,0,2,2");
+  await expect(canvas).toHaveAttribute("data-cargo", "5,0,0,0,2,2,0,0,0,0");
   await page.keyboard.press("m");
   await view("Market");
   for (let i = 0; i < 2; i++) await tap(55, 366);
@@ -428,18 +430,18 @@ test("a full hold, a hungry flight and an on-time tavern delivery", async ({
   await tap(195, 687); // Drop is disabled.
   await tap(303, 471); // Both crystals would cover the shortfall.
   await tap(195, 738); // Back discards the draft.
-  await expect(canvas).toHaveAttribute("data-cargo", "7,0,0,2,0,0");
+  await expect(canvas).toHaveAttribute("data-cargo", "7,0,0,2,0,0,0,0,0,0");
   await tap(195, 643);
   await tap(195, 687); // Nothing selected after returning.
   await tap(303, 363); // Select one spare indigo.
   await tap(303, 363); // Restore it.
   await tap(195, 687); // Still cannot fly.
   await tap(87, 255); // Drop a sealed indigo. A spare can fill the order.
-  await expect(canvas).toHaveAttribute("data-cargo", "7,0,0,2,0,0");
+  await expect(canvas).toHaveAttribute("data-cargo", "7,0,0,2,0,0,0,0,0,0");
   await tap(195, 687); // Confirm the 50 kg loss.
   await view("Harbor");
   await expect(canvas).toHaveAttribute("data-day", "5");
-  await expect(canvas).toHaveAttribute("data-cargo", "6,0,0,2,0,0");
+  await expect(canvas).toHaveAttribute("data-cargo", "6,0,0,2,0,0,0,0,0,0");
   await context.setOffline(true);
   const colombo = page.waitForResponse("**/tavern-colombo.webp");
   await page.keyboard.press("t");
@@ -467,7 +469,7 @@ test("a full hold, a hungry flight and an on-time tavern delivery", async ({
   await tap(100, 520); // Jobs tab
   await tap(320, 603); // Deliver directly from Jobs.
   await expect(canvas).toHaveAttribute("data-balance", "1302");
-  await expect(canvas).toHaveAttribute("data-cargo", "1,0,0,2,0,0");
+  await expect(canvas).toHaveAttribute("data-cargo", "1,0,0,2,0,0,0,0,0,0");
 });
 
 test("a letter and Vara's branching story fill the board and persist offline", async ({
@@ -703,7 +705,10 @@ test("a blocked contract stays readable offline and previewing it leaves the Atl
   await view("Market");
   for (let i = 1; i <= 4; i++) {
     await page.touchscreen.tap(55, 366);
-    await expect(canvas).toHaveAttribute("data-cargo", i + ",0,0,0,2,2");
+    await expect(canvas).toHaveAttribute(
+      "data-cargo",
+      i + ",0,0,0,2,2,0,0,0,0",
+    );
   }
   const purse = await canvas.getAttribute("data-balance");
   await page.keyboard.press("t");
@@ -727,14 +732,14 @@ test("a blocked contract stays readable offline and previewing it leaves the Atl
   await page.touchscreen.tap(51, 27);
   await pane("");
   await expect(canvas).toHaveAttribute("data-balance", purse!);
-  await expect(canvas).toHaveAttribute("data-cargo", "4,0,0,0,2,2");
+  await expect(canvas).toHaveAttribute("data-cargo", "4,0,0,0,2,2,0,0,0,0");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.keyboard.press("a");
   await view("Atlas");
   await page.touchscreen.tap(190, 810);
   await view("Atlas");
   await expect(canvas).toHaveAttribute("data-balance", purse!);
-  await expect(canvas).toHaveAttribute("data-cargo", "4,0,0,0,2,2");
+  await expect(canvas).toHaveAttribute("data-cargo", "4,0,0,0,2,2,0,0,0,0");
 });
 
 test("signing a contract commits once even if the captain reloads mid-stamp", async ({
@@ -756,10 +761,169 @@ test("signing a contract commits once even if the captain reloads mid-stamp", as
   await expect(canvas).toHaveAttribute("data-contract", "stamping");
   await page.touchscreen.tap(195, 765);
   await expect(canvas).toHaveAttribute("data-balance", "1275");
-  await expect(canvas).toHaveAttribute("data-cargo", "5,0,0,0,2,2");
+  await expect(canvas).toHaveAttribute("data-cargo", "5,0,0,0,2,2,0,0,0,0");
   await page.reload();
   await harbor();
   await expect(canvas).toHaveAttribute("data-contract", "");
   await expect(canvas).toHaveAttribute("data-balance", "1275");
-  await expect(canvas).toHaveAttribute("data-cargo", "5,0,0,0,2,2");
+  await expect(canvas).toHaveAttribute("data-cargo", "5,0,0,0,2,2,0,0,0,0");
+});
+
+test("court access, new trade goods and waiting ashore persist offline", async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await trackJournal(page);
+  await page.goto("/Dragongilt/");
+  const canvas = page.locator("canvas");
+  await expect(canvas).toHaveAttribute("data-view", "Harbor");
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  const tap = (x: number, y: number) => page.touchscreen.tap(x, y);
+  await tap(66, 135);
+  await expect(canvas).toHaveAttribute("data-view", "Court");
+  await tap(277, 270);
+  await page.waitForFunction(() =>
+    window.painted.has("You need 6 Reputation in Bombay."),
+  );
+  await page.keyboard.press("m");
+  await expect(canvas).toHaveAttribute("data-view", "Market");
+  await tap(315, 50);
+  await page.waitForFunction(() => window.painted.has("Grain (50 kg)"));
+  await tap(55, 366);
+  await expect(canvas).toHaveAttribute("data-balance", "1357");
+  await page.keyboard.press("Escape");
+  await expect(canvas).toHaveAttribute("data-view", "Harbor");
+  await tap(280, 135);
+  await expect(canvas).toHaveAttribute("data-view", "Warehouse");
+  await tap(277, 270);
+  await page.waitForFunction(() => window.painted.has("7 DAYS"));
+  await tap(193, 505);
+  await page.waitForFunction(() => window.painted.has("WAIT UNTIL 8 JUNE"));
+  await tap(190, 596);
+  await expect(canvas).toHaveAttribute("data-day", "7");
+  await context.setOffline(true);
+  await page.reload();
+  await expect(canvas).toHaveAttribute("data-day", "7");
+  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,2,2,1,0,0,0");
+  await page.keyboard.press("p");
+  await page.waitForFunction(() =>
+    [...window.painted].some((t) => t.includes("Weavers’ guild needs")),
+  );
+});
+
+test("a returning captain delivers stored cloth to the Palace just once", async ({
+  page,
+}) => {
+  const g = begin();
+  g.cash = 5000;
+  g.quests.reputation.Bombay = 15;
+  trade(g, 8, false, 6);
+  trade(g, 6, false, 2);
+  waitDays(g, 7);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await trackJournal(page);
+  await page.goto("/Dragongilt/");
+  const canvas = page.locator("canvas");
+  await expect(canvas).toHaveAttribute("data-view", "Harbor");
+  await page.evaluate(
+    (save) =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open("dragongilt:/Dragongilt/");
+        open.onsuccess = () => {
+          const tx = open.result.transaction("saves", "readwrite");
+          tx.objectStore("saves").put(save, "v1");
+          tx.oncomplete = () => {
+            open.result.close();
+            resolve();
+          };
+          tx.onerror = () => reject(tx.error);
+        };
+      }),
+    g,
+  );
+  await page.reload();
+  const balance = (amount: number) =>
+    expect(canvas).toHaveAttribute("data-balance", String(amount));
+  await balance(g.cash);
+  const tap = (x: number, y: number) => page.touchscreen.tap(x, y);
+  const label = (t: string) =>
+    page.waitForFunction((s) => window.painted.has(s), t);
+  await page.keyboard.press("w");
+  await label("Buy space");
+  await tap(190, 598);
+  await expect(canvas).toHaveAttribute("data-view", "Bank");
+  await tap(190, 485);
+  await label("BUY FOR CASH");
+  await tap(237, 574);
+  await expect(canvas).toHaveAttribute("data-view", "Warehouse");
+  await balance(g.cash - 3000);
+  await tap(335, 405);
+  await label("Cotton   ·   35 kg");
+  await tap(335, 405);
+  await label("Cloth   ·   20 kg");
+  await tap(330, 535);
+  await label("STORE 6");
+  await tap(195, 605);
+  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,2,2,2,0,0,0");
+  await tap(317, 270);
+  await label("1 DAY");
+  await tap(84, 506);
+  await label("WAIT UNTIL 9 JUNE");
+  await tap(192, 595);
+  await expect(canvas).toHaveAttribute("data-day", "8");
+  await tap(155, 270);
+  await label("COLLECT 1   ·   RS 1 FEES");
+  await tap(330, 535);
+  await label("COLLECT 6   ·   RS 1 FEES");
+  await tap(195, 605);
+  await balance(g.cash - 3001);
+  await page.keyboard.press("p");
+  await label("Audience");
+  await tap(280, 270);
+  await label("A royal wedding   ·   by 15 June");
+  await tap(190, 500);
+  const final = g.cash - 3001 + 6 * 240;
+  await balance(final);
+  await page.reload();
+  await balance(final);
+  await page.keyboard.press("p");
+  await label("No guild orders today");
+});
+
+test("city bank lends, accepts repayment and confirms only the warehouse shortfall", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await trackJournal(page);
+  await page.goto("/Dragongilt/");
+  const canvas = page.locator("canvas");
+  const tap = (x: number, y: number) => page.touchscreen.tap(x, y);
+  const balance = (n: number) =>
+    expect(canvas).toHaveAttribute("data-balance", String(n));
+  const view = (s: string) => expect(canvas).toHaveAttribute("data-view", s);
+  const label = (s: string) =>
+    page.waitForFunction((t) => window.painted.has(t), s);
+  await view("Harbor");
+  await tap(174, 135);
+  await view("Bank");
+  await tap(190, 598);
+  await balance(1900);
+  await tap(192, 269);
+  await label("Payments cover interest first. Repay in Bombay.");
+  await tap(190, 598);
+  await balance(1400);
+  await tap(299, 270);
+  await label("Private storage in Bombay");
+  await tap(180, 482);
+  await label("BORROW & BUY");
+  await balance(1400);
+  await tap(237, 574);
+  await view("Warehouse");
+  await balance(0);
+  await page.reload();
+  await view("Harbor");
+  await page.keyboard.press("b");
+  await label("You owe 1,600");
+  await balance(0);
 });

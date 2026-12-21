@@ -1,3 +1,7 @@
+import { openBanks, accrue } from "./bank";
+import { openRegion, replenish, sendCouriers } from "./region";
+import { typical } from "./pricing";
+import { ageStores } from "./storage";
 import { onQuestEvent } from "./quests";
 import { openQuests } from "./questSave";
 import type { LegacyJob } from "./questData";
@@ -25,7 +29,6 @@ import {
   openBooks,
   settle,
   remember,
-  replenish,
   consume,
   orderTotal,
   limit,
@@ -49,6 +52,8 @@ export function begin() {
     quests: openQuests(),
     cargo,
     books: openBooks("Bombay", 0, cargo),
+    banks: openBanks(),
+    region: openRegion(),
     courierStock: [] as Record<Port, number[]>[],
     log: [] as LogEntry[],
     muted: false,
@@ -56,7 +61,14 @@ export function begin() {
   };
 }
 export type Game = ReturnType<typeof begin>;
-type Added = "books" | "flight" | "quests" | "morale" | "courierStock";
+type Added =
+  | "banks"
+  | "region"
+  | "books"
+  | "flight"
+  | "quests"
+  | "morale"
+  | "courierStock";
 type Save = Omit<Game, Added> &
   Partial<Pick<Game, Exclude<Added, "quests">>> & {
     quests?: Parameters<typeof openQuests>[0];
@@ -88,6 +100,21 @@ export function restore(saved?: Save): Game {
     log,
     books: saved.books ?? openBooks(saved.port, saved.day, saved.cargo),
   };
+  // Append slots without inventing historical prices or courier reports.
+  const pad = (a: number[], defaults: number[]) => [
+    ...a,
+    ...defaults.slice(a.length),
+  ];
+  game.cargo = pad(
+    game.cargo,
+    goods.map(() => 0),
+  );
+  game.books.basis = pad(
+    game.books.basis,
+    goods.map(() => 0),
+  );
+  for (const p of Object.keys(game.books.stock) as Port[])
+    game.books.stock[p] = pad(game.books.stock[p], typical);
   // Refresh local quotes after a price change without revising past visits.
   if (!game.flight) remember(game);
   return game;
@@ -157,11 +184,14 @@ export function grounded(g: Game) {
 }
 function advanceDay(g: Game) {
   // Capture the markets at departure, including the captain's final trades.
+  sendCouriers(g);
   g.courierStock.unshift(structuredClone(g.books.stock));
   if (g.courierStock.length > maxFlightDays) g.courierStock.pop();
   g.day++;
   onQuestEvent(g, "day");
   replenish(g);
+  ageStores(g);
+  accrue(g);
   if (!g.flight) remember(g);
 }
 export function forage(g: Game) {
@@ -209,5 +239,11 @@ export function workAtRoost(g: Game, to: Port) {
   advanceDay(g);
   g.cash += roostWage;
   record(g, "Worked at the roost for " + money(roostWage));
+  return true;
+}
+
+export function waitDays(g: Game, days: number) {
+  if (g.flight || ![1, 7, 30].includes(days)) return false;
+  for (let i = 0; i < days; i++) advanceDay(g);
   return true;
 }

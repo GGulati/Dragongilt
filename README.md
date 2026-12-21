@@ -4,7 +4,7 @@ A single-player trading game for mobile and desktop browsers. Start with 1,400 s
 
 ## Play
 
-Tap a control or use **M** for Market, **C** for Cargo, **J** for Journal, **T** for Tavern, **D** for Asha, **A** for Atlas and **Escape** to return. Asha trades gossip with courier dragons from other cities. She tells you what sold well when a courier left and how old the news is. Winds and storms can delay it. Cargo shows the lots aboard and lets you inspect sealed letters. All buying and selling happens in Market. In Market, tap **Buy** or **Sell** to trade one lot. For larger orders, tap or drag the slider on a good to select the quantity. The buttons show the total for the selected quantity, including price changes between lots. Only tapping **Buy** or **Sell** commits the order. The quantity then resets to one. Undo reverses the last order while the Market stays open, including changes to stock and profit.
+Tap a control or use **M** for Market, **C** for Cargo, **J** for Journal, **T** for Tavern, **D** for Asha, **A** for Atlas, **P** for Palace or Manor, **B** for Bank, **W** for Warehouse and **Escape** to return. Asha trades gossip with courier dragons from other cities. She tells you what sold well when a courier left and how old the news is. Winds and storms can delay it. Cargo shows the lots aboard and lets you inspect sealed letters. In Market, tap **Buy** or **Sell** to trade one lot. For larger orders, tap or drag the slider on a good to select the quantity. The buttons show the total for the selected quantity, including price changes between lots. Only tapping **Buy** or **Sell** commits the order. The quantity then resets to one. Undo reverses the last order while the Market stays open, including changes to stock and profit.
 
 **Trade routes.** Bombay exports indigo, Goa exports pepper and Colombo exports cinnamon and chrysalisk. The first two ports form the domestic route. On a good run, aim for 25–50% markup on coastal specialties and 100% or more on international specialties. A Market receipt measures gain or loss against the cost of the lots sold, before food. A large order or a crowded market can erase the opportunity.
 
@@ -18,6 +18,32 @@ The Atlas shows wind conditions and estimated flight time. A storm diversion add
 
 - **Land & forage** takes one day ashore. Keep your cargo and morale, but markets change and a delivery may expire.
 - **Press on** without rations and the crew loses 25 morale. Without a goat, Asha can carry only 350 kg until arrival. Both penalties can apply together. If the load fits, the flight resumes immediately. Otherwise tap illustrated lots to mark them for abandonment. Tap again to restore them. Wax seals mark delivery goods. You can drop them too. The hold shows any shortfall before you confirm. Replace missing goods before the deadline to collect payment. Check the weight and purchase cost of the marked lots, then confirm with **Drop & fly**. **Back** or **Escape** clears the marks and returns to the two courses.
+
+## Markets and courts
+
+Use the arrows in Market to find grain, cotton, cloth and iron. Grain feeds the town and supplies the mills. Pack rations for the crew. Workshops can turn indigo and cotton into cloth when food is plentiful. Goa needs iron for its shipyards. The cities harvest at different times. Poor rains leave less grain for sale after farmers set aside food and seed.
+
+A cargo ship or caravan takes goods off the market when it leaves. You can beat it to the buyer. Check **Rumours** in the Tavern for arrivals, delays and departures. Asha can tell you about a guild order a courier heard about days ago. A rival may already have filled it. Signed freight still pays its agreed reward.
+
+Visit the **Palace** in Bombay or the **Manor** in Goa and Colombo. Everyone can read public decrees, check the harvest and see local orders. If the guild reserves an item, bring your own supply. Captains can still buy rations during a grain shortage.
+
+| Local Reputation | Court privilege | Bank credit limit |
+| --- | --- | --- |
+| Below zero | Public decrees | No new loans |
+| 0–5 | Public decrees | Rs 3,000 |
+| 6–14 | Audience and commissions | Rs 6,000 |
+| 15–29 | Advance notice and 25% higher commission prices | Rs 15,000 |
+| 30+ | Request seven days of free trade | Rs 60,000 |
+
+The **Audience** tab lets you supply an order from your own hold. During a relief drive you can earn a premium for grain or give three lots to persuade the ruler to open the granary and gain three Reputation.
+
+## Bank and Warehouse
+
+Each city has its own **Bank**. Borrow in one city and repay there. Simple interest accrues on the principal at 0.1% per game day, even while you travel. A loan of Rs 1,000 costs Rs 1 a day. Repayments cover accrued interest first, rounded up to whole rupees. A fall in Reputation reduces new credit. It never prevents repayment.
+
+Open **Bank → Warehouse** to buy 2,000 kg of storage for Rs 3,000, 10,000 kg for Rs 15,000 or 50,000 kg for Rs 60,000. An upgrade credits your existing purchase. Review the price, cash remaining and debt before confirming. **Borrow & buy** finances only the shortfall. On the first day that means spending all Rs 1,400 and borrowing Rs 1,600. You can borrow working capital separately.
+
+Use **Warehouse** to store and collect personal cargo locally. Livestock and entrusted freight stay aboard. Fees accrue at Rs 1 per tonne per day and round up at collection. The break-even price includes fees and the original cost of spoiled lots. Ten lots of grain lose one lot after 30 days. Rations spoil faster. The **Wait** tab works before you buy a warehouse. Advance 1, 7 or 30 days at a time. Deadlines, loans and markets all keep running.
 
 ## Tavern and Journal
 

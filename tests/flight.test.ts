@@ -28,7 +28,7 @@ test("a delayed voyage survives reload, pauses for forage and consumes supplies 
   for (let i = 1; i <= 4; i++) {
     expect(flyDay(g)).toBe(true);
     expect(g.day).toBe(i);
-    expect(g.cargo.slice(-2)).toEqual([4 - i, 4 - i]);
+    expect(g.cargo.slice(rations, goats + 1)).toEqual([4 - i, 4 - i]);
     const copy = restore(structuredClone(g));
     expect(copy).toEqual(g);
     g = copy;
@@ -39,13 +39,13 @@ test("a delayed voyage survives reload, pauses for forage and consumes supplies 
   expect(forage(g)).toBe(true);
   expect(forage(g)).toBe(false);
   expect(g.day).toBe(5);
-  expect(g.cargo.slice(-2)).toEqual([1, 1]);
+  expect(g.cargo.slice(rations, goats + 1)).toEqual([1, 1]);
   expect(flyDay(g)).toBe(true);
   expect(g.flight).toBe(null);
   expect(g.port).toBe("Colombo");
   expect(g.log[0]).toContain("6 days");
   expect(g.log[1]).toContain("forage");
-  expect(g.cargo.slice(-2)).toEqual([0, 0]);
+  expect(g.cargo.slice(rations, goats + 1)).toEqual([0, 0]);
   expect(flyDay(g)).toBe(false);
 });
 test("a reserve covers the diversion", () => {
@@ -101,7 +101,7 @@ test.each([
       const cash = g.cash;
       expect(forage(g)).toBe(true);
       expect(g.cash).toBe(cash);
-      expect(g.cargo.slice(-2)).toEqual([1, 1]);
+      expect(g.cargo.slice(rations, goats + 1)).toEqual([1, 1]);
     }
     expect(flightPlan(g)).toEqual({
       days: 5,

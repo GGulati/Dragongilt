@@ -1,3 +1,5 @@
+import { Commerce } from "./commerce";
+import { courts } from "./region";
 import { CargoChoice } from "./shortage";
 import { pressOn } from "./crew";
 import { tavern, tavernState, backFromOffer } from "./tavern";
@@ -43,6 +45,9 @@ const panels = [
   "Dragon",
   "Journal",
   "Settings",
+  "Court",
+  "Warehouse",
+  "Bank",
 ] as const;
 type Panel = (typeof panels)[number];
 export type View = Panel | "Harbor" | "Atlas" | "Flight";
@@ -58,6 +63,7 @@ export class Interface extends Control {
   private tavernArt = new Image();
   private storyArt = new Image();
   private board!: ReturnType<typeof tavernState>;
+  private commerce = new Commerce();
   private journal = new Journal();
   private atlasArt = new Image();
   get flightTime() {
@@ -161,6 +167,8 @@ export class Interface extends Control {
       this.daySeconds = 0;
       this.speed = 1;
     }
+    if (view === "Court" || view === "Warehouse" || view === "Bank")
+      this.commerce = new Commerce();
     if (view === "Journal") this.journal = new Journal();
     if (view === "Tavern") {
       this.board = tavernState();
@@ -532,6 +540,52 @@ export class Interface extends Control {
       p.diamond(ax + 47, ay, 9);
       p.text("Asha", ax, ay + 1, 16, cream, "center", "Cinzel", 1, 600);
     }
+    if (this.view === "Harbor") {
+      const y = ry + (this.lostSave ? 109 : compact ? 40 : 52);
+      const compactRow = w < 380;
+      const widths = compactRow ? [84, 78, 116] : [100, 85, 131];
+      const space = mobile
+        ? (w - margin * 2 - widths.reduce((a, b) => a + b)) / 2
+        : 10;
+      let left = margin;
+      for (const [i, key] of (
+        ["Court", "Bank", "Warehouse"] as const
+      ).entries()) {
+        const label = i === 0 ? courts[g.port].seat : key;
+        const width = widths[i];
+        const x = left;
+        left += width + space;
+        const hot = p.hit(key, x, y - 20, width, 40, () => this.open(key));
+        p.frame(
+          x,
+          y - 17,
+          width,
+          34,
+          hot ? "#52412f" : "#0b1624dc",
+          hot ? cream : "#c6a161",
+          7,
+        );
+        p.icon(
+          i === 2 ? "warehouse" : i ? "coin" : "court",
+          x + (compactRow ? 15 : 19),
+          y,
+          compactRow ? 17 : 20,
+          gold,
+        );
+        p.text(
+          label,
+          x + (compactRow ? 28 : 36),
+          y + 1,
+          compactRow ? 16 : 17,
+          cream,
+          "left",
+          "EB Garamond",
+          0.25,
+          500,
+          width - (compactRow ? 33 : 43),
+        );
+      }
+    }
   }
   private panel(p: Paint, name: Exclude<Panel, "Cargo" | "Market" | "Tavern">) {
     const { w, h, c } = p,
@@ -555,7 +609,11 @@ export class Interface extends Control {
     p.frame(x + 6, y + 6, pw - 12, ph - 12, "transparent", "#ad8f5c77", 10);
     const head = 63;
     p.text(
-      name === "Dragon" ? "Asha" : name,
+      name === "Dragon"
+        ? "Asha"
+        : name === "Court"
+          ? courts[g.port].seat
+          : name,
       mid,
       y + head / 2 + 3,
       pw < 370 ? 26 : 32,
@@ -564,7 +622,23 @@ export class Interface extends Control {
     p.hit("Close", right - 36, y + head / 2 - 23, 48, 46, close);
     p.line(left, y + head, right, y + head, "#b18c54a8");
     p.diamond(mid, y + head, 7);
-    if (name === "Settings") {
+    if (name === "Court" || name === "Warehouse" || name === "Bank") {
+      this.commerce.draw(
+        p,
+        g,
+        name,
+        (next) => {
+          this.open(next);
+          if (next === "Bank") this.commerce.showProperties();
+        },
+        left,
+        y + head,
+        right - left,
+        ph - head - 16,
+        () => this.redraw(),
+        this.change,
+      );
+    } else if (name === "Settings") {
       const setting = (
         label: string,
         value: string,
@@ -618,11 +692,23 @@ export class Interface extends Control {
     } else {
       const tip = courierRumour(g);
       const lines = tip
-        ? [
-            `A courier dragon from ${tip.port}`,
-            `told me ${tip.good} fetched a fine price`,
-            `when she was there ${tip.age === 1 ? "yesterday" : `${tip.age} days ago`}.`,
-          ]
+        ? tip.until
+          ? [
+              `A courier dragon left ${tip.port}`,
+              tip.age === 1
+                ? "yesterday. She heard the guild"
+                : tip.age + " days ago. She heard the guild",
+              "wanted " +
+                tip.good +
+                " by " +
+                date({ day: tip.until }, false) +
+                ".",
+            ]
+          : [
+              `A courier dragon from ${tip.port}`,
+              `told me ${tip.good} fetched a fine price`,
+              `when she was there ${tip.age === 1 ? "yesterday" : `${tip.age} days ago`}.`,
+            ]
         : ["The courier dragons haven’t", "brought me any trade tips yet."];
       p.small("Indigo dragon", mid, y + 86, 12);
       p.badge("Companion", mid, y + 114, 108);

@@ -1,10 +1,12 @@
+import { available, price, typical, type Rules } from "./pricing";
+import { receive, replenish } from "./region";
 import { owned, release } from "./freight";
 import type { Dispatch } from "./questSave";
 import type { Milestone } from "./questData";
 import type { Game } from "./game";
 import { courierAge } from "./weather";
 import {
-  hash,
+  goats,
   capacity,
   load,
   rations,
@@ -16,10 +18,6 @@ import {
   type Port,
 } from "./world";
 
-const typical = [20, 24, 18, 9, 32, 16];
-// Price impact per lot. Bulk spices can absorb twice as many lots as
-// indigo before prices move as far. Rare crystals still move quickly.
-const impact = [0.015, 0.0075, 0.0075, 0.025, 0.0125, 0.0125];
 type Visit = { day: number; buy: number[]; sell: number[] };
 type Voyage = {
   from: Port;
@@ -29,21 +27,18 @@ type Voyage = {
   profit: number;
 };
 
-// A bid is the discounted ask *after* returning this lot. Reversing any
-// sequence of purchases walks the same curve backwards, paying the spread.
-function price(port: Port, i: number, stock: number, sell: boolean) {
-  const pressure = Math.max(
-    -0.36,
-    Math.min(0.55, (typical[i] - stock - Number(sell)) * impact[i]),
-  );
-  const ask = Math.max(2, Math.round(markets[port][i] * (1 + pressure)));
-  return sell ? Math.floor(ask * 0.93) : ask;
-}
-function snapshot(port: Port, day: number, stock: number[]): Visit {
+function snapshot(
+  port: Port,
+  day: number,
+  stock: number[],
+  city: Rules = { law: "Open trade", order: null },
+): Visit {
   return {
     day,
-    buy: stock.map((n, i) => (n ? price(port, i, n, false) : 0)),
-    sell: stock.map((n, i) => price(port, i, n, true)),
+    buy: stock.map((n, i) =>
+      available(city, i, n) ? price(port, i, n, false, city.law) : 0,
+    ),
+    sell: stock.map((n, i) => price(port, i, n, true, city.law)),
   };
 }
 
@@ -65,12 +60,17 @@ export function openBooks(port: Port, day: number, cargo: number[]) {
   };
 }
 export function remember(g: Game) {
-  g.books.visits[g.port] = snapshot(g.port, g.day, g.books.stock[g.port]);
+  g.books.visits[g.port] = snapshot(
+    g.port,
+    g.day,
+    g.books.stock[g.port],
+    g.region.cities[g.port],
+  );
 }
 
 export function quote(g: Game, i: number, sell = false, offset = 0) {
   const count = g.books.stock[g.port][i] + (sell ? offset : -offset);
-  return price(g.port, i, count, sell);
+  return price(g.port, i, count, sell, g.region.cities[g.port].law);
 }
 export function orderTotal(
   g: Game,
@@ -87,7 +87,7 @@ export function limit(g: Game, i: number, sell: boolean) {
   if (sell) return owned(g, i);
   const used = load(g);
   const max = Math.min(
-    g.books.stock[g.port][i],
+    available(g.region.cities[g.port], i, g.books.stock[g.port][i]),
     Math.floor((capacity - used) / weight[i]),
   );
   let left = g.cash;
@@ -140,6 +140,10 @@ export function settleMilestone(g: Game, m: Milestone, shipment?: Dispatch) {
   if (delivery && owned(g, delivery.good!) < need) return false;
   if (rewardSpace(g, m)) return false;
   const cost = delivery ? consume(g, delivery.good!, need) : 0;
+  if (delivery?.guild) {
+    receive(g, g.port, delivery.good!, delivery.quantity, delivery.guild);
+    remember(g);
+  }
   if (shipment) {
     release(g, shipment);
     g.cash += shipment.deposit;
@@ -174,32 +178,30 @@ export function settle(g: Game, i: number, sell: boolean, n: number) {
   return total;
 }
 
-// Local demand changes in five-day cycles. Producers and buyers move
-// inventory towards the target gradually, even while the captain is away.
-function targetStock(p: number, i: number, day: number) {
-  const cycle = Math.floor((day - 1) / 5);
-  return typical[i] + (hash(1 + cycle * 31 + p * 7 + i) % 15) - 7;
-}
-
-export function replenish(g: Game) {
-  for (const [p, port] of ports.entries()) {
-    const stock = g.books.stock[port];
-    for (let i = 0; i < goods.length; i++) {
-      const target = targetStock(p, i, g.day);
-      const step = Math.max(1, Math.ceil(Math.abs(typical[i] - stock[i]) / 4));
-      stock[i] += Math.max(-step, Math.min(step, target - stock[i]));
-    }
+// Compare tomorrow’s local flows with today’s stock. The same isolated
+// simulation is used to project a sealed letter without advancing the world.
+function project(g: Game, days: number) {
+  const copy = {
+    ...g,
+    region: structuredClone(g.region),
+    books: { ...g.books, stock: structuredClone(g.books.stock) },
+  };
+  for (let i = 0; i < days; i++) {
+    copy.day++;
+    replenish(copy);
   }
+  return copy;
 }
-
-// Locals hear about incoming goods and orders ahead of the next market day.
 export function tavernRumour(g: Game) {
-  const p = ports.indexOf(g.port);
-  let change = 0;
-  let tip: { good: Good; incoming: boolean } | undefined;
-  g.books.stock[g.port].forEach((stock, i) => {
-    const gap = targetStock(p, i, g.day + 1) - stock;
-    if (Math.abs(gap) > Math.abs(change)) {
+  const next = project(g, 1).books.stock[g.port];
+  let change = 0,
+    tip: { good: Good; incoming: boolean } | undefined;
+  next.forEach((n, i) => {
+    const gap = n - g.books.stock[g.port][i];
+    if (
+      Math.abs(gap) > Math.abs(change) ||
+      (Math.abs(change) <= 1 && Math.abs(gap) === 1 && i === goats)
+    ) {
       change = gap;
       tip = { good: goods[i], incoming: gap > 0 };
     }
@@ -209,16 +211,26 @@ export function tavernRumour(g: Game) {
 
 export function courierRumour(g: Game) {
   let best = 0;
-  let report: { port: Port; good: string; age: number } | undefined;
+  let report:
+    { port: Port; good: string; age: number; until?: number } | undefined;
   for (const port of ports) {
     if (port === g.port) continue;
     const age = courierAge(port, g.port, g.day);
     // Before the opening day, markets were at their usual levels. For older
     // saves without a record of that day, wait for a real report.
     const stock = age > g.day ? typical : g.courierStock[age - 1]?.[port];
+    const news = g.region.reports[age - 1]?.[port];
+    if (stock && news?.good >= 0 && news.until >= g.day) {
+      return {
+        port,
+        good: goods[news.good].toLowerCase(),
+        age,
+        until: news.until,
+      };
+    }
     stock?.forEach((n, i) => {
       // Rank tips against customary prices, independent of today's local trades.
-      const gain = price(port, i, n, true) - markets[g.port][i];
+      const gain = price(port, i, n, true, news?.law) - markets[g.port][i];
       // Prefer strong demand where a shortage is already developing.
       const score = gain * (1 + Math.max(0, typical[i] - n) / typical[i]);
       if (score > best) {
@@ -233,26 +245,28 @@ export function courierRumour(g: Game) {
 // Project the normal supply cycle as of the day the seal is broken.
 // Further trading can still move the actual bid before arrival.
 export function marketLetter(g: Game, to: Port, days: number) {
-  const simulation = {
-    ...g,
-    books: { ...g.books, stock: structuredClone(g.books.stock) },
-  };
-  for (let i = 0; i < days; i++) {
-    simulation.day++;
-    replenish(simulation);
-  }
-  const bids = snapshot(to, simulation.day, simulation.books.stock[to]).sell;
+  const simulation = project(g, days);
+  const bids = snapshot(
+    to,
+    simulation.day,
+    simulation.books.stock[to],
+    simulation.region.cities[to],
+  ).sell;
   const stocks = g.books.stock[g.port];
   const options = bids
-    .slice(0, rations)
     .map((bid, i) => ({ i, bid, spread: bid - quote(g, i) }))
-    .filter((o) => stocks[o.i])
+    .filter(
+      (o) =>
+        o.i !== rations &&
+        o.i !== goats &&
+        available(g.region.cities[g.port], o.i, stocks[o.i]),
+    )
     .sort((a, b) => b.spread - a.spread);
   const { i, bid } = options[0] ?? { i: 0, bid: bids[0] };
   return {
     good: goods[i],
     bid,
-    ask: stocks[i] ? quote(g, i) : 0,
+    ask: available(g.region.cities[g.port], i, stocks[i]) ? quote(g, i) : 0,
     day: simulation.day,
   };
 }

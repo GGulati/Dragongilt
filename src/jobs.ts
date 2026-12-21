@@ -1,5 +1,5 @@
 import { contract, type Definition } from "./questData";
-import { hash, markets, ports, weight, type Port } from "./world";
+import { goods, hash, markets, ports, weight, type Port } from "./world";
 import { forecast } from "./weather";
 import type { Game } from "./game";
 import type { Quest } from "./questSave";
@@ -153,6 +153,40 @@ export function postings(g: Game): (Definition | Quest)[] {
     if (signed && post === occupied) return signed;
     const serial = quests.posts[post] ?? 0;
     const seed = hash(day * 97 + ports.indexOf(from) * 31 + serial * 13);
+    if (slot === 1) {
+      for (const to of destinations) {
+        const order = g.region.cities[to].order;
+        if (!order) continue;
+        const trip = forecast(from, to, day);
+        const due = day + trip.days + Number(trip.risk > 0);
+        if (due > order.until) continue;
+        const good = order.good,
+          quantity = Math.min(order.remaining, 3);
+        return {
+          ...contract(from, {
+            title: order.title,
+            description:
+              "We’ve set aside " +
+              goods[good].toLowerCase() +
+              " for the court in " +
+              to +
+              ". Bring it to our guild before the order closes.",
+            to,
+            good,
+            quantity,
+            reward: fee(from, to, day, good, quantity) + 100,
+            due,
+            guild: order.until,
+          }),
+          sender: {
+            office: order.guild,
+            signer: shippers[ports.indexOf(from)].signer,
+          },
+          post,
+          key: [post, day, serial, to, good, quantity].join("/"),
+        };
+      }
+    }
     const to = destinations[(seed + slot) % destinations.length];
     const good =
       slot === 0 ? null : (ports.indexOf(from) + ((seed >>> 5) % 4)) % 4;

@@ -1,3 +1,4 @@
+import { reserved } from "./pricing";
 import { Mail } from "./mail";
 import { entrusted } from "./freight";
 import { average, orderTotal } from "./economy";
@@ -176,7 +177,9 @@ export class Market {
     const size = w < 77 ? 13 : w < 95 ? 15 : 17;
     const mid = x + w / 2,
       cy = y + h / 2;
-    if (soldOut) label(p, "Sold out", mid, cy, size, color);
+    if (!sell && reserved(this.game.region.cities[this.game.port], i))
+      label(p, "Reserved", mid, cy, 13, color);
+    else if (soldOut) label(p, "Sold out", mid, cy, size, color);
     else if (quantity === 1) {
       p.text(
         action + " " + money(quote(this.game, i, sell)),
@@ -368,7 +371,41 @@ export class Market {
     const location = g.port + ", " + date(g);
     c.shadowColor = "#090b0e";
     c.shadowBlur = 5;
-    if (h >= 56) {
+    if (market) {
+      const leftWidth = w - (paging ? 215 : 70);
+      p.text(
+        h >= 56 ? g.port + " Market" : "Market",
+        x + 13,
+        y + h * 0.32,
+        Math.min(31, h * 0.4),
+        cream,
+        "left",
+        "EB Garamond",
+        0,
+        500,
+        leftWidth,
+      );
+      const { law, order } = g.region.cities[g.port];
+      const notice = order
+        ? goods[order.good] +
+          " reserved" +
+          (law === "Open trade" || law === goods[order.good] + " reserved"
+            ? ""
+            : " · " + law)
+        : law;
+      p.text(
+        (leftWidth > 216 ? date(g, false) + "   ·   " : "") + notice,
+        x + 13,
+        y + h * 0.75,
+        h >= 56 ? 16 : 13,
+        gold,
+        "left",
+        "Assistant",
+        0,
+        600,
+        leftWidth,
+      );
+    } else if (h >= 56) {
       p.pair(
         g.port,
         date(g),
@@ -609,12 +646,16 @@ export class Market {
       1,
       Math.floor((h - head - info - gap - (market ? footer : 0)) / rowHeight),
     );
-    const paging = items.length > columns * maxRows;
+    const paging =
+      items.length >
+      (market ? Math.min(6, columns * maxRows) : columns * maxRows);
     const bottom = y + h - (market || paging ? footer : 0);
     const rowsPerPage = paging
       ? Math.max(1, Math.floor((bottom - top - gap) / rowHeight))
       : maxRows;
-    const size = columns * rowsPerPage;
+    const size = market
+      ? Math.min(6, columns * rowsPerPage)
+      : columns * rowsPerPage;
     const pages = Math.ceil(items.length / size);
     if (this.order) this.page = Math.floor(this.order.i / size);
     this.page = Math.max(0, Math.min(pages - 1, this.page));
@@ -646,7 +687,7 @@ export class Market {
     }
     if (market) this.receipt(p, x, bottom, w, footer);
     if (paging) {
-      const a = market ? x + 91 : x + 12;
+      const a = market ? x + w - 190 : x + 12;
       const b = market ? x + w - 56 : x + w - 12;
       const cy = market ? y + head / 2 : bottom + footer / 2;
       const buttonW = market ? 40 : 56;

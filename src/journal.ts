@@ -35,7 +35,7 @@ function portPrices(
   const center = (i: number) => left + nameWidth + column * (i + 0.5);
   const offset = column * 0.22;
   const rule = "#bc965b55";
-  const size = narrow ? 14 : 16;
+  const size = Math.min(narrow ? 14 : 16, Math.floor(row - 1));
   const price = (value: number, x: number, y: number, color: string) =>
     p.text(
       String(value || "–"),
@@ -80,7 +80,14 @@ function portPrices(
     const cy = y + row / 2;
     p.line(left, y, right, y, rule);
     if (!narrow) p.icon(name, left + 10, cy, Math.min(20, row - 4));
-    p.text(name, left + (narrow ? 0 : 26), cy, narrow ? 16 : 18, cream, "left");
+    p.text(
+      name,
+      left + (narrow ? 0 : 26),
+      cy,
+      Math.min(row, narrow ? 16 : 18),
+      cream,
+      "left",
+    );
     ports.forEach((port, j) => {
       const x = center(j);
       const visit = g.books.visits[port];

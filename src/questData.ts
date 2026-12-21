@@ -5,6 +5,7 @@ export type Delivery = {
   to: Port;
   good: number | null;
   quantity: number;
+  guild?: number;
   description?: string;
   outcome?: string;
 };

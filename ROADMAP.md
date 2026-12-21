@@ -63,19 +63,21 @@ Accepted jobs stay on the board. Each city allows two quests in progress, includ
 
 **Playable check.** Compare the same run at all three reputation levels. The up-front payment changes while the net fee stays fixed. Accept several orders, drop a lot, replace it and return the correct shipment. Inspect one letter safely, break another and reload offline to verify the consequences.
 
-## Phase 2 backlog
+### 2.7–2.12 Connected markets and bank financing
 
-### First priority · Connected markets
+The question for the captain is **what will they need when we land?** The three ports share a daily economy. The rulers, crop calendars, yields and loan terms are gameplay assumptions. The [ACOUP world-building resources](https://acoup.blog/resources-for-world-builders/) informed the treatment of subsistence, seed, marketable surplus and specialized labor.
 
-The core question is **what will they need when we land?** Build the economy in Bombay, Goa and Colombo before adding cities. Keep the captain, dragon and crew at the center of each decision. Measure markup on the full purchase cost of a representative cargo. The coastal target is 25–50% and the international target is 100% or more. A glut can spoil a run.
+- Producers, workshops and households trade grain, cotton, iron and cloth alongside the original six goods. The new slots follow the original ones in saves.
+- Harvest timing, drought, floods and livestock sickness affect supply. Ships and caravans carry finite loads and can arrive late. Competing deliveries reduce outstanding orders.
+- Public laws, guild commissions and relief drives give each city a reason to seek different goods. One local Reputation score determines court access, privileges, credit and freight deposits.
+- Asha relays dated observations. The Tavern reports local shipments and guild demand. Sealed letters use a private projection. Current prices stay in the Market and past visits in the Journal.
+- The Bank lends, takes repayments and sells warehouse deeds. The Warehouse keeps local cargo, tracks fees and spoilage and lets the captain wait through a season.
 
-1. **Supply and demand.** Replace anonymous five-day stock targets with incoming supplies, household consumption and limited workshop orders. Start with grain represented by Rations and cloth dyers buying Indigo. A filled order stops buying.
-2. **Seasons and transport.** Model the harvest left for sale after households keep food and seed. Drought reduces the next crop. Floods and monsoons delay a shipment. Boats and caravans remove goods from one market before they reach another. Asha can beat them to a shortage.
-3. **Information and contracts.** Let Tavern regulars explain local causes. Asha hears dated reports from courier dragons elsewhere. The Journal records visited prices. Generate jobs from actual orders. Count delivered cargo once and preserve signed terms.
-4. **Power and access.** Give guilds orders and nobles public laws and personal whims. Use the city’s one Reputation score for audiences at a Palace in large cities or a Manor in smaller ones. Test +6 as the first threshold. A release from a granary can feed a town and reduce the captain’s profit.
-5. **Storage.** Let players buy limited warehouse space, store a harvest surplus and return in a lean season. Make fees and the break-even price visible. Keep recovery possible after a bad trade.
+**Playtest the race.** On 7 June, a caravan leaves Bombay with six indigo lots for Goa. In a fresh game with no intervening trades, it fills the fleet order on 10 June. Take the guild job or try to reach the court first with your own cargo. Compare the news from the harbourmaster and a courier after delivery.
 
-**Playtest.** Compare a normal Goa arrival with a rival dye shipment and a wedding order. The same cargo should earn different returns for reasons the captain could learn. Compare taking a secure contract against buying private cargo. Verify that an urgent need can compete with a profitable luxury route, and that repeated deliveries end the opportunity.
+**Balance check.** Independent departures over the first 365 days, with storm provisions, give five indigo lots a median gross markup of 46% to Goa and 157% to Colombo. The full load fits on 365 and 283 days respectively. These figures exclude food, interest and storage costs. Recheck long runs as new ports join the network.
+
+## Backlog
 
 ### Next · Cities and the Silk Road
 

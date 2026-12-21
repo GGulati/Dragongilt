@@ -5,6 +5,16 @@ export const gold = "#edca83",
   cream = "#fff3d9",
   ink = "#111925";
 const paths = {
+  Grain:
+    "M12 22V6M12 8Q7 4 12 1Q17 4 12 8M12 12Q5 11 5 6Q12 7 12 12Q19 11 19 6Q12 7 12 12M12 18Q4 17 4 12Q12 13 12 18Q20 17 20 12Q12 13 12 18",
+  Cotton:
+    "M7 15C0 14 1 5 7 6C8 0 16 0 17 6C24 5 24 14 17 15M12 19V22M12 19Q4 19 3 13Q10 13 12 19Q20 19 21 13Q14 13 12 19ZM12 16Q8 10 12 7Q16 10 12 16",
+  Cloth:
+    "M4 6L17 2Q22 1 22 6L8 11Q8 5 4 6Q1 7 3 11L5 21L20 16L18 8M5 17L19 12M6 13L15 10",
+  Iron: "M2 13L13 6L20 6L22 12L11 19H2ZM2 13H10L20 6M10 13L11 19M6 10H14",
+  court:
+    "M2 21H22M4 18H20M5 18V10H19V18M9 11V18M15 11V18M2 9L12 2L22 9ZM12 5V6",
+  warehouse: "M2 10L12 3L22 10M4 9V21H20V9M8 21V12H16V21M8 15H16M8 18H16",
   tavern:
     "M4 8h13v11q0 2-2 2H6q-2 0-2-2ZM17 10h3q2 0 2 2v3q0 3-5 3M8 11v7m5-7v7M4 8a2.7 2.7 0 0 1 2-5 4 4 0 0 1 7 0 3.3 3.3 0 0 1 4 5",
   letter: "M2 5h20v14H2zM2 5l10 8L22 5M2 19l7-8m13 8-7-8",
@@ -395,7 +405,7 @@ export class GoodsArt {
 
   draw(p: Paint, i: number, x: number, y: number, r: number) {
     const { c } = p;
-    if (this.sheet.naturalWidth) {
+    if (i < 6 && this.sheet.naturalWidth) {
       const tile = this.sheet.naturalWidth / 3;
       c.save();
       c.beginPath();
@@ -413,7 +423,19 @@ export class GoodsArt {
         2 * r,
       );
       c.restore();
-    } else p.icon(goods[i], x, y, r * 1.4, "#39231a");
+    } else {
+      const fill = c.createRadialGradient(x - r * 0.3, y - r * 0.3, 0, x, y, r);
+      fill.addColorStop(
+        0,
+        ["#c48b30", "#678561", "#607eb9", "#70899e"][i - 6] ?? "#97733d",
+      );
+      fill.addColorStop(1, "#291b1b");
+      c.fillStyle = fill;
+      c.beginPath();
+      c.arc(x, y, r, 0, Math.PI * 2);
+      c.fill();
+      p.icon(goods[i], x, y, r * 1.5, cream);
+    }
     p.ring(x, y, r, "#97662b");
     p.ring(x, y, r + 2, "#b28b52a8");
   }

@@ -95,7 +95,7 @@ test("full holds and low balances reject resupply atomically, with a way to reco
   expect(provision(g, "Colombo")).toBe(true);
   expect(g.cash).toBe(remaining);
   expect(travel(g, "Colombo")).toBe(true);
-  expect(g.cargo.slice(-2)).toEqual([0, 0]);
+  expect(g.cargo.slice(rations, goats + 1)).toEqual([0, 0]);
 });
 test("food can be exported for profit in either direction", () => {
   const g = begin();
@@ -121,9 +121,20 @@ test("legacy saves retain existing cargo and get only the provisions that fit", 
     expect(g).toMatchObject({
       ...old,
       flight: null,
-      cargo: [n, 0, 0, 0, days, days],
+      cargo: [n, 0, 0, 0, days, days, 0, 0, 0, 0],
     });
-    expect(g.books.basis).toEqual([100 * n, 0, 0, 0, 4 * days, 8 * days]);
+    expect(g.books.basis).toEqual([
+      100 * n,
+      0,
+      0,
+      0,
+      4 * days,
+      8 * days,
+      0,
+      0,
+      0,
+      0,
+    ]);
     expect(g.books.visits).toEqual(books.visits);
     expect(restore(g)).toEqual(g);
     expect(load(g)).toBeLessThanOrEqual(650);

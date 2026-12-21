@@ -1,3 +1,4 @@
+import { fieldNews } from "./region";
 import { type Game, date, goods, weight, money } from "./game";
 import { terms } from "./freight";
 import { rewardSpace, tavernRumour } from "./economy";
@@ -74,6 +75,22 @@ export function tavernState(): State {
 }
 
 const localVoices = {
+  Grain: [
+    "A miller",
+    "Grain is coming to market.",
+    "The mills are buying grain.",
+  ],
+  Cotton: [
+    "A spinner",
+    "The cotton bales are coming in.",
+    "The looms need more cotton.",
+  ],
+  Cloth: [
+    "A weaver",
+    "We’ve more cloth to sell.",
+    "Buyers are taking our cloth.",
+  ],
+  Iron: ["A smith", "An iron delivery is due.", "The smiths need more iron."],
   Indigo: [
     "A dyer",
     "Fresh indigo is on the way.",
@@ -115,15 +132,54 @@ function localNews(
   bottom: number,
 ) {
   const tip = tavernRumour(g);
-  const [source, supply, demand] = tip
+  const [speaker, supply, demand] = tip
     ? localVoices[tip.good]
     : ["The tavern keeper", "", "It’s a quiet day at the market."];
+  const city = g.region.cities[g.port];
+  const outgoing = [...g.region.ships]
+    .reverse()
+    .find((v) => v.from === g.port && v.due > g.day);
+  const boat = g.region.ships
+    .filter((v) => v.to === g.port)
+    .sort((a, b) => a.due - b.due)[0];
+  const showOutbound = outgoing && (!boat || boat.due > g.day + 1);
+  const source =
+    city.arrival || boat || outgoing ? "The harbourmaster" : speaker;
+  const line =
+    city.arrival ||
+    (showOutbound
+      ? outgoing.n +
+        " × " +
+        goods[outgoing.good] +
+        " headed for " +
+        outgoing.to +
+        ". Due " +
+        date({ day: outgoing.due }, false) +
+        "."
+      : boat
+        ? goods[boat.good] +
+          " " +
+          boat.mode +
+          " from " +
+          boat.from +
+          (boat.due <= g.day
+            ? " is overdue."
+            : " due " + date({ day: boat.due }, false) + ".")
+        : tip?.incoming
+          ? supply
+          : demand);
   const mid = (left + right) / 2;
   const height = bottom - top;
   const width = right - left;
   p.frame(left, top, width, height, "#192b39", "#977b49", 10);
   p.icon(
-    tip?.good ?? "tavern",
+    city.arrival
+      ? "tavern"
+      : showOutbound
+        ? goods[outgoing.good]
+        : boat
+          ? goods[boat.good]
+          : (tip?.good ?? "tavern"),
     mid,
     top + height * 0.24,
     Math.min(48, height * 0.24),
@@ -131,7 +187,7 @@ function localNews(
   );
   p.small(source, mid, top + height * 0.45, 13, gold);
   p.text(
-    "“" + (tip?.incoming ? supply : demand) + "”",
+    "“" + line + "”",
     mid,
     top + height * 0.63,
     23,
@@ -143,13 +199,24 @@ function localNews(
     width - 24,
   );
   p.text(
-    g.port + ", " + date(g, false),
+    city.order
+      ? city.order.guild +
+          " seeks " +
+          city.order.remaining +
+          " × " +
+          goods[city.order.good] +
+          " by " +
+          date({ day: city.order.until }, false)
+      : fieldNews(g.port, g.day),
     mid,
     top + height * 0.82,
     16,
     mint,
     "center",
     "Assistant",
+    0,
+    500,
+    width - 24,
   );
 }
 
