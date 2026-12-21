@@ -637,19 +637,30 @@ export class Interface extends Control {
         },
       );
     } else {
-      const lines = [
-        "Word from the docks, Captain.",
-        rumour(g),
-        "Check the Ledger before we fly.",
-      ];
+      const tip = rumour(g);
+      const lines = tip
+        ? [
+            `A courier dragon from ${tip.port}`,
+            `told me ${tip.good} fetched a fine price.`,
+            tip.age === 1
+              ? "She left yesterday."
+              : `She left ${tip.age} days ago.`,
+          ]
+        : ["The courier dragons haven’t", "brought me any trade tips yet."];
       p.small("Indigo dragon", mid, y + 86, 12);
       p.badge("Companion", mid, y + 114, 108);
       lines.forEach((s, i) =>
         p.text(
           s,
           mid,
-          y + Math.max(174, ph * 0.49) + (i - 1) * 26,
+          y + Math.max(180, ph * 0.49) + (i - (lines.length - 1) / 2) * 26,
           pw < 375 ? 18 : 22,
+          i === 2 ? gold : cream,
+          "center",
+          "EB Garamond",
+          0,
+          400,
+          right - left,
         ),
       );
       p.button(

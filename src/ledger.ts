@@ -164,8 +164,12 @@ export function ledger(
     });
     const foot = tableTop + 18 + rowHeight * 6;
     line(foot);
-    if (!short) p.small("Dockside rumour", mid, foot + 22, 12, gold);
-    info(rumour(g), mid, foot + (short ? 21 : 46), green, short ? 15 : 18);
+    const tip = rumour(g);
+    if (!short) p.small("Courier gossip", mid, foot + 22, 12, gold);
+    const news = tip
+      ? `${seen(g.day - tip.age)}  ·  ${tip.port} paid well for ${tip.good}.`
+      : "No trade tips from the couriers yet.";
+    info(news, mid, foot + (short ? 21 : 46), green, short || narrow ? 15 : 18);
   } else {
     info(
       "Market profit   " +

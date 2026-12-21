@@ -17,6 +17,58 @@ import {
   workAtRoost,
 } from "../src/game";
 import { average, margin, rumour } from "../src/economy";
+import { courierAge, forecast, maxFlightDays } from "../src/weather";
+
+test("Asha hears only other ports and local trades cannot change the news", () => {
+  const g = begin();
+  const tip = rumour(g);
+  expect(tip).toEqual({ port: "Colombo", good: "indigo", age: 4 });
+  expect(trade(g, 0, false, 10)).toBe(true);
+  g.books.stock.Bombay[3] = 0;
+  g.books.stock.Colombo[0] = 100;
+  expect(rumour(g)).toEqual(tip);
+  expect(g.books.visits.Colombo).toBeUndefined();
+});
+
+test("a storm delays Colombo gossip and a newer courier can overtake an older one", () => {
+  let g = begin();
+  // Keep the captain ashore while a one-day shortage travels up the coast.
+  g.books.stock.Colombo[1] = 0;
+  g.books.stock.Colombo[0] = 100;
+  expect(forecast("Colombo", "Bombay", 0)).toMatchObject({
+    days: 3,
+    stormAt: 1,
+  });
+  const wait = () => {
+    g.books.stock.Bombay[goats] = 0;
+    expect(workAtRoost(g, "Colombo")).toBe(true);
+  };
+  wait();
+  g.books.stock.Colombo[1] = 24;
+  g.books.stock.Colombo[0] = 20;
+  g = restore(structuredClone(g));
+  wait();
+  wait();
+  expect(rumour(g)?.good).toBe("indigo");
+  wait();
+  expect(rumour(g)).toEqual({ port: "Colombo", good: "pepper", age: 4 });
+  wait();
+  expect(courierAge("Colombo", "Bombay", 5)).toBe(3);
+  expect(rumour(g)?.good).toBe("indigo");
+  wait();
+  wait();
+  expect(g.courierStock).toHaveLength(maxFlightDays);
+  expect(g.books.visits.Colombo).toBeUndefined();
+});
+
+test("older saves wait for a courier instead of reporting a live price", () => {
+  const { courierStock, ...saved } = begin();
+  const g = restore({ ...saved, day: 10 });
+  expect(rumour(g)).toBeUndefined();
+  expect(depart(g, "Goa")).toBe(true);
+  expect(flyDay(g)).toBe(true);
+  expect(rumour(g)).toMatchObject({ port: "Bombay", age: 1 });
+});
 
 test("bulk buys, partial sales and their previews follow the single-lot prices and costs", () => {
   const bulk = begin(),
@@ -70,7 +122,7 @@ test("a rising price limits affordable quantities, and a sold-out port recovers"
   expect(g.books.visits.Bombay).toEqual(last);
   expect(g.books.visits.Goa!.day).toBe(1);
   expect(g.books.visits.Colombo).toBeUndefined();
-  expect(rumour(g)).toContain("chrysalisk");
+  expect(rumour(g)).toEqual({ port: "Bombay", good: "chrysalisk", age: 1 });
   depart(g, "Bombay");
   flyDay(g);
   expect(g.books.visits.Bombay!.day).toBe(2);

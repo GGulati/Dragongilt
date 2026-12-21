@@ -2,6 +2,7 @@ import { owned, release } from "./freight";
 import type { Dispatch } from "./questSave";
 import type { Milestone } from "./questData";
 import type { Game } from "./game";
+import { courierAge } from "./weather";
 import {
   hash,
   capacity,
@@ -186,23 +187,26 @@ export function replenish(g: Game) {
   }
 }
 export function rumour(g: Game) {
-  // Only qualitative hints leave port. Exact remote quotes stay frozen until a visit.
-  let best = 0,
-    text = "Coastal traders report steady supplies.";
+  let best = 0;
+  let report: { port: Port; good: string; age: number } | undefined;
   for (const port of ports) {
     if (port === g.port) continue;
-    g.books.stock[port].forEach((n, i) => {
-      if (!g.books.stock[g.port][i]) return;
-      const gain = price(port, i, n, true) - quote(g, i);
+    const age = courierAge(port, g.port, g.day);
+    // Before the opening day, markets were at their usual levels. For older
+    // saves without a record of that day, wait for a real report.
+    const stock = age > g.day ? typical : g.courierStock[age - 1]?.[port];
+    stock?.forEach((n, i) => {
+      // Rank tips against customary prices, independent of today's local trades.
+      const gain = price(port, i, n, true) - markets[g.port][i];
       // Prefer strong demand where a shortage is already developing.
       const score = gain * (1 + Math.max(0, typical[i] - n) / typical[i]);
       if (score > best) {
         best = score;
-        text = port + " pays well for " + goods[i].toLowerCase() + ".";
+        report = { port, good: goods[i].toLowerCase(), age };
       }
     });
   }
-  return text;
+  return report;
 }
 
 // Project the normal supply cycle as of the day the seal is broken.

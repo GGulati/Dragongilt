@@ -1,8 +1,14 @@
 import { hash, type Port } from "./world";
 
+const southbound = { Bombay: 0, Goa: 1, Colombo: 4 };
+// The longest route can lose a day to headwinds and another to a storm.
+export const maxFlightDays =
+  Math.max(...Object.values(southbound)) -
+  Math.min(...Object.values(southbound)) +
+  2;
+
 // The same date and direction always give the same forecast, even after reload.
 export function forecast(from: Port, to: Port, day: number) {
-  const southbound = { Bombay: 0, Goa: 1, Colombo: 4 };
   const distance = southbound[to] - southbound[from];
   const month = new Date(Date.UTC(1805, 5, day + 1)).getUTCMonth() + 1;
   const summer = month >= 6 && month <= 9;
@@ -29,6 +35,15 @@ export function forecast(from: Port, to: Port, day: number) {
     risk,
     stormAt: (seed >>> 8) % 100 < risk ? Math.floor(days / 2) : null,
   };
+}
+
+// A courier leaves each morning. A later departure can overtake an earlier one.
+export function courierAge(from: Port, to: Port, today: number) {
+  for (let age = 1; age < maxFlightDays; age++) {
+    const f = forecast(from, to, today - age);
+    if (f.days + Number(f.stormAt !== null) <= age) return age;
+  }
+  return maxFlightDays;
 }
 export type Flight = ReturnType<typeof forecast> & {
   from: Port;

@@ -1,7 +1,13 @@
 import { onQuestEvent } from "./quests";
 import { openQuests } from "./questSave";
 import type { LegacyJob } from "./questData";
-import { forecast, duration, delayed, type Flight } from "./weather";
+import {
+  forecast,
+  duration,
+  delayed,
+  maxFlightDays,
+  type Flight,
+} from "./weather";
 import {
   goods,
   rations,
@@ -42,13 +48,14 @@ export function begin() {
     quests: openQuests(),
     cargo,
     books: openBooks("Bombay", 0, cargo),
+    courierStock: [] as Record<Port, number[]>[],
     log: [] as string[],
     muted: false,
     still: false,
   };
 }
 export type Game = ReturnType<typeof begin>;
-type Added = "books" | "flight" | "quests" | "morale";
+type Added = "books" | "flight" | "quests" | "morale" | "courierStock";
 type Save = Omit<Game, Added> &
   Partial<Pick<Game, Exclude<Added, "quests">>> & {
     quests?: Parameters<typeof openQuests>[0];
@@ -143,6 +150,9 @@ export function grounded(g: Game) {
   );
 }
 function advanceDay(g: Game) {
+  // Capture the markets at departure, including the captain's final trades.
+  g.courierStock.unshift(structuredClone(g.books.stock));
+  if (g.courierStock.length > maxFlightDays) g.courierStock.pop();
   g.day++;
   onQuestEvent(g, "day");
   replenish(g);
