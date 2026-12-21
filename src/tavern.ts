@@ -1,6 +1,6 @@
 import { type Game, date, goods, weight, money } from "./game";
 import { terms } from "./freight";
-import { rewardSpace } from "./economy";
+import { rewardSpace, tavernRumour } from "./economy";
 import { buyRound, roundCost, moraleStep, taverns } from "./crew";
 import {
   accept,
@@ -71,6 +71,86 @@ type State = {
 };
 export function tavernState(): State {
   return { page: 0, tab: 0 };
+}
+
+const localVoices = {
+  Indigo: [
+    "A dyer",
+    "Fresh indigo is on the way.",
+    "Every dyer I know wants indigo.",
+  ],
+  Pepper: [
+    "A spice broker",
+    "More pepper sacks are due in.",
+    "I’ve orders for pepper piling up.",
+  ],
+  Cinnamon: [
+    "A spice merchant",
+    "More cinnamon is coming in.",
+    "My buyers are after cinnamon.",
+  ],
+  Chrysalisk: [
+    "A glassworker",
+    "We’re expecting fresh chrysalisk.",
+    "The glassworks need chrysalisk.",
+  ],
+  Rations: [
+    "A ship’s cook",
+    "More rations are on the way.",
+    "The fleet is buying up rations.",
+  ],
+  Goats: [
+    "A goatherd",
+    "I’ve another herd of goats coming.",
+    "The roost wants more goats.",
+  ],
+};
+
+function localNews(
+  p: Paint,
+  g: Game,
+  left: number,
+  right: number,
+  top: number,
+  bottom: number,
+) {
+  const tip = tavernRumour(g);
+  const [source, supply, demand] = tip
+    ? localVoices[tip.good]
+    : ["The tavern keeper", "", "It’s a quiet day at the market."];
+  const mid = (left + right) / 2;
+  const height = bottom - top;
+  const width = right - left;
+  p.frame(left, top, width, height, "#192b39", "#977b49", 10);
+  p.icon(
+    tip?.good ?? "tavern",
+    mid,
+    top + height * 0.24,
+    Math.min(48, height * 0.24),
+    gold,
+  );
+  p.small(source, mid, top + height * 0.45, 13, gold);
+  p.text(
+    "“" + (tip?.incoming ? supply : demand) + "”",
+    mid,
+    top + height * 0.63,
+    23,
+    cream,
+    "center",
+    "EB Garamond",
+    0,
+    400,
+    width - 24,
+  );
+  p.text(
+    g.port + ", " + date(g, false),
+    mid,
+    top + height * 0.82,
+    16,
+    mint,
+    "center",
+    "Assistant",
+  );
 }
 
 function crewTable(
@@ -313,29 +393,17 @@ export function tavern(
     );
   const ry = y + (compact ? 74 : 102) + standingHeight;
   const standingY = ry - 28 - standingHeight / 2 - 3;
-  const trust = g.quests.trust[g.port];
+  const reputation = g.quests.reputation[g.port];
   p.pair(
-    "Trust in " + g.port,
-    String(trust),
+    "Reputation in " + g.port,
+    String(reputation),
     left,
-    mid - 12,
-    standingY,
-    15,
-    cream,
-    trust < 0 ? coral : mint,
-    0.74,
-  );
-  p.line(mid, standingY - 8, mid, standingY + 8, "#bc965b77");
-  p.pair(
-    "Reputation",
-    String(g.quests.reputation),
-    mid + 12,
     right,
     standingY,
-    15,
+    16,
     cream,
-    gold,
-    0.7,
+    reputation < 0 ? coral : mint,
+    0.74,
   );
   p.line(left, ry - 28, right, ry - 28, "#bc965b77");
   const bottom = y + panel - 12;
@@ -648,11 +716,22 @@ export function tavern(
     }
     if (inHeader) p.icon("close", right - 14, head, 21);
   }
-  p.tabs(["Jobs", "Crew"], state.tab, left, ry - 21, right - left, (tab) => {
-    state.tab = tab;
-    commit("tick");
-  });
+  p.tabs(
+    ["Jobs", "Rumours", "Crew"],
+    state.tab,
+    left,
+    ry - 21,
+    right - left,
+    (tab) => {
+      state.tab = tab;
+      commit("tick");
+    },
+  );
   if (state.tab === 1) {
+    localNews(p, g, left, right, top, bottom);
+    return;
+  }
+  if (state.tab === 2) {
     crewTable(p, g, state, left, right, top, bottom, commit);
     return;
   }

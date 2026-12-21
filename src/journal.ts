@@ -113,7 +113,7 @@ export class Journal {
           });
         if (e.standing)
           lines.push({
-            label: "Trust",
+            label: "Reputation",
             value: e.standing.replace(/\s*·\s*/g, ", "),
             color: gold,
           });
@@ -301,8 +301,10 @@ export class Journal {
           ];
       p.small(date(g), mid, top + 10);
       info(
-        "Trust in " +
-          ports.map((port) => port + " is " + g.quests.trust[port]).join(", "),
+        "Reputation   " +
+          ports
+            .map((port) => port + " " + g.quests.reputation[port])
+            .join("   "),
         top + 33,
         gold,
         15,
@@ -321,13 +323,7 @@ export class Journal {
           width,
         ),
       );
-      const reputation = g.quests.reputation;
-      info(
-        money(g.cash, true) +
-          (reputation ? " and " + reputation + " reputation" : ""),
-        bottom - 14,
-        gold,
-      );
+      info(money(g.cash, true), bottom - 14, gold);
       return;
     }
 

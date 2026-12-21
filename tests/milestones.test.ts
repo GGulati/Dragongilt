@@ -89,6 +89,7 @@ function signal(canAfford = true) {
 
 test("a fresh timer and a mixed reward settle only the current milestone, including voyage costs", () => {
   let g = signal();
+  const before = { ...g.quests.reputation };
   expect(g.cargo[3]).toBe(1);
   fly(g, "Colombo");
   const cash = g.cash,
@@ -104,7 +105,11 @@ test("a fresh timer and a mixed reward settle only the current milestone, includ
   expect(g.cargo[3]).toBe(0);
   expect(g.cargo[rations]).toBe(food + 1);
   expect(g.books.basis[rations]).toBe(basis);
-  expect(g.quests.reputation).toBe(1);
+  expect(g.quests.reputation).toEqual({
+    Bombay: before.Bombay + 12,
+    Goa: before.Goa,
+    Colombo: before.Colombo + 6 + 1,
+  });
   expect(g.quests.flags.reef).toBe("lit");
   expect(g.quests.history[0]).toMatchObject({
     result: "Completed",
@@ -126,6 +131,7 @@ test("a fresh timer and a mixed reward settle only the current milestone, includ
 
 test("the deadline is inclusive and expiry preserves earlier receipts without reopening the story", () => {
   const g = signal();
+  const before = { ...g.quests.reputation };
   const cash = g.cash;
   g.day = g.quests.active[0].due!;
   onQuestEvent(g, "day");
@@ -143,7 +149,11 @@ test("the deadline is inclusive and expiry preserves earlier receipts without re
     ],
   });
   expect(g.cash).toBe(cash);
-  expect(g.quests.reputation).toBe(0);
+  expect(g.quests.reputation).toEqual({
+    Bombay: before.Bombay - 12,
+    Goa: before.Goa,
+    Colombo: before.Colombo - 6,
+  });
   expect(g.quests.flags.reef).toBeUndefined();
   fly(g, "Goa");
   expect(accept(g, "lantern-run")).toBe(false);

@@ -105,7 +105,7 @@ function eligible(g: Game, def: Definition) {
         case "flag":
           return flags[condition.flag] === condition.value;
         case "reputation":
-          return reputation >= condition.minimum;
+          return reputation[def.from] >= condition.minimum;
       }
     }) ?? true
   );
@@ -197,13 +197,13 @@ export function standing(m: Milestone, failed = false) {
   const destination = Math.max(1, Math.ceil(fee / 50)) * (failed ? -1 : 1);
   return { origin: destination * 2, destination };
 }
-function adjustTrust(g: Game, q: Quest, failed = false) {
+function adjustReputation(g: Game, q: Quest, failed = false) {
   const m = milestone(q);
   const from = q.dispatch?.from ?? q.pickup ?? q.from;
   const to = m.objective.to;
   const { origin, destination } = standing(m, failed);
-  g.quests.trust[from] += origin;
-  g.quests.trust[to] += destination;
+  g.quests.reputation[from] += origin;
+  g.quests.reputation[to] += destination;
   const sign = failed ? "" : "+";
   return from + " " + sign + origin + ", " + to + " " + sign + destination;
 }
@@ -215,7 +215,7 @@ function fail(g: Game, q: Quest, opened: boolean) {
   q.entries.push({
     day: g.day,
     text: opened ? "Seal broken" : "Expired",
-    standing: adjustTrust(g, q, true),
+    standing: adjustReputation(g, q, true),
     refund: -deposit,
   });
   close(g, q, opened ? "Failed" : "Expired");
@@ -290,7 +290,7 @@ function complete(g: Game, q: Quest, choice?: number) {
     text,
     milestone: m.id,
     rewards: m.rewards,
-    standing: d.kind === "delivery" ? adjustTrust(g, q) : undefined,
+    standing: d.kind === "delivery" ? adjustReputation(g, q) : undefined,
     refund: q.dispatch?.deposit,
   });
   if (next) {

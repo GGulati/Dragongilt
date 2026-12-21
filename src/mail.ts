@@ -222,7 +222,7 @@ export class Mail {
       cream,
     );
     line(
-      "Trust " +
+      "Reputation " +
         (read ? "fell" : "will fall") +
         " by " +
         Math.abs(penalty.origin) +

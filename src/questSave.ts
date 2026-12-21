@@ -48,8 +48,7 @@ export type QuestBook = {
   active: Quest[];
   history: PastQuest[];
   flags: Record<string, string>;
-  reputation: number;
-  trust: Record<Port, number>;
+  reputation: Record<Port, number>;
   posts: Record<string, number>;
 };
 
@@ -108,23 +107,39 @@ function migrate({ step, ...q }: OldQuest): Quest {
   return { ...q, current, milestones };
 }
 
-type PreviousBook = Omit<QuestBook, "trust" | "posts">;
+type PreviousBook = Omit<QuestBook, "reputation" | "posts"> & {
+  reputation: number;
+};
+type TrustBook = PreviousBook & {
+  trust: Record<Port, number>;
+  posts: Record<string, number>;
+};
 export function openQuests(
-  saved?: QuestBook | PreviousBook | OldBook,
+  saved?: QuestBook | TrustBook | PreviousBook | OldBook,
   legacy?: LegacyJob | null,
   port: Port = "Bombay",
 ): QuestBook {
-  if (saved && "trust" in saved) return saved;
   const book: QuestBook = {
     active: [],
     history: [],
     flags: {},
-    reputation: 0,
-    trust: { Bombay: 0, Goa: 0, Colombo: 0 },
+    reputation: { Bombay: 0, Goa: 0, Colombo: 0 },
     posts: {},
   };
-  if (saved && "flags" in saved) Object.assign(book, saved);
-  else if (saved) {
+  if (saved && "flags" in saved) {
+    // The Lantern Run in Colombo was the sole source of global reputation.
+    if ("trust" in saved) {
+      const { trust, reputation, ...progress } = saved;
+      return {
+        ...progress,
+        reputation: { ...trust, Colombo: trust.Colombo + reputation },
+      };
+    }
+    if ("posts" in saved) return saved;
+    const { reputation, ...progress } = saved;
+    Object.assign(book, progress);
+    book.reputation.Colombo = reputation;
+  } else if (saved) {
     book.active = saved.active.map(migrate);
     book.history = saved.history.map((old) => {
       const q = migrate(old);

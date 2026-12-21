@@ -610,14 +610,14 @@ function explain(
     y = (h - height + (short ? 52 : 44)) / 2,
     mid = w / 2;
   const kg = load(g) + a.kg;
-  const trust = g.quests.trust[g.port];
+  const reputation = g.quests.reputation[g.port];
   const total = g.cash - a.deposit;
   const details = {
     deposit: {
       title: "Deposit",
       body: a.deposit
         ? "The guild takes " +
-          depositRate(trust) +
+          depositRate(reputation) +
           "% of the cargo’s value as surety. Deliver on time and every rupee comes back to you. Miss the deadline and the guild keeps it."
         : a.kg
           ? "Your word carries weight in " +
@@ -635,7 +635,7 @@ function explain(
     cargo: {
       title: a.item,
       body: a.mail
-        ? "The seal is your bond. Break it and you forfeit the reward and the trust of both ports."
+        ? "The seal is your bond. Break it and you lose the reward and reputation in both ports."
         : a.kg
           ? "The guild supplies the goods. They’re yours to carry, never to sell. " +
             (a.trip.kg

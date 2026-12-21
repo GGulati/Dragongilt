@@ -16,17 +16,32 @@ import {
   trade,
   workAtRoost,
 } from "../src/game";
-import { average, margin, rumour } from "../src/economy";
+import { average, margin, courierRumour, tavernRumour } from "../src/economy";
 import { courierAge, forecast, maxFlightDays } from "../src/weather";
+
+test("tavern sources track local supply and demand independently of courier gossip", () => {
+  const g = begin();
+  const courier = courierRumour(g);
+  expect(tavernRumour(g)).toEqual({ good: "Goats", incoming: true });
+  g.books.stock.Colombo[1] = 0;
+  expect(tavernRumour(g)).toEqual({ good: "Goats", incoming: true });
+  g.books.stock.Bombay[1] = 40;
+  expect(tavernRumour(g)).toEqual({ good: "Pepper", incoming: false });
+  expect(courierRumour(g)).toEqual(courier);
+  g.books.stock.Bombay[goats] = 0;
+  expect(workAtRoost(g, "Colombo")).toBe(true);
+  expect(g.books.stock.Bombay[1]).toBeLessThan(40);
+  expect(g.books.stock.Bombay[goats]).toBeGreaterThan(0);
+});
 
 test("Asha hears only other ports and local trades cannot change the news", () => {
   const g = begin();
-  const tip = rumour(g);
+  const tip = courierRumour(g);
   expect(tip).toEqual({ port: "Colombo", good: "indigo", age: 4 });
   expect(trade(g, 0, false, 10)).toBe(true);
   g.books.stock.Bombay[3] = 0;
   g.books.stock.Colombo[0] = 100;
-  expect(rumour(g)).toEqual(tip);
+  expect(courierRumour(g)).toEqual(tip);
   expect(g.books.visits.Colombo).toBeUndefined();
 });
 
@@ -49,12 +64,12 @@ test("a storm delays Colombo gossip and a newer courier can overtake an older on
   g = restore(structuredClone(g));
   wait();
   wait();
-  expect(rumour(g)?.good).toBe("indigo");
+  expect(courierRumour(g)?.good).toBe("indigo");
   wait();
-  expect(rumour(g)).toEqual({ port: "Colombo", good: "pepper", age: 4 });
+  expect(courierRumour(g)).toEqual({ port: "Colombo", good: "pepper", age: 4 });
   wait();
   expect(courierAge("Colombo", "Bombay", 5)).toBe(3);
-  expect(rumour(g)?.good).toBe("indigo");
+  expect(courierRumour(g)?.good).toBe("indigo");
   wait();
   wait();
   expect(g.courierStock).toHaveLength(maxFlightDays);
@@ -64,10 +79,10 @@ test("a storm delays Colombo gossip and a newer courier can overtake an older on
 test("older saves wait for a courier instead of reporting a live price", () => {
   const { courierStock, ...saved } = begin();
   const g = restore({ ...saved, day: 10 });
-  expect(rumour(g)).toBeUndefined();
+  expect(courierRumour(g)).toBeUndefined();
   expect(depart(g, "Goa")).toBe(true);
   expect(flyDay(g)).toBe(true);
-  expect(rumour(g)).toMatchObject({ port: "Bombay", age: 1 });
+  expect(courierRumour(g)).toMatchObject({ port: "Bombay", age: 1 });
 });
 
 test("bulk buys, partial sales and their previews follow the single-lot prices and costs", () => {
@@ -122,7 +137,11 @@ test("a rising price limits affordable quantities, and a sold-out port recovers"
   expect(g.books.visits.Bombay).toEqual(last);
   expect(g.books.visits.Goa!.day).toBe(1);
   expect(g.books.visits.Colombo).toBeUndefined();
-  expect(rumour(g)).toEqual({ port: "Bombay", good: "chrysalisk", age: 1 });
+  expect(courierRumour(g)).toEqual({
+    port: "Bombay",
+    good: "chrysalisk",
+    age: 1,
+  });
   depart(g, "Bombay");
   flyDay(g);
   expect(g.books.visits.Bombay!.day).toBe(2);

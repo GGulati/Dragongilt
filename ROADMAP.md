@@ -21,7 +21,7 @@ Use elapsed game days from the flight simulation to replenish local inventories 
 
 - Let local stock, shortages, surpluses and player trades affect prices. Show the full order price as the player adjusts the quantity slider. Trade only on Buy or Sell.
 - Track average purchase cost and realized profit. Keep Cargo read-only.
-- Show last-known prices and their dates for ports the player has visited. Use market rumours to hint at new opportunities.
+- Show last-known prices and their dates for ports the player has visited. Keep rumours out of the Ledger. Tavern regulars know local orders and incoming supplies. Asha hears older news from courier dragons arriving from other cities.
 
 **Trading check.** From a new game, take five indigo lots to Goa, sell them and bring four pepper lots back to Bombay. Sell the pepper and open the Ledger’s Voyages tab. With 12 silver rupees of food consumed each way, the two one-day legs net 56 and 60 silver rupees respectively.
 
@@ -55,13 +55,13 @@ Each regular job uses one milestone. A longer quest can pay on arrival, branch o
 
 **Playable check.** Reload between hand-ins. Confirm the first payment appears only once, the new deadline starts at hand-in and the final reward includes silver, rations and reputation. In a second playthrough, miss the final deadline and check the earlier receipt in History.
 
-### 2.5.2 Generated work, local trust and sealed mail
+### 2.5.2 Generated work, local reputation and sealed mail
 
-Every tavern replenishes its board after acceptance. Longer flights and storm risk raise courier fees. Freight earns a premium for weight, value and trading opportunities forgone. The sender supplies goods, and each dispatch has a fixed fee and deadline. Trust at the pickup port determines the refundable deposit. Completing a delivery builds trust at both ends, with twice the gain at the origin.
+Accepted jobs stay on the board. Each city allows two quests in progress, including stories. Longer flights and storm risk raise courier fees. Freight earns a premium for weight, value and trading opportunities forgone. The sender supplies goods, and each dispatch has a fixed fee and deadline. Reputation at the pickup port determines the refundable deposit. Completing a delivery builds reputation at both ends, with twice the gain at the origin.
 
-**Cargo** separates personal stock from entrusted lots. Breaking a letter’s seal reveals a projected market bid and permanently fails that delivery. The Journal records the information, lost trust and any payments already earned.
+**Cargo** separates personal stock from entrusted lots. Breaking a letter’s seal reveals a projected market bid and permanently fails that delivery. The Journal records the information, lost reputation and any payments already earned.
 
-**Playable check.** Compare the same run at all three trust levels. The up-front payment changes while the net fee stays fixed. Accept several orders, drop a lot, replace it and return the correct shipment. Inspect one letter safely, break another and reload offline to verify the consequences.
+**Playable check.** Compare the same run at all three reputation levels. The up-front payment changes while the net fee stays fixed. Accept several orders, drop a lot, replace it and return the correct shipment. Inspect one letter safely, break another and reload offline to verify the consequences.
 
 ## Phase 2 backlog
 
@@ -91,7 +91,7 @@ For example, an egg might hatch during a courier job. The quest can branch into 
 
 ### Branching conversations
 
-Use the dialogue choices in *Dragon Age* as a reference for conversations with Asha, tavern keepers and other characters. Let the captain choose a topic, ask follow-up questions and leave the conversation at any time. Characters can respond to earlier choices, local trust and current quests.
+Use the dialogue choices in *Dragon Age* as a reference for conversations with Asha, tavern keepers and other characters. Let the captain choose a topic, ask follow-up questions and leave the conversation at any time. Characters can respond to earlier choices, local reputation and current quests.
 
 **First playable check.** Ask Asha about a trade route, then ask a tavern keeper about work at the destination. Let the captain review the terms and walk away without accepting a job.
 

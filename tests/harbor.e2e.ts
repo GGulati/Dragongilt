@@ -587,9 +587,10 @@ test("inspect a seal safely, then open it from Cargo and persist the consequence
   });
   await tap(160, 236);
   await tap(284, 632);
-  await expect
-    .poll(saved)
-    .toMatchObject({ active: [], trust: { Bombay: -2, Goa: -1, Colombo: 0 } });
+  await expect.poll(saved).toMatchObject({
+    active: [],
+    reputation: { Bombay: -2, Goa: -1, Colombo: 0 },
+  });
   await context.setOffline(true);
   await page.reload();
   await view("Harbor");

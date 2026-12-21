@@ -12,8 +12,8 @@ import {
 } from "./world";
 import { forecast } from "./weather";
 
-export function depositRate(trust: number) {
-  return trust < 0 ? 100 : trust < 6 ? 25 : 0;
+export function depositRate(reputation: number) {
+  return reputation < 0 ? 100 : reputation < 6 ? 25 : 0;
 }
 export function terms(
   g: Game,
@@ -33,7 +33,7 @@ export function terms(
         : Math.ceil(
             (markets[from][good] *
               d.quantity *
-              depositRate(g.quests.trust[from] + credit)) /
+              depositRate(g.quests.reputation[from] + credit)) /
               100,
           ),
   };

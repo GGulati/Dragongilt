@@ -12,6 +12,7 @@ import {
   markets,
   ports,
   weight,
+  type Good,
   type Port,
 } from "./world";
 
@@ -147,7 +148,7 @@ export function settleMilestone(g: Game, m: Milestone, shipment?: Dispatch) {
   for (const r of m.rewards ?? []) {
     if (r.kind === "goods") g.cargo[r.good] += r.quantity;
     else if (r.kind === "silver") silver += r.amount;
-    else g.quests.reputation += r.amount;
+    else g.quests.reputation[g.port] += r.amount;
   }
   g.cash += silver;
   const voyage = g.books.voyages[0];
@@ -175,18 +176,38 @@ export function settle(g: Game, i: number, sell: boolean, n: number) {
 
 // Local demand changes in five-day cycles. Producers and buyers move
 // inventory towards the target gradually, even while the captain is away.
+function targetStock(p: number, i: number, day: number) {
+  const cycle = Math.floor((day - 1) / 5);
+  return typical[i] + (hash(1 + cycle * 31 + p * 7 + i) % 15) - 7;
+}
+
 export function replenish(g: Game) {
   for (const [p, port] of ports.entries()) {
     const stock = g.books.stock[port];
     for (let i = 0; i < goods.length; i++) {
-      const cycle = Math.floor((g.day - 1) / 5);
-      const target = typical[i] + (hash(1 + cycle * 31 + p * 7 + i) % 15) - 7;
+      const target = targetStock(p, i, g.day);
       const step = Math.max(1, Math.ceil(Math.abs(typical[i] - stock[i]) / 4));
       stock[i] += Math.max(-step, Math.min(step, target - stock[i]));
     }
   }
 }
-export function rumour(g: Game) {
+
+// Locals hear about incoming goods and orders ahead of the next market day.
+export function tavernRumour(g: Game) {
+  const p = ports.indexOf(g.port);
+  let change = 0;
+  let tip: { good: Good; incoming: boolean } | undefined;
+  g.books.stock[g.port].forEach((stock, i) => {
+    const gap = targetStock(p, i, g.day + 1) - stock;
+    if (Math.abs(gap) > Math.abs(change)) {
+      change = gap;
+      tip = { good: goods[i], incoming: gap > 0 };
+    }
+  });
+  return tip;
+}
+
+export function courierRumour(g: Game) {
   let best = 0;
   let report: { port: Port; good: string; age: number } | undefined;
   for (const port of ports) {

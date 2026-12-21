@@ -1,5 +1,4 @@
 import { type Game, goods, ports, money } from "./game";
-import { rumour } from "./economy";
 import { Paint, cream, gold, ink } from "./paint";
 
 export type Page = "Prices" | "Voyages";
@@ -30,9 +29,11 @@ export function ledger(
     mid = p.w / 2;
   const left = x + 14,
     right = x + w - 14;
-  const rowHeight = Math.min(68, (h - (short ? 171 : 261)) / 6);
+  const frameHeight =
+    page === "Prices" ? (short ? 130 : 192) : short ? 171 : 261;
+  const rowHeight = Math.min(68, (h - frameHeight) / 6);
   const rows = page === "Prices" ? 6 : Math.max(2, g.books.voyages.length);
-  const panelHeight = (short ? 171 : 261) + rowHeight * rows;
+  const panelHeight = frameHeight + rowHeight * rows;
   const size = short ? 13 : narrow ? 15 : 17;
   const base = y + (short ? 100 : 154);
   const info = (
@@ -162,14 +163,6 @@ export function ledger(
         }
       });
     });
-    const foot = tableTop + 18 + rowHeight * 6;
-    line(foot);
-    const tip = rumour(g);
-    if (!short) p.small("Courier gossip", mid, foot + 22, 12, gold);
-    const news = tip
-      ? `${seen(g.day - tip.age)}  ·  ${tip.port} paid well for ${tip.good}.`
-      : "No trade tips from the couriers yet.";
-    info(news, mid, foot + (short ? 21 : 46), green, short || narrow ? 15 : 18);
   } else {
     info(
       "Market profit   " +

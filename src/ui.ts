@@ -5,7 +5,7 @@ import { impactMs, revealMs, stampDurationMs } from "./seal";
 import { localWork } from "./quests";
 import { Journal } from "./journal";
 import { ledger, type Page } from "./ledger";
-import { rumour } from "./economy";
+import { courierRumour } from "./economy";
 import { flightView, type FlightSpeed } from "./flight";
 import { Market } from "./market";
 import type { Cue } from "./audio";
@@ -637,7 +637,7 @@ export class Interface extends Control {
         },
       );
     } else {
-      const tip = rumour(g);
+      const tip = courierRumour(g);
       const lines = tip
         ? [
             `A courier dragon from ${tip.port}`,
