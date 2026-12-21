@@ -4,7 +4,11 @@ A single-player trading game for mobile and desktop browsers. Start with 1,400 s
 
 ## Play
 
-[Try the 3D city demo](https://ggulati.github.io/Dragongilt/city.html). It has its own save. Tap a building or its label to enter. Drag sideways to rotate or vertically to tilt. Pinch, scroll or use **+** and **−** to zoom. Drag while zoomed in to pan. The eye toggles the labels and outlines. Use the four corners button or **0** to reset the camera. **Exit demo** returns to your regular game.
+[Try the 3D city demo](https://ggulati.github.io/Dragongilt/city.html). The demo has a separate save. Tap the buildings themselves to enter. The painted signs and striped bazaar can help you find your way. Tap Asha on her waterfront roost for advice. Use the chart beside her to choose a flight. The stacks of crates open Cargo, the clerk’s desk opens the Journal, and the clock tower opens Settings. Ships are scenery.
+
+Drag sideways to rotate or vertically to tilt. Pinch or scroll to zoom, then drag to pan. Double-tap open ground or press **0** to reset. The regular keyboard shortcuts also work, with **S** for Settings. [Return to the regular game](https://ggulati.github.io/Dragongilt/).
+
+The harbors are fantasy interpretations of the coast around 1805. Bombay draws on the walled Fort district, shipyards and merchant balconies, Goa on the churches and tile roofs along the Mandovi, and Colombo on the old Dutch fort and the island’s tiered roofs. The dragon roosts, courts and street plans belong to the game.
 
 Tap a control or use **M** for Market, **C** for Cargo, **J** for Journal, **T** for Tavern, **D** for Asha, **A** for Atlas, **P** for Palace or Manor, **B** for Bank, **W** for Warehouse and **Escape** to return. Asha trades gossip with courier dragons from other cities. She tells you what sold well when a courier left and how old the news is. Winds and storms can delay it. Cargo shows the lots aboard and lets you inspect sealed letters. In Market, tap **Buy** or **Sell** to trade one lot. For larger orders, tap or drag the slider on a good to select the quantity. The buttons show the total for the selected quantity, including price changes between lots. Only tapping **Buy** or **Sell** commits the order. The quantity then resets to one. Undo reverses the last order while the Market stays open, including changes to stock and profit.
 

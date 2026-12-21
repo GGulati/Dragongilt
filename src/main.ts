@@ -21,7 +21,7 @@ async function start() {
   });
   const world = harbor(engine);
   const sound = new Sound();
-  const demo = document.getElementById("city");
+  const demo = canvas.hasAttribute("data-city");
   const db = await openDB(
     (demo ? "dragongilt-city:" : "dragongilt:") +
       new URL(".", location.href).pathname,
@@ -72,8 +72,9 @@ async function start() {
       ui.redraw();
     },
   );
-  const city =
-    demo && (await import("./city")).cityView(demo, canvas, world.scene, ui);
+  const city = demo
+    ? (await import("./city")).cityView(canvas, world.scene, ui)
+    : undefined;
   ui.cityDemo = !!city;
   ui.lostSave = !db;
   gui.addControl(ui);

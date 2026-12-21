@@ -83,7 +83,7 @@ The question for the captain is **what will they need when we land?** The three 
 
 Expand from the coast into a connected overland journey. Establish a trading hub, a mountain crossing and a caravan city with viable outbound and return cargoes. Verify period routes, waystations, local production and flight distances before choosing stops. Each city needs a livelihood, an import it depends on, a buyer, a local voice, a court and a reason to return. Build regional stories and conversations on these differences.
 
-**City view playtest.** Compare the [3D city demo](https://ggulati.github.io/Dragongilt/city.html) with the grouped harbour buttons on phones and desktop. Check how quickly players find a buyer, store cargo and return to the Atlas before deciding whether to adopt the aerial view.
+**City view playtest.** Compare the [3D city demo](https://ggulati.github.io/Dragongilt/city.html) with the grouped harbour buttons on phones and desktop. Check whether players can find a buyer, store cargo and choose a flight at Asha’s chart table using the architecture and objects alone.
 
 ### 2.6 Raising a dragon from the egg
 

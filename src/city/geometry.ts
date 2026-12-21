@@ -2,7 +2,57 @@
 // lighting. The fourth colour channel identifies interactive architecture.
 export type Point = [number, number, number];
 export const tau = Math.PI * 2;
+export const enum Surface {
+  Plaster,
+  Roof,
+  Paving,
+  Stone,
+  Window,
+  Metal,
+  Lamp,
+  Timber,
+  Canvas,
+  Leaf,
+  Bank,
+  Tavern,
+  Warehouse,
+  Journal,
+  Clock,
+  Port,
+  Atlas,
+  Chart,
+}
 export class Model {
+  normals: number[] = [];
+  uv: number[] = [];
+  surface = Surface.Plaster;
+  using(surface: Surface, build: () => void) {
+    const prev = this.surface;
+    this.surface = surface;
+    build();
+    this.surface = prev;
+  }
+  // A flat painted or carved panel on the facade, textured corner to corner.
+  panel(
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    surface: Surface,
+    color = 0xffffff,
+  ) {
+    this.using(surface, () =>
+      this.face(
+        color,
+        [x - w / 2, y, z],
+        [x + w / 2, y, z],
+        [x + w / 2, y + h, z],
+        [x - w / 2, y + h, z],
+      ),
+    );
+  }
+
   positions: number[] = [];
   colors: number[] = [];
   indices: number[] = [];
@@ -53,17 +103,29 @@ export class Model {
       ny = uz * vx - ux * vz,
       nz = ux * vy - uy * vx;
     const length = Math.hypot(nx, ny, nz) || 1;
-    const sky = Math.max(0, ny / length);
-    const sun = Math.max(0, (-nx + ny + 0.5 * nz) / length);
-    const light = 0.67 + 0.13 * sky + 0.32 * sun;
-    for (const p of ps) {
+    const panel =
+      this.surface === Surface.Window || this.surface >= Surface.Bank;
+    const slope = Math.hypot(nx, nz);
+    for (const [i, p] of ps.entries()) {
       this.positions.push(...p);
-      const v = (light * (p[1] < 0.04 ? 0.94 : 1)) / 255;
+      this.normals.push(nx / length, ny / length, nz / length);
+      if (panel) this.uv.push(i === 1 || i === 2 ? 1 : 0, i < 2 ? 1 : 0);
+      else if (this.surface === Surface.Roof && slope > 0)
+        this.uv.push(
+          (p[0] * nz - p[2] * nx) / slope / 3,
+          (-p[1] * length) / slope / 2.25,
+        );
+      else if (Math.abs(ny) > slope) this.uv.push(p[0] / 3.1, p[2] / 3.1);
+      else
+        this.uv.push(
+          (Math.abs(nx) > Math.abs(nz) ? p[2] : p[0]) / 2.2,
+          -p[1] / 2.2,
+        );
       this.colors.push(
-        ((color >> 16) & 255) * v,
-        ((color >> 8) & 255) * v,
-        (color & 255) * v + (1 - sun) * 0.045,
-        this.id,
+        ((color >> 16) & 255) / 255,
+        ((color >> 8) & 255) / 255,
+        (color & 255) / 255,
+        this.id + 32 * this.surface,
       );
     }
     for (let i = 2; i < ps.length; i++)
@@ -108,7 +170,9 @@ export class Model {
     ridge = 0.55,
   ) {
     const top = this.rect(x, y + h, z, w * ridge, 0.025);
-    this.band(this.rect(x, y, z, w, d), top, color);
+    this.using(Surface.Roof, () =>
+      this.band(this.rect(x, y, z, w, d), top, color),
+    );
     this.face(color, ...top.reverse());
   }
   ring(x: number, y: number, z: number, r: number, n: number): Point[] {

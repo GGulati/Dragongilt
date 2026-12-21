@@ -4,7 +4,7 @@ export const gold = "#edca83",
   silver = "#dbe7f0",
   cream = "#fff3d9",
   ink = "#111925";
-export const paths = {
+const paths = {
   Grain:
     "M12 22V6M12 8Q7 4 12 1Q17 4 12 8M12 12Q5 11 5 6Q12 7 12 12Q19 11 19 6Q12 7 12 12M12 18Q4 17 4 12Q12 13 12 18Q20 17 20 12Q12 13 12 18",
   Cotton:
