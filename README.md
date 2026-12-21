@@ -6,6 +6,8 @@ A single-player trading game for mobile and desktop browsers. Start with 1,400 s
 
 Tap a control or use **M** for Market, **C** for Cargo, **J** for Journal, **T** for Tavern, **D** for Asha, **A** for Atlas and **Escape** to return. Asha trades gossip with courier dragons from other cities. She tells you what sold well when a courier left and how old the news is. Winds and storms can delay it. Cargo shows the lots aboard and lets you inspect sealed letters. All buying and selling happens in Market. In Market, tap **Buy** or **Sell** to trade one lot. For larger orders, tap or drag the slider on a good to select the quantity. The buttons show the total for the selected quantity, including price changes between lots. Only tapping **Buy** or **Sell** commits the order. The quantity then resets to one. Undo reverses the last order while the Market stays open, including changes to stock and profit.
 
+**Trade routes.** Bombay exports indigo, Goa exports pepper and Colombo exports cinnamon and chrysalisk. The first two ports form the domestic route. On a good run, aim for 25–50% markup on coastal specialties and 100% or more on international specialties. A Market receipt measures gain or loss against the cost of the lots sold, before food. A large order or a crowded market can erase the opportunity.
+
 Each port has its own stock. Scarce goods get more expensive and surpluses drive prices down. Local producers and buyers adjust supplies every game day. Cargo shows the average cost of each stack. Open **Prices** in the Journal to compare the last buy and sell prices you saw at each port and the dates you saw them. Starting supplies and goods from older saves use local purchase prices as their opening cost.
 
 Market and Cargo show how many days of food the crew and Asha have separately. Select a destination in the Atlas to compare both supplies with that flight. The Market’s **Stock up** button buys just the missing provisions. Opening the Atlas again clears the route, as does arriving at a new port.
@@ -33,7 +35,7 @@ Tap **Read** on any offer to review the contract. Tap the city at the top or the
 | 0 to 5 | 25% of base value, rounded up |
 | 6 or more | None |
 
-Tap **Deliver** beside the job at the destination tavern by the end of the due date. A successful hand-in returns the deposit and pays the agreed reward regardless of market prices. For example, a new captain pays a 53-rupee deposit on the first five lots of indigo bound for Colombo. Delivery returns 53 plus the 420-rupee reward. A trusted captain pays nothing up front and receives 420. Both earn the same amount before travel costs.
+Tap **Deliver** beside the job at the destination tavern by the end of the due date. A successful hand-in returns the deposit and pays the agreed reward regardless of market prices. For example, a new captain pays a 125-rupee deposit on the first five lots of indigo bound for Colombo. Delivery returns 125 plus the 570-rupee reward. A trusted captain pays nothing up front and receives 570. Both earn the same amount before travel costs.
 
 Personal goods stay available to trade. Freight is reserved for its customer. Dropping a lot in an emergency leaves the order open and you can buy a replacement. If the deadline passes, the sender reclaims the remaining consignment, keeps the deposit and lowers your reputation in both ports. A delivery already in progress in an older save keeps its original terms, including any obligation to source goods yourself.
 
@@ -53,7 +55,7 @@ The game saves automatically in this browser using IndexedDB. Clearing site data
 
 ## Roadmap
 
-[Phase 2](ROADMAP.md) covers flight, weather, the dynamic economy, shortages, tavern jobs and branching stories. The [Phase 2 backlog](ROADMAP.md#phase-2-backlog) includes raising a dragon from an egg and [branching conversations](ROADMAP.md#branching-conversations) with Asha, tavern keepers and other characters. Encounters remain deferred.
+[Phase 2](ROADMAP.md) covers flight, weather, the dynamic economy, shortages, tavern jobs and branching stories. The [Phase 2 backlog](ROADMAP.md#phase-2-backlog) prioritizes the connected economy, followed by cities and Silk Road content. It also includes raising a dragon from an egg and [branching conversations](ROADMAP.md#branching-conversations) with Asha, tavern keepers and other characters. Encounters remain deferred.
 
 ## Develop
 

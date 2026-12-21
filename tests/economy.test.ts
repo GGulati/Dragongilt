@@ -1,4 +1,5 @@
 import { test, expect } from "vitest";
+import { fee } from "../src/jobs";
 import {
   begin,
   depart,
@@ -88,11 +89,11 @@ test("older saves wait for a courier instead of reporting a live price", () => {
 test("bulk buys, partial sales and their previews follow the single-lot prices and costs", () => {
   const bulk = begin(),
     singles = begin();
-  expect(orderTotal(bulk, 0, false, 10)).toBe(465);
+  expect(orderTotal(bulk, 0, false, 10)).toBe(1069);
   trade(bulk, 0, false, 10);
   for (let n = 0; n < 10; n++) trade(singles, 0, false);
   expect(bulk.books).toEqual(singles.books);
-  expect(average(bulk, 0)).toBe(46.5);
+  expect(average(bulk, 0)).toBe(106.9);
   expect(quote(bulk, 0)).toBeGreaterThan(quote(begin(), 0));
   const profit = margin(bulk, 0, 3);
   const proceeds = orderTotal(bulk, 0, true, 3);
@@ -138,9 +139,9 @@ test("a rising price limits affordable quantities, and a sold-out port recovers"
   expect(g.books.visits.Goa!.day).toBe(1);
   expect(g.books.visits.Colombo).toBeUndefined();
   expect(courierRumour(g)).toEqual({
-    port: "Bombay",
-    good: "chrysalisk",
-    age: 1,
+    port: "Colombo",
+    good: "pepper",
+    age: 4,
   });
   depart(g, "Bombay");
   flyDay(g);
@@ -177,10 +178,10 @@ test("each arrival tracks its sales against cargo and food costs across reloads"
   depart(g, "Bombay");
   flyDay(g);
   trade(g, 1, true, 4);
-  expect(g.books.realized).toBe(140);
+  expect(g.books.realized).toBe(341);
   expect(g.books.voyages).toEqual([
-    { from: "Goa", to: "Bombay", days: 1, food: 12, profit: 72 },
-    { from: "Bombay", to: "Goa", days: 1, food: 12, profit: 68 },
+    { from: "Goa", to: "Bombay", days: 1, food: 12, profit: 127 },
+    { from: "Bombay", to: "Goa", days: 1, food: 12, profit: 214 },
   ]);
   expect(g.books.basis).toEqual(goods.map(() => 0));
 });
@@ -207,8 +208,74 @@ test("saves predating market history retain their cargo at local replacement cos
     day: 10,
     cargo: [1, 2, 0, 0, 2, 1],
   });
-  expect(g.books.basis).toEqual([66, 60, 0, 0, 12, 6]);
+  expect(g.books.basis).toEqual([162, 150, 0, 0, 12, 6]);
   expect(g.books.visits.Goa!.day).toBe(10);
   expect(g.books.realized).toBe(0);
   expect(restore(g)).toEqual(g);
+});
+
+test.each([
+  ["Bombay", "Goa", "Indigo", 5],
+  ["Bombay", "Goa", "Indigo", 10],
+  ["Goa", "Bombay", "Pepper", 12],
+  ["Bombay", "Colombo", "Indigo", 5],
+  ["Goa", "Colombo", "Pepper", 12],
+  ["Colombo", "Bombay", "Cinnamon", 10],
+  ["Colombo", "Goa", "Cinnamon", 12],
+  ["Colombo", "Bombay", "Chrysalisk", 8],
+  ["Colombo", "Goa", "Chrysalisk", 5],
+] as const)(
+  "opening export from %s to %s earns the route markup on %s × %i",
+  (from, to, good, lots) => {
+    const g = begin();
+    g.port = from;
+    provision(g, to, true);
+    const i = goods.indexOf(good);
+    const start = g.cash;
+    expect(trade(g, i, false, lots)).toBe(true);
+    const cost = start - g.cash;
+    expect(depart(g, to)).toBe(true);
+    while (g.flight) expect(flyDay(g)).toBe(true);
+    expect(trade(g, i, true, lots)).toBe(true);
+    const profit = g.cash - start;
+    const international = from === "Colombo" || to === "Colombo";
+    expect(profit / cost).toBeGreaterThanOrEqual(international ? 1 : 0.25);
+    if (!international) expect(profit / cost).toBeLessThanOrEqual(0.5);
+    expect(profit - g.books.voyages[0].food).toBeGreaterThan(
+      international ? 500 : 150,
+    );
+  },
+);
+
+test("a storm still leaves a larger reward for trading your own indigo than taking freight", () => {
+  const g = begin();
+  const freight = fee("Bombay", "Colombo", 0, 0, 5);
+  expect(provision(g, "Colombo", true)).toBe(true);
+  expect(trade(g, 0, false, 5)).toBe(true);
+  expect(g.books.basis[0]).toBe(515);
+  expect(depart(g, "Colombo")).toBe(true);
+  while (g.flight) expect(flyDay(g)).toBe(true);
+  expect(g.day).toBe(5);
+  expect(orderTotal(g, 0, true, 5)).toBe(1323);
+  expect(margin(g, 0, 5) - g.books.voyages[0].food).toBe(748);
+  expect(margin(g, 0, 5)).toBeGreaterThan(freight);
+  // A flooded market can still spoil a lucrative opportunity.
+  g.books.stock.Colombo[0] = 100;
+  expect(margin(g, 0, 5)).toBeLessThan(515);
+});
+
+test("loading older quotes updates only the local visit and preserves acquisition costs", () => {
+  const g = begin();
+  g.cargo[0] = 5;
+  g.books.basis[0] = 220;
+  g.books.visits.Bombay!.buy[0] = 42;
+  g.books.visits.Goa = {
+    day: 0,
+    buy: [66, 30, 72, 194, 6, 6],
+    sell: [59, 26, 65, 175, 5, 5],
+  };
+  const loaded = restore(structuredClone(g));
+  expect(loaded.books.visits.Bombay!.buy[0]).toBe(100);
+  expect(loaded.books.visits.Goa).toEqual(g.books.visits.Goa);
+  expect(loaded.books.basis[0]).toBe(220);
 });

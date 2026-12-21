@@ -561,10 +561,17 @@ export class Market {
         gold,
         0.66,
       );
-      if (sold)
+      if (sold) {
+        const cost = this.game.cash - this.undoState.cash - profit;
+        const percent =
+          cost > 0
+            ? " (" + Math.round((Math.abs(profit) * 100) / cost) + "%)"
+            : "";
         label(
           p,
-          (profit < 0 ? "Realized loss " : "Realized profit ") +
+          (profit < 0 ? "Loss" : "Profit") +
+            percent +
+            " " +
             money(Math.abs(profit)),
           x + 16,
           cy + 11,
@@ -572,6 +579,7 @@ export class Market {
           profit < 0 ? coral : gold,
           "left",
         );
+      }
       p.button("Undo", x + w - 94, cy - 21, 80, 42, undo);
     } else {
       label(p, "Tap Buy or Sell to trade.", mid, cy, 17, gold);

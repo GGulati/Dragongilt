@@ -180,10 +180,10 @@ test("an older save with three Bombay quests can replace a dropped lot and finis
   expect(deliver(g, 2)).toBe(true);
   g = reload(g);
   expect(deliver(g, 2)).toBe(false);
-  expect(g.cash).toBe(before + replacement + 420 + 53);
+  expect(g.cash).toBe(before + replacement + 570 + 125);
   expect(g.cargo[0]).toBe(2);
   expect(missing(g, deliveries(g)[0])).toBe(0);
-  const paid = g.cash + 240 + 33;
+  const paid = g.cash + 240 + 81;
   expect(deliver(g, 3)).toBe(true);
   g = reload(g);
   expect(deliver(g, 3)).toBe(false);

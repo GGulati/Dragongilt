@@ -73,7 +73,7 @@ test("a hungry leg needs a valid cargo selection and commits it only once across
     expect(g).toEqual(snapshot);
   }
   const drop = [1, 0, 0, 0, 0, 0];
-  expect(abandonCost(g, drop)).toBe(43);
+  expect(abandonCost(g, drop)).toBe(101);
   expect(abandonCost(g, [0, 0, 0, 2, 0, 0])).toBe(425);
   expect(pressOn(g, drop)).toBe(true);
   const resumed = restore(structuredClone(g));
@@ -86,15 +86,15 @@ test("a hungry leg needs a valid cargo selection and commits it only once across
   expect(buyRound(resumed)).toBe(false);
   expect(flyDay(resumed)).toBe(true);
   expect(holdLabel(resumed)).toBe("320 / 650 kg");
-  expect(resumed.books.voyages[0].profit).toBe(-43);
+  expect(resumed.books.voyages[0].profit).toBe(-101);
   expect(buyRound(resumed)).toBe(true);
   expect(buyRound(resumed)).toBe(false);
   expect(resumed.morale).toBe(100);
   expect(deliver(resumed, 1)).toBe(true);
-  expect(resumed.cash).toBe(snapshot.cash + 420 + 53 - 18);
+  expect(resumed.cash).toBe(snapshot.cash + 570 + 125 - 18);
   expect(resumed.cargo[0]).toBe(1);
-  expect(resumed.books.basis[0]).toBe(42);
-  expect(resumed.books.voyages[0].profit).toBe(-43 - 18 + 420);
+  expect(resumed.books.basis[0]).toBe(100);
+  expect(resumed.books.voyages[0].profit).toBe(-101 - 18 + 570);
   expect(deliver(restore(resumed), 1)).toBe(false);
 });
 
@@ -110,7 +110,7 @@ test("foraging preserves personal cargo and morale but loses the freight and dep
   expect(g.morale).toBe(100);
   cargo[0] -= 5;
   expect(g.cargo).toEqual(cargo);
-  expect(g.books.voyages[0].profit).toBe(-53);
+  expect(g.books.voyages[0].profit).toBe(-125);
   expect(deliver(g, 1)).toBe(false);
 });
 test.each([rations, goats])(
@@ -155,7 +155,7 @@ test("every port offers both kinds of work and a letter needs no hold space", ()
   expect(depart(g, "Goa")).toBe(true);
   expect(flyDay(g)).toBe(true);
   expect(deliver(g, 1)).toBe(true);
-  expect(g.cash).toBe(1436 - 53);
+  expect(g.cash).toBe(1436 - 125);
   expect(deliver(g, 1)).toBe(false);
 });
 test("old saves start with full morale and a round requires cash", () => {

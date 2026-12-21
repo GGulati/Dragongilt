@@ -12,10 +12,13 @@ export const goods = [
 export type Good = (typeof goods)[number];
 export const rations = goods.indexOf("Rations"),
   goats = goods.indexOf("Goats");
+// Set by the local market, regardless of where the player bought the cargo.
+// Indigo and pepper anchor the coastal run. Colombo imports both and
+// exports cinnamon and chrysalisk at a much larger spread.
 export const markets = {
-  Bombay: [42, 59, 86, 210, 4, 8],
-  Goa: [66, 30, 72, 194, 6, 6],
-  Colombo: [75, 49, 38, 145, 3, 13],
+  Bombay: [100, 120, 185, 210, 4, 8],
+  Goa: [162, 75, 180, 204, 6, 6],
+  Colombo: [285, 211, 61, 67, 3, 13],
 };
 export const sky = { Bombay: "Dawn", Goa: "Morning", Colombo: "Moonrise" };
 // Cargo masses are whole kilograms. Prices, wages and balances are silver rupees.

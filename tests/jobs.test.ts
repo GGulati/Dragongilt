@@ -120,8 +120,8 @@ test("a season of postings covers both destinations and pays the freight premium
 });
 
 test.each([
-  [-1, 210],
-  [0, 53],
+  [-1, 500],
+  [0, 125],
   [6, 0],
 ])("reputation %i sets deposit to %i", (reputation, deposit) => {
   let g = begin();
@@ -140,26 +140,26 @@ test.each([
   g.books.stock.Colombo[0] = 100;
   const cash = g.cash;
   expect(deliver(g, 1)).toBe(true);
-  expect(g.cash).toBe(cash + deposit + 420);
-  expect(g.books.voyages[0].profit).toBe(420);
+  expect(g.cash).toBe(cash + deposit + 570);
+  expect(g.books.voyages[0].profit).toBe(570);
   expect(g.cargo[0]).toBe(1);
-  expect(g.books.basis[0]).toBe(42);
+  expect(g.books.basis[0]).toBe(100);
   expect(g.books.stock.Colombo[0]).toBe(100);
   expect(g.quests.reputation).toEqual({
-    Bombay: reputation + 18,
+    Bombay: reputation + 24,
     Goa: 0,
-    Colombo: 9,
+    Colombo: 12,
   });
   expect(g.quests.history[0].entries.at(-1)?.refund).toBe(deposit);
   g = reload(g);
   expect(deliver(g, 1)).toBe(false);
-  expect(g.cash).toBe(cash + deposit + 420);
+  expect(g.cash).toBe(cash + deposit + 570);
 });
 
 test("capacity, food allowance and deposit gates are atomic and letters stay free", () => {
   const g = begin();
   const [letter, freight] = offers(g);
-  g.cash = 52;
+  g.cash = 124;
   const before = structuredClone(g);
   expect(accept(g, freight.key)).toBe(false);
   expect(g).toEqual(before);
@@ -185,7 +185,7 @@ test("an authored choice checks the shipment before recording any decision", () 
   const before = structuredClone(g);
   expect(choose(g, 1, 1)).toBe(false);
   expect(g).toEqual(before);
-  g.cash = 33;
+  g.cash = 81;
   expect(choose(g, 1, 1)).toBe(true);
   expect(g.cash).toBe(0);
   expect(entrusted(g, 0)).toBe(2);
@@ -209,11 +209,11 @@ test("breaking the seal lowers reputation in both cities, retains a dated market
     result: "Failed",
     intelligence: { good: "Indigo", day: 1, port: "Goa", outlook: "strong" },
   });
-  expect(quote(g, 0, true)).toBeGreaterThan(42);
+  expect(quote(g, 0, true)).toBeGreaterThan(100);
   const lines = letterText(g.quests.history[0].intelligence!);
   expect(lines.join(" ")).toContain("2 June in Goa");
   expect(lines.join(" ")).not.toMatch(/Rs|expected bid|ask today|·/);
-  expect(g.quests.active[0].dispatch?.deposit).toBe(53);
+  expect(g.quests.active[0].dispatch?.deposit).toBe(125);
   expect(standing(milestone(g.quests.active[0])).origin).toBeGreaterThan(2);
 });
 
@@ -235,6 +235,8 @@ test("a broken story seal fails its own quest without erasing the paid passage",
 test("old city scores and the Lantern Run bonus migrate once, preserving freight", () => {
   const g = begin();
   expect(accept(g, offers(g)[1].key)).toBe(true);
+  // Already-signed contracts keep their pre-rebalance deposit.
+  g.quests.active[0].dispatch!.deposit = 53;
   const trust = { Bombay: -2, Goa: 6, Colombo: 3 };
   const saved = { ...g, quests: { ...g.quests, trust, reputation: 1 } };
   const migrated = restore(saved);

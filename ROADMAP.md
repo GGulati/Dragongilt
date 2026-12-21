@@ -65,6 +65,22 @@ Accepted jobs stay on the board. Each city allows two quests in progress, includ
 
 ## Phase 2 backlog
 
+### First priority · Connected markets
+
+The core question is **what will they need when we land?** Build the economy in Bombay, Goa and Colombo before adding cities. Keep the captain, dragon and crew at the center of each decision. Measure markup on the full purchase cost of a representative cargo. The coastal target is 25–50% and the international target is 100% or more. A glut can spoil a run.
+
+1. **Supply and demand.** Replace anonymous five-day stock targets with incoming supplies, household consumption and limited workshop orders. Start with grain represented by Rations and cloth dyers buying Indigo. A filled order stops buying.
+2. **Seasons and transport.** Model the harvest left for sale after households keep food and seed. Drought reduces the next crop. Floods and monsoons delay a shipment. Boats and caravans remove goods from one market before they reach another. Asha can beat them to a shortage.
+3. **Information and contracts.** Let Tavern regulars explain local causes. Asha hears dated reports from courier dragons elsewhere. The Journal records visited prices. Generate jobs from actual orders. Count delivered cargo once and preserve signed terms.
+4. **Power and access.** Give guilds orders and nobles public laws and personal whims. Use the city’s one Reputation score for audiences at a Palace in large cities or a Manor in smaller ones. Test +6 as the first threshold. A release from a granary can feed a town and reduce the captain’s profit.
+5. **Storage.** Let players buy limited warehouse space, store a harvest surplus and return in a lean season. Make fees and the break-even price visible. Keep recovery possible after a bad trade.
+
+**Playtest.** Compare a normal Goa arrival with a rival dye shipment and a wedding order. The same cargo should earn different returns for reasons the captain could learn. Compare taking a secure contract against buying private cargo. Verify that an urgent need can compete with a profitable luxury route, and that repeated deliveries end the opportunity.
+
+### Next · Cities and the Silk Road
+
+Expand from the coast into a connected overland journey. Establish a trading hub, a mountain crossing and a caravan city with viable outbound and return cargoes. Verify period routes, waystations, local production and flight distances before choosing stops. Each city needs a livelihood, an import it depends on, a buyer, a local voice, a court and a reason to return. Build regional stories and conversations on these differences.
+
 ### 2.6 Raising a dragon from the egg
 
 Start with an egg or a newly hatched dragon. Let the player name their companion, feed them as they grow and see how their care shapes the journeys they can make together.
@@ -98,4 +114,4 @@ Use the dialogue choices in *Dragon Age* as a reference for conversations with A
 ## Later phases
 
 - **2.3 Encounters** moves out of Phase 2. Defer the encounter system and narrative events, including pirates, wild dragons, rescues and inspections.
-- **Progression and world expansion** remains on the backlog. Its timing is open.
+- **Long-term progression and further regions** follow the first connected trade routes.

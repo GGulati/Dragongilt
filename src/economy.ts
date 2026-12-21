@@ -17,6 +17,9 @@ import {
 } from "./world";
 
 const typical = [20, 24, 18, 9, 32, 16];
+// Price impact per lot. Bulk spices can absorb twice as many lots as
+// indigo before prices move as far. Rare crystals still move quickly.
+const impact = [0.015, 0.0075, 0.0075, 0.025, 0.0125, 0.0125];
 type Visit = { day: number; buy: number[]; sell: number[] };
 type Voyage = {
   from: Port;
@@ -31,10 +34,7 @@ type Voyage = {
 function price(port: Port, i: number, stock: number, sell: boolean) {
   const pressure = Math.max(
     -0.36,
-    Math.min(
-      0.55,
-      (typical[i] - stock - Number(sell)) * (i >= rations ? 0.0125 : 0.025),
-    ),
+    Math.min(0.55, (typical[i] - stock - Number(sell)) * impact[i]),
   );
   const ask = Math.max(2, Math.round(markets[port][i] * (1 + pressure)));
   return sell ? Math.floor(ask * 0.93) : ask;

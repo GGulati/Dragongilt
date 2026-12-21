@@ -115,6 +115,8 @@ export function fee(
   const trip = forecast(from, to, day);
   const courier = 12 + 24 * trip.days + Math.round(trip.risk * 0.6);
   if (good === null) return courier;
+  // Freight covers part of the trade forgone. A captain risking their
+  // own silver should have more upside on a strong export route.
   const spread = Math.max(0, markets[to][good] - markets[from][good]);
   return (
     courier +
@@ -122,7 +124,7 @@ export function fee(
     Math.ceil(
       quantity *
         (weight[good] * (0.32 + 0.07 * trip.days) +
-          spread * 0.6 +
+          spread * 0.25 +
           markets[from][good] * 0.06),
     )
   );

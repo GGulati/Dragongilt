@@ -80,7 +80,7 @@ export function restore(saved?: Save): Game {
     saved = { ...saved, cargo: [...saved.cargo, days, days] };
   }
   const { job, ...state } = saved;
-  return {
+  const game: Game = {
     ...begin(),
     ...state,
     quests: openQuests(saved.quests, job, saved.port),
@@ -88,6 +88,9 @@ export function restore(saved?: Save): Game {
     log,
     books: saved.books ?? openBooks(saved.port, saved.day, saved.cargo),
   };
+  // Refresh local quotes after a price change without revising past visits.
+  if (!game.flight) remember(game);
+  return game;
 }
 export function trade(g: Game, i: number, sell: boolean, count = 1) {
   if (!Number.isInteger(count) || count < 1 || count > limit(g, i, sell))

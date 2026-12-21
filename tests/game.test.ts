@@ -36,7 +36,7 @@ test("a round trip consumes the original supplies without a passage fee", () => 
   trade(g, 1, false, 4);
   expect(travel(g, "Bombay")).toBe(true);
   trade(g, 1, true, 4);
-  expect(g.cash).toBe(1400 + (288 - 220) + (194 - 122));
+  expect(g.cash).toBe(1400 + (729 - 515) + (428 - 301));
   expect(load(g)).toBe(0);
   expect(date(g)).toBe("3 June 1805");
 });
@@ -53,9 +53,9 @@ test("bulk orders are all or nothing and bounded by weight, funds and stock", ()
   expect(trade(g, 0, true, 11)).toBe(false);
   expect(trade(g, 1, false)).toBe(false);
   expect(g.log).toHaveLength(1);
-  expect(g.cash).toBe(935);
+  expect(g.cash).toBe(331);
   expect(trade(g, 0, true, 10)).toBe(true);
-  expect(g.cash).toBe(1361);
+  expect(g.cash).toBe(1321);
 });
 test.each([rations, goats])(
   "a shortage of either food blocks travel, even with spare cash (%i)",
@@ -84,7 +84,7 @@ test("full holds and low balances reject resupply atomically, with a way to reco
     space: 130,
   });
   expect(provision(g, "Colombo")).toBe(false);
-  expect(g.cash).toBe(935);
+  expect(g.cash).toBe(331);
   trade(g, 0, true, 3);
   g.cash = 0;
   expect(provision(g, "Colombo")).toBe(false);
@@ -123,7 +123,7 @@ test("legacy saves retain existing cargo and get only the provisions that fit", 
       flight: null,
       cargo: [n, 0, 0, 0, days, days],
     });
-    expect(g.books.basis).toEqual([42 * n, 0, 0, 0, 4 * days, 8 * days]);
+    expect(g.books.basis).toEqual([100 * n, 0, 0, 0, 4 * days, 8 * days]);
     expect(g.books.visits).toEqual(books.visits);
     expect(restore(g)).toEqual(g);
     expect(load(g)).toBeLessThanOrEqual(650);
@@ -140,9 +140,9 @@ test("hold usage and journal amounts use kilograms and silver rupees", () => {
   expect(holdLabel(g)).toBe("140 / 650 kg");
   trade(g, 0, false, 10);
   expect(holdLabel(g)).toBe("640 / 650 kg");
-  expect(g.log[0]).toBe("Bought 10 × Indigo for Rs 465");
+  expect(g.log[0]).toBe("Bought 10 × Indigo for Rs 1,069");
   trade(g, 0, true, 10);
-  expect(g.log[0]).toBe("Sold 10 × Indigo for Rs 426");
+  expect(g.log[0]).toBe("Sold 10 × Indigo for Rs 990");
   provision(g, "Colombo");
   expect(g.log[0]).toBe("Supplies for Colombo cost Rs 24");
   travel(g, "Colombo");
