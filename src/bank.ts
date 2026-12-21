@@ -2,55 +2,107 @@ import type { Game } from "./game";
 import { money, ports, record } from "./world";
 import { upgrade, warehouses } from "./storage";
 
-type Loan = { principal: number; interest: number };
+export const installment = 500;
+const month = 30;
+const interestUnits = 1000;
+export function monthlyInterest(principal: number) {
+  return principal / 10;
+}
+type Advance = { amount: number; next: number };
+// The previous save format kept accrued interest in thousandths of a rupee.
+type Loan = { principal: number; interest: number; advances?: Advance[] };
 export function openBanks() {
   const loan = (): Loan => ({ principal: 0, interest: 0 });
   return { Bombay: loan(), Goa: loan(), Colombo: loan() };
 }
 
-// Interest is kept in thousandths of a rupee until repayment. Only
-// principal accrues interest, even when the captain is away for months.
+// Each draw gets a full month before its first charge, even when a previous
+// draw is due tomorrow. Old balances start a new cycle on migration.
+function advances(loan: Loan, day: number) {
+  return (loan.advances ??= loan.principal
+    ? [{ amount: loan.principal, next: day + month }]
+    : []);
+}
 export function accrue(g: Game) {
   for (const p of ports) {
     const loan = g.banks[p];
-    loan.interest += loan.principal;
+    if (!loan.principal) continue;
+    for (const draw of advances(loan, g.day - 1)) {
+      if (g.day < draw.next) continue;
+      loan.interest += monthlyInterest(draw.amount) * interestUnits;
+      draw.next += month;
+    }
   }
 }
 
 export function bank(g: Game) {
-  const { principal, interest } = g.banks[g.port];
+  const { principal, interest, advances } = g.banks[g.port];
   const rep = g.quests.reputation[g.port];
   const ceiling =
     rep < 0 ? 0 : rep < 6 ? 3000 : rep < 15 ? 6000 : rep < 30 ? 15000 : 60000;
-  const accrued = Math.ceil(interest / 1000);
+  const accrued = Math.ceil(interest / interestUnits);
   const due = principal + accrued;
+  const credit = Math.max(
+    0,
+    Math.floor((ceiling - due) / installment) * installment,
+  );
+  const payment = Math.min(installment, due);
   return {
     principal,
     accrued,
     due,
     ceiling,
-    credit: Math.max(0, ceiling - due),
-    repayable: Math.min(g.cash, due),
+    credit,
+    payment,
+    next: principal
+      ? advances?.length
+        ? Math.min(...advances.map((a) => a.next))
+        : g.day + month
+      : undefined,
   };
 }
 
-export function borrow(g: Game, n: number) {
-  if (g.flight || !Number.isSafeInteger(n) || n < 1 || n > bank(g).credit)
+export function borrow(g: Game, n = installment) {
+  if (
+    g.flight ||
+    !Number.isSafeInteger(n) ||
+    n <= 0 ||
+    n % installment ||
+    n > bank(g).credit
+  )
     return false;
-  g.banks[g.port].principal += n;
+  const loan = g.banks[g.port];
+  advances(loan, g.day).push({ amount: n, next: g.day + month });
+  loan.principal += n;
   g.cash += n;
   record(g, "Borrowed " + money(n) + " in " + g.port);
   return true;
 }
 
-export function repay(g: Game, n: number) {
-  const { repayable, accrued } = bank(g);
-  if (g.flight || !Number.isSafeInteger(n) || n < 1 || n > repayable)
+export function repay(g: Game, n = bank(g).payment) {
+  const { due } = bank(g);
+  if (
+    g.flight ||
+    !Number.isSafeInteger(n) ||
+    n <= 0 ||
+    n > g.cash ||
+    n > due ||
+    (n !== due && n % installment)
+  )
     return false;
   const loan = g.banks[g.port];
-  const charge = Math.min(accrued, n);
-  loan.interest = Math.max(0, loan.interest - charge * 1000);
-  loan.principal -= n - charge;
+  const draws = advances(loan, g.day);
+  // Retire the oldest principal first. Any remainder pays accrued charges.
+  let left = n;
+  while (left && draws.length) {
+    const draw = draws[0];
+    const paid = Math.min(left, draw.amount);
+    draw.amount -= paid;
+    left -= paid;
+    loan.principal -= paid;
+    if (!draw.amount) draws.shift();
+  }
+  loan.interest = Math.max(0, loan.interest - left * interestUnits);
   g.cash -= n;
   record(g, "Repaid " + money(n) + " in " + g.port);
   return true;
@@ -59,7 +111,8 @@ export function repay(g: Game, n: number) {
 export function propertyOffer(g: Game, level: number) {
   const s = g.region.stores[g.port];
   const cost = warehouses[level].cost - (s ? warehouses[s.level].cost : 0);
-  const short = Math.max(0, cost - g.cash);
+  const short =
+    Math.ceil(Math.max(0, cost - g.cash) / installment) * installment;
   return {
     cost,
     short,
@@ -67,8 +120,6 @@ export function propertyOffer(g: Game, level: number) {
   };
 }
 
-// Validate the loan and deed together. Never borrow more than the
-// shortfall shown on the confirmation screen.
 export function buyWarehouse(g: Game, level: number, approvedLoan: number) {
   if (!Number.isInteger(level) || !warehouses[level]) return false;
   const { short, allowed } = propertyOffer(g, level);

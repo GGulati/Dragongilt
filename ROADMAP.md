@@ -83,6 +83,8 @@ The question for the captain is **what will they need when we land?** The three 
 
 Expand from the coast into a connected overland journey. Establish a trading hub, a mountain crossing and a caravan city with viable outbound and return cargoes. Verify period routes, waystations, local production and flight distances before choosing stops. Each city needs a livelihood, an import it depends on, a buyer, a local voice, a court and a reason to return. Build regional stories and conversations on these differences.
 
+**City view experiment.** Try a 3D aerial view with outlined, labelled buildings that players can tap to enter. Compare it with the grouped harbour buttons for quick access on phones and desktop.
+
 ### 2.6 Raising a dragon from the egg
 
 Start with an egg or a newly hatched dragon. Let the player name their companion, feed them as they grow and see how their care shapes the journeys they can make together.

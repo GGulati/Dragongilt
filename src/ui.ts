@@ -58,7 +58,7 @@ export class Interface extends Control {
   hover = "";
   hits: Hit[] = [];
   lostSave = false;
-  private market: Market;
+  readonly market: Market;
   private goodsArt = new GoodsArt(() => this.redraw());
   private tavernArt = new Image();
   private storyArt = new Image();
@@ -379,7 +379,7 @@ export class Interface extends Control {
       ? narrow
         ? 22
         : margin + 10
-      : w - margin - (w < 860 ? 325 : 368);
+      : w - margin - (w < 860 ? 348 : 368);
     const lw = narrow ? 104 : mobile ? 116 : 121;
     p.text(
       money(g.cash),
@@ -421,38 +421,74 @@ export class Interface extends Control {
     c.shadowBlur = 0;
     c.shadowOffsetY = 0;
     const bottom = compact ? 18 : mobile ? 24 : 44;
-    const loc = mobile ? h - bottom - 104 : h - bottom;
+    const twoRows = w < 1130;
+    const stacked = mobile && !compact;
+    const rowGap = compact ? 62 : mobile ? 76 : 90;
+    const loc = mobile
+      ? h - bottom - (compact ? 142 : 104 + rowGap)
+      : h - bottom;
     c.shadowColor = "#080606";
     c.shadowBlur = 12;
-    const size = compact ? 44 : mobile ? 54 : w < 1000 ? 56 : 78;
-    p.text(g.port, margin - 2, loc - size * 0.81, size, cream, "left");
-    const y = loc - 1;
-    p.icon(g.port === "Colombo" ? "moon" : "sun", margin + 12, y, 23);
-    p.small(sky[g.port], margin + 34, y + 1, 14, gold, "left", 1.6);
-    const dx = margin + { Bombay: 96, Goa: 125, Colombo: 134 }[g.port];
-    p.diamond(dx, y, 5);
-    p.text(date(g), dx + 16, y + 1, 20, cream, "left");
+    const size = compact ? 40 : mobile ? 54 : w < 1000 ? 56 : 78;
+    if (mobile && compact) {
+      p.text(g.port, margin, loc, 27, cream, "left");
+      p.text(date(g), w - margin, loc, 17, gold, "right");
+    } else {
+      p.text(g.port, margin - 2, loc - size * 0.81, size, cream, "left");
+      const y = loc - 1;
+      p.icon(g.port === "Colombo" ? "moon" : "sun", margin + 12, y, 23);
+      p.small(sky[g.port], margin + 34, y + 1, 14, gold, "left", 1.6);
+      const dx = margin + { Bombay: 96, Goa: 125, Colombo: 134 }[g.port];
+      p.diamond(dx, y, 5);
+      p.text(
+        date(g),
+        dx + 16,
+        y + 1,
+        20,
+        cream,
+        "left",
+        "EB Garamond",
+        0,
+        400,
+        (mobile ? w - margin : margin + 238) - dx - 16,
+      );
+    }
     c.shadowBlur = 0;
     const bw = mobile ? Math.min(162, w * 0.32) : w < 1000 ? 178 : 222,
       bh = mobile ? 56 : compact ? 54 : 66;
     const bx = w - margin - bw,
       by = h - bottom - bh + (compact ? 3 : 8);
-    const gap = mobile
-      ? (bx - margin - 7) / 4
-      : Math.min(102, (bx - margin - 266) / 4.35);
-    const cy = by + bh / 2 - (mobile ? 9 : 12);
+    const lowerY = by + bh / 2 - (mobile ? 9 : 12);
     const actions: [Icon, Panel][] = [
       ["market", "Market"],
       ["tavern", "Tavern"],
       ["cargo", "Cargo"],
       ["journal", "Journal"],
+      ["court", "Court"],
+      ["coin", "Bank"],
+      ["warehouse", "Warehouse"],
     ];
-    actions.forEach(([key, name], i) => {
-      const x = mobile ? margin + gap * (i + 0.43) : bx - gap * (4.1 - i);
-      const hot = p.hit(name, x - gap / 2, cy - 29, gap, 79, () =>
-        this.open(name),
+    const area = Math.min(
+      (twoRows ? 4 : 7) * 102,
+      bx - margin - (mobile ? 7 : 255),
+    );
+    const actionStart = bx - area - (mobile ? 7 : 12);
+    actions.forEach(([key, name], index) => {
+      const upper = twoRows && index >= 4;
+      const count = twoRows ? (upper ? 3 : 4) : 7;
+      const gap = area / count;
+      const x = actionStart + gap * ((upper ? index - 4 : index) + 0.5);
+      const cy = lowerY - (upper ? rowGap : 0);
+      const label = name === "Court" ? courts[g.port].seat : name;
+      const r = Math.min(gap * 0.41, compact ? 18 : mobile ? 21 : 27);
+      const hot = p.hit(
+        name,
+        x - gap / 2,
+        cy - r - 4,
+        gap,
+        Math.min(rowGap, 2 * r + 31),
+        () => this.open(name),
       );
-      const r = Math.min(gap * 0.43, mobile ? 21 : compact ? 22 : 27);
       p.ring(
         x,
         cy,
@@ -469,30 +505,50 @@ export class Interface extends Control {
         p.text("!", dx, dy + 1, 14, ink, "center", "Assistant", 0, 600);
       }
       p.text(
-        name,
+        label,
         x,
-        cy + r + 16,
+        cy + r + (compact ? 12 : 15),
         gap < 53 ? 12 : gap < 70 ? 14 : mobile ? 15 : 18,
         cream,
         "center",
         "EB Garamond",
-        0.35,
+        0.25,
+        500,
+        gap - 2,
       );
     });
-    const hot = p.hit("Atlas", bx, by, bw, bh, () => this.open("Atlas"));
-    const fill = c.createLinearGradient(0, by, 0, by + bh);
+    const atlasY = stacked ? by - rowGap : by,
+      atlasH = stacked ? bh + rowGap : bh;
+    const hot = p.hit("Atlas", bx, atlasY, bw, atlasH, () =>
+      this.open("Atlas"),
+    );
+    const fill = c.createLinearGradient(0, atlasY, 0, atlasY + atlasH);
     fill.addColorStop(0, hot ? "#ffedbd" : "#f7d99f");
     fill.addColorStop(0.5, hot ? "#fbd591" : "#e7bf79");
     fill.addColorStop(1, "#c59046");
-    p.frame(bx - 3, by - 3, bw + 6, bh + 6, "#16171b", gold, 10);
-    p.frame(bx, by, bw, bh, fill, "#fff0be", 8);
-    p.frame(bx + 4, by + 4, bw - 8, bh - 8, "transparent", "#81582a", 6);
-    p.icon("compass", bx + bw * 0.19, by + bh / 2, bw * 0.188, "#3f2917");
+    p.frame(bx - 3, atlasY - 3, bw + 6, atlasH + 6, "#16171b", gold, 10);
+    p.frame(bx, atlasY, bw, atlasH, fill, "#fff0be", 8);
+    p.frame(
+      bx + 4,
+      atlasY + 4,
+      bw - 8,
+      atlasH - 8,
+      "transparent",
+      "#81582a",
+      6,
+    );
+    p.icon(
+      "compass",
+      bx + bw * (stacked ? 0.5 : 0.19),
+      atlasY + atlasH * (stacked ? 0.37 : 0.5),
+      stacked ? 55 : bw * 0.188,
+      "#3f2917",
+    );
     p.text(
-      mobile && bw < 140 ? "Atlas" : "Open Atlas",
-      bx + bw * 0.61,
-      by + bh / 2 + 1,
-      mobile ? 14 : w < 1000 ? 16 : 19,
+      mobile ? "Atlas" : "Open Atlas",
+      bx + bw * (stacked ? 0.5 : 0.61),
+      atlasY + atlasH * (stacked ? 0.75 : 0.5) + 1,
+      stacked ? 19 : mobile ? 14 : w < 1000 ? 16 : 19,
       "#322012",
       "center",
       "Cinzel",
@@ -539,52 +595,6 @@ export class Interface extends Control {
       p.diamond(ax - 47, ay, 9);
       p.diamond(ax + 47, ay, 9);
       p.text("Asha", ax, ay + 1, 16, cream, "center", "Cinzel", 1, 600);
-    }
-    if (this.view === "Harbor") {
-      const y = ry + (this.lostSave ? 109 : compact ? 40 : 52);
-      const compactRow = w < 380;
-      const widths = compactRow ? [84, 78, 116] : [100, 85, 131];
-      const space = mobile
-        ? (w - margin * 2 - widths.reduce((a, b) => a + b)) / 2
-        : 10;
-      let left = margin;
-      for (const [i, key] of (
-        ["Court", "Bank", "Warehouse"] as const
-      ).entries()) {
-        const label = i === 0 ? courts[g.port].seat : key;
-        const width = widths[i];
-        const x = left;
-        left += width + space;
-        const hot = p.hit(key, x, y - 20, width, 40, () => this.open(key));
-        p.frame(
-          x,
-          y - 17,
-          width,
-          34,
-          hot ? "#52412f" : "#0b1624dc",
-          hot ? cream : "#c6a161",
-          7,
-        );
-        p.icon(
-          i === 2 ? "warehouse" : i ? "coin" : "court",
-          x + (compactRow ? 15 : 19),
-          y,
-          compactRow ? 17 : 20,
-          gold,
-        );
-        p.text(
-          label,
-          x + (compactRow ? 28 : 36),
-          y + 1,
-          compactRow ? 16 : 17,
-          cream,
-          "left",
-          "EB Garamond",
-          0.25,
-          500,
-          width - (compactRow ? 33 : 43),
-        );
-      }
     }
   }
   private panel(p: Paint, name: Exclude<Panel, "Cargo" | "Market" | "Tavern">) {

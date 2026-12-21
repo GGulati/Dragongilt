@@ -395,26 +395,31 @@ export class Paint {
   }
 }
 
-// Share the same sprite sheet and medallions across Market, Cargo and flight.
+// Share the same sprite sheets and medallions across Market, Cargo and flight.
 export class GoodsArt {
   private sheet = new Image();
+  private extra = new Image();
   constructor(redraw: () => void) {
-    this.sheet.onload = redraw;
+    this.extra.onload = this.sheet.onload = redraw;
+    this.extra.src = "./goods-extra.webp";
     this.sheet.src = "./goods.webp";
   }
 
   draw(p: Paint, i: number, x: number, y: number, r: number) {
     const { c } = p;
-    if (i < 6 && this.sheet.naturalWidth) {
-      const tile = this.sheet.naturalWidth / 3;
+    const sheet = i < 6 ? this.sheet : this.extra,
+      columns = i < 6 ? 3 : 2,
+      index = i < 6 ? i : i - 6;
+    if (sheet.naturalWidth) {
+      const tile = sheet.naturalWidth / columns;
       c.save();
       c.beginPath();
       c.arc(x, y, r, 0, Math.PI * 2);
       c.clip();
       c.drawImage(
-        this.sheet,
-        (i % 3) * tile,
-        Math.floor(i / 3) * tile,
+        sheet,
+        (index % columns) * tile,
+        Math.floor(index / columns) * tile,
         tile,
         tile,
         x - r,
@@ -424,16 +429,7 @@ export class GoodsArt {
       );
       c.restore();
     } else {
-      const fill = c.createRadialGradient(x - r * 0.3, y - r * 0.3, 0, x, y, r);
-      fill.addColorStop(
-        0,
-        ["#c48b30", "#678561", "#607eb9", "#70899e"][i - 6] ?? "#97733d",
-      );
-      fill.addColorStop(1, "#291b1b");
-      c.fillStyle = fill;
-      c.beginPath();
-      c.arc(x, y, r, 0, Math.PI * 2);
-      c.fill();
+      p.ring(x, y, r, "#97662b", "#54382c");
       p.icon(goods[i], x, y, r * 1.5, cream);
     }
     p.ring(x, y, r, "#97662b");

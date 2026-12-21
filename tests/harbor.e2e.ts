@@ -149,6 +149,13 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
   });
   await release();
   await expect(canvas).toHaveAttribute("data-balance", "1400");
+  await page.keyboard.press("Home");
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
   // Releasing over Buy selects five lots without committing the trade.
   await dragQuantity(92, 366);
   await expect(canvas).toHaveAttribute("data-balance", "1400");
@@ -229,9 +236,9 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
   await expect(canvas).toHaveAttribute("data-balance", "1707");
   await tap(48, 790);
   await view("Market");
-  // Both sheets must decode offline even if the UI can draw a fallback.
+  // All sheets must decode offline even if the UI can draw a fallback.
   await page.evaluate(async () => {
-    for (const src of ["./goods.webp", "./wash.webp"]) {
+    for (const src of ["./goods.webp", "./goods-extra.webp", "./wash.webp"]) {
       const image = new Image();
       image.src = src;
       await image.decode();
@@ -780,7 +787,7 @@ test("court access, new trade goods and waiting ashore persist offline", async (
   await expect(canvas).toHaveAttribute("data-view", "Harbor");
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   const tap = (x: number, y: number) => page.touchscreen.tap(x, y);
-  await tap(66, 135);
+  await tap(55, 715);
   await expect(canvas).toHaveAttribute("data-view", "Court");
   await tap(277, 270);
   await page.waitForFunction(() =>
@@ -788,13 +795,27 @@ test("court access, new trade goods and waiting ashore persist offline", async (
   );
   await page.keyboard.press("m");
   await expect(canvas).toHaveAttribute("data-view", "Market");
-  await tap(315, 50);
-  await page.waitForFunction(() => window.painted.has("Grain (50 kg)"));
-  await tap(55, 366);
+  // Swipe from the rations slider across Buy without ordering.
+  const touch = await context.newCDPSession(page);
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x: 80, y: 700 }],
+  });
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchMove",
+    touchPoints: [{ x: 80, y: 238 }],
+  });
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+  await page.waitForFunction(() => window.painted.has("Iron (50 kg)"));
+  await expect(canvas).toHaveAttribute("data-balance", "1400");
+  await tap(55, 555);
   await expect(canvas).toHaveAttribute("data-balance", "1357");
   await page.keyboard.press("Escape");
   await expect(canvas).toHaveAttribute("data-view", "Harbor");
-  await tap(280, 135);
+  await tap(202, 715);
   await expect(canvas).toHaveAttribute("data-view", "Warehouse");
   await tap(277, 270);
   await page.waitForFunction(() => window.painted.has("7 DAYS"));
@@ -891,7 +912,7 @@ test("a returning captain delivers stored cloth to the Palace just once", async 
   await label("No guild orders today");
 });
 
-test("city bank lends, accepts repayment and confirms only the warehouse shortfall", async ({
+test("city bank lends and repays in Rs 500 steps and confirms warehouse financing", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -905,13 +926,12 @@ test("city bank lends, accepts repayment and confirms only the warehouse shortfa
   const label = (s: string) =>
     page.waitForFunction((t) => window.painted.has(t), s);
   await view("Harbor");
-  await tap(174, 135);
+  await tap(129, 715);
   await view("Bank");
-  await tap(190, 598);
+  await tap(110, 598);
   await balance(1900);
-  await tap(192, 269);
-  await label("Payments cover interest first. Repay in Bombay.");
-  await tap(190, 598);
+  await label("Next interest charge on 1 July 1805");
+  await tap(270, 598);
   await balance(1400);
   await tap(299, 270);
   await label("Private storage in Bombay");
@@ -920,10 +940,36 @@ test("city bank lends, accepts repayment and confirms only the warehouse shortfa
   await balance(1400);
   await tap(237, 574);
   await view("Warehouse");
-  await balance(0);
+  await balance(400);
   await page.reload();
   await view("Harbor");
   await page.keyboard.press("b");
-  await label("You owe 1,600");
-  await balance(0);
+  await label("You owe 2,000");
+  await balance(400);
+});
+
+test("wheel and keyboard scroll the Market independently of trades and Undo", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await trackJournal(page);
+  await page.goto("/Dragongilt/");
+  const canvas = page.locator("canvas");
+  await expect(canvas).toHaveAttribute("data-view", "Harbor");
+  await page.keyboard.press("m");
+  await expect(canvas).toHaveAttribute("data-view", "Market");
+  await page.mouse.move(120, 500);
+  await page.mouse.wheel(0, 600);
+  await page.waitForFunction(() => window.painted.has("Iron (50 kg)"));
+  await page.mouse.click(245, 747);
+  await expect(canvas).toHaveAttribute("data-balance", "1330");
+  await page.evaluate(() => window.painted.clear());
+  await page.keyboard.press("Home");
+  await page.waitForFunction(() => window.painted.has("Indigo (50 kg)"));
+  await page.mouse.click(337, 814);
+  await expect(canvas).toHaveAttribute("data-balance", "1400");
+  await page.keyboard.press("End");
+  await page.waitForFunction(() => window.painted.has("Iron (50 kg)"));
+  await page.mouse.click(55, 555);
+  await expect(canvas).toHaveAttribute("data-balance", "1357");
 });

@@ -21,7 +21,7 @@ The Atlas shows wind conditions and estimated flight time. A storm diversion add
 
 ## Markets and courts
 
-Use the arrows in Market to find grain, cotton, cloth and iron. Grain feeds the town and supplies the mills. Pack rations for the crew. Workshops can turn indigo and cotton into cloth when food is plentiful. Goa needs iron for its shipyards. The cities harvest at different times. Poor rains leave less grain for sale after farmers set aside food and seed.
+Swipe up or scroll down in Market to find grain, cotton, cloth and iron. The arrow keys, Page Up, Page Down, Home and End also work. Grain feeds the town and supplies the mills. Pack rations for the crew. Workshops can turn indigo and cotton into cloth when food is plentiful. Goa needs iron for its shipyards. The cities harvest at different times. Poor rains leave less grain for sale after farmers set aside food and seed.
 
 A cargo ship or caravan takes goods off the market when it leaves. You can beat it to the buyer. Check **Rumours** in the Tavern for arrivals, delays and departures. Asha can tell you about a guild order a courier heard about days ago. A rival may already have filled it. Signed freight still pays its agreed reward.
 
@@ -39,9 +39,9 @@ The **Audience** tab lets you supply an order from your own hold. During a relie
 
 ## Bank and Warehouse
 
-Each city has its own **Bank**. Borrow in one city and repay there. Simple interest accrues on the principal at 0.1% per game day, even while you travel. A loan of Rs 1,000 costs Rs 1 a day. Repayments cover accrued interest first, rounded up to whole rupees. A fall in Reputation reduces new credit. It never prevents repayment.
+Each city has its own **Bank**. Borrow in one city and repay there. Tap **Borrow** or **Repay** for Rs 500 at a time. Each loan costs 10% of its remaining principal every 30 game days, even while you travel. Borrow Rs 500 and you owe Rs 550 after one month and Rs 600 after two. Repayments reduce the oldest principal first. Interest never earns interest. The final payment takes only what you still owe. A fall in Reputation reduces new credit. It never prevents repayment.
 
-Open **Bank → Warehouse** to buy 2,000 kg of storage for Rs 3,000, 10,000 kg for Rs 15,000 or 50,000 kg for Rs 60,000. An upgrade credits your existing purchase. Review the price, cash remaining and debt before confirming. **Borrow & buy** finances only the shortfall. On the first day that means spending all Rs 1,400 and borrowing Rs 1,600. You can borrow working capital separately.
+Open **Bank → Warehouse** to buy 2,000 kg of storage for Rs 3,000, 10,000 kg for Rs 15,000 or 50,000 kg for Rs 60,000. An upgrade credits your existing purchase. Review the price, cash remaining and debt before confirming. **Borrow & buy** rounds the loan up to the next Rs 500. With Rs 1,400 on hand, buying the first warehouse borrows Rs 2,000 and leaves you Rs 400 to trade.
 
 Use **Warehouse** to store and collect personal cargo locally. Livestock and entrusted freight stay aboard. Fees accrue at Rs 1 per tonne per day and round up at collection. The break-even price includes fees and the original cost of spoiled lots. Ten lots of grain lose one lot after 30 days. Rations spoil faster. The **Wait** tab works before you buy a warehouse. Advance 1, 7 or 30 days at a time. Deadlines, loans and markets all keep running.
 

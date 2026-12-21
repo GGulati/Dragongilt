@@ -97,7 +97,7 @@ async function start() {
       "700 14px Assistant",
     ].map((f) => document.fonts.load(f)),
   );
-  function point(e: PointerEvent) {
+  function point(e: MouseEvent) {
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
     const s = Math.min(
@@ -120,14 +120,53 @@ async function start() {
       );
   }
   let pressed: Hit | undefined;
+  let pan: { px: number; py: number; scrolling: boolean } | undefined;
+
+  // A vertical drag can start anywhere on a card, including Buy or a slider.
+  // Lock to the first deliberate axis so crossing a control cannot trade.
+  function moveCard(e: PointerEvent) {
+    if (!pan) return false;
+    const { px, py } = point(e);
+    const dx = Math.abs(px - pan.px),
+      dy = Math.abs(py - pan.py);
+    if (!pan.scrolling) {
+      if (Math.max(dx, dy) < 7) return false;
+      if (pressed?.drag && dx > dy) {
+        pan = undefined;
+        return false;
+      }
+      pressed = undefined;
+      pan.scrolling = true;
+      ui.hover = "";
+    }
+    ui.market.scroll(pan.py - py);
+    pan.py = py;
+    dirty = true;
+    return true;
+  }
+  canvas.addEventListener(
+    "wheel",
+    (e) => {
+      if (fade || ui.view !== "Market" || e.ctrlKey) return;
+      e.preventDefault();
+      cancelPress();
+      ui.market.scroll(
+        e.deltaY * (e.deltaMode === 1 ? 18 : 1),
+        e.deltaMode === 2,
+      );
+    },
+    { passive: false },
+  );
 
   function cancelPress() {
+    pan = undefined;
     pressed?.cancel?.();
     pressed = undefined;
     dirty = true;
   }
   canvas.onpointermove = (e) => {
     if (!e.isPrimary || fade) return;
+    if (moveCard(e) || pan) return;
     if (pressed?.drag) {
       pressed.drag(point(e).px);
       dirty = true;
@@ -146,10 +185,14 @@ async function start() {
   canvas.oncontextmenu = (e) => e.preventDefault();
   canvas.onpointerdown = (e) => {
     if (fade || !e.isPrimary || e.button !== 0) return;
-    if (pressed) cancelPress();
+    if (pressed || pan) cancelPress();
     pressed = target(e);
     if (!game.muted) sound.toggle(true);
-    if (pressed?.drag) {
+    const pos = point(e);
+    if (ui.view === "Market" && ui.market.canPan(pos.px, pos.py)) {
+      pan = { ...pos, scrolling: false };
+      canvas.setPointerCapture(e.pointerId);
+    } else if (pressed?.drag) {
       canvas.setPointerCapture(e.pointerId);
       pressed.drag(point(e).px);
       dirty = true;
@@ -160,6 +203,11 @@ async function start() {
   };
   canvas.onpointerup = (e) => {
     if (!e.isPrimary) return;
+    if (moveCard(e)) {
+      pan = undefined;
+      return;
+    }
+    pan = undefined;
     if (pressed?.drag) {
       // A captured slider can finish over a price. Only a separate tap may trade.
       pressed.drag(point(e).px);
@@ -183,9 +231,25 @@ async function start() {
   window.onkeydown = (e) => {
     if (fade) return;
     if (!game.muted) sound.toggle(true);
-    if (pressed?.drag) {
+    if (pressed?.drag || pan) {
       cancelPress();
       if (e.key === "Escape") return;
+    }
+    if (ui.view === "Market") {
+      const distance: Record<string, number> = {
+        ArrowUp: -50,
+        ArrowDown: 50,
+        PageDown: 1,
+        PageUp: -1,
+        Home: -Infinity,
+        End: Infinity,
+      };
+      if (Object.hasOwn(distance, e.key)) {
+        e.preventDefault();
+        ui.market.scroll(distance[e.key], e.key.startsWith("Page"));
+        dirty = true;
+        return;
+      }
     }
     if (e.repeat) return;
     if (e.key === "Escape" && ui.backFromOffer()) {

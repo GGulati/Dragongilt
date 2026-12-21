@@ -44,7 +44,24 @@ function label(
 export class Market {
   private mail: Mail;
   private order?: Order;
-  private page = 0;
+  private cargoPage = 0;
+  private offset = 0;
+  private bounds = { x: 0, w: 0, top: 0, bottom: 0, max: 0 };
+
+  canPan(x: number, y: number) {
+    const b = this.bounds;
+    return (
+      b.max > 0 && x >= b.x && x <= b.x + b.w && y >= b.top && y < b.bottom
+    );
+  }
+  scroll(delta: number, pages = false) {
+    const { top, bottom, max } = this.bounds;
+    const distance = pages ? delta * (bottom - top - 32) : delta;
+    const offset = Math.max(0, Math.min(max, this.offset + distance));
+    if (offset === this.offset) return;
+    this.offset = offset;
+    this.redraw();
+  }
   private undoState?: Pick<Game, "cash" | "cargo" | "log" | "books">;
   private skyline = new Image();
   private port?: Port;
@@ -65,7 +82,8 @@ export class Market {
 
   reset() {
     this.mail.reset();
-    this.page = 0;
+    this.cargoPage = 0;
+    this.offset = 0;
     this.order = undefined;
     this.undoState = undefined;
   }
@@ -338,7 +356,6 @@ export class Market {
     w: number,
     h: number,
     close: () => void,
-    paging: boolean,
   ) {
     const { c } = p;
     const g = this.game;
@@ -372,7 +389,7 @@ export class Market {
     c.shadowColor = "#090b0e";
     c.shadowBlur = 5;
     if (market) {
-      const leftWidth = w - (paging ? 215 : 70);
+      const leftWidth = w - 70;
       p.text(
         h >= 56 ? g.port + " Market" : "Market",
         x + 13,
@@ -429,7 +446,7 @@ export class Market {
       p.text(title, x + 13, y + h / 2 + 1, 25, cream, "left");
       label(
         p,
-        paging ? "" : w > 475 ? location : g.port,
+        w > 475 ? location : g.port,
         x + 98,
         y + h / 2,
         14,
@@ -619,7 +636,16 @@ export class Market {
       }
       p.button("Undo", x + w - 94, cy - 21, 80, 42, undo);
     } else {
-      label(p, "Tap Buy or Sell to trade.", mid, cy, 17, gold);
+      label(
+        p,
+        this.offset < this.bounds.max
+          ? "Scroll for more goods ↓"
+          : "Tap Buy or Sell to trade.",
+        mid,
+        cy,
+        17,
+        gold,
+      );
     }
   }
 
@@ -641,58 +667,79 @@ export class Market {
       ...letters,
       ...goods.map((_, i) => i).filter((i) => market || this.game.cargo[i]),
     ];
-    const rowHeight = (market ? 116 : 72) + gap;
-    const maxRows = Math.max(
-      1,
-      Math.floor((h - head - info - gap - (market ? footer : 0)) / rowHeight),
-    );
-    const paging =
-      items.length >
-      (market ? Math.min(6, columns * maxRows) : columns * maxRows);
+    const rows = Math.max(1, Math.ceil(items.length / columns));
+    const paging = !market && rows * (72 + gap) + gap > y + h - top;
     const bottom = y + h - (market || paging ? footer : 0);
-    const rowsPerPage = paging
-      ? Math.max(1, Math.floor((bottom - top - gap) / rowHeight))
-      : maxRows;
-    const size = market
-      ? Math.min(6, columns * rowsPerPage)
-      : columns * rowsPerPage;
-    const pages = Math.ceil(items.length / size);
-    if (this.order) this.page = Math.floor(this.order.i / size);
-    this.page = Math.max(0, Math.min(pages - 1, this.page));
-    const rows = Math.max(1, Math.ceil(Math.min(items.length, size) / columns));
+    const viewport = bottom - top;
     const cw = (w - gap * (columns + 1)) / columns;
-    const ch = Math.min((bottom - top - gap * (rows + 1)) / rows, cw * 1.08);
+    const cargoRows = Math.min(
+      rows,
+      Math.max(1, Math.floor((viewport - gap) / (72 + gap))),
+    );
+    const size = market ? items.length : columns * cargoRows;
+    const pages = Math.ceil(items.length / size);
+    this.cargoPage = Math.max(0, Math.min(pages - 1, this.cargoPage));
+    const ch = market
+      ? Math.max(152, Math.min(215, cw * 1.08, (viewport - gap) / 3 - gap))
+      : Math.min((viewport - gap) / cargoRows - gap, cw * 1.08);
+    const max = market ? Math.max(0, rows * (ch + gap) + gap - viewport) : 0;
+    this.bounds = { x, w, top, bottom, max };
+    this.offset = Math.min(this.offset, max);
     p.c.fillStyle = "#0b0909a6";
     p.c.fillRect(0, 0, p.w, p.h);
     p.hit("Backdrop", 0, 0, p.w, p.h, close);
     p.hit("Panel", x, y, w, h, () => {});
     p.c.fillStyle = brown;
     p.c.fillRect(x, y, w, h);
-    this.banner(p, market, x, y, w, head, close, market && paging);
+    this.banner(p, market, x, y, w, head, close);
     this.supplies(p, market, to, x, y + head, w, info);
 
     p.line(x + 12, top, x + w - 12, top, rule);
+    const { c } = p;
+    c.save();
+    c.beginPath();
+    c.rect(x, top, w, viewport);
+    c.clip();
+    const firstHit = p.hits.length;
     items
-      .slice(this.page * size, (this.page + 1) * size)
+      .slice(this.cargoPage * size, (this.cargoPage + 1) * size)
       .forEach((i, index) => {
         const left = x + gap + (index % columns) * (cw + gap);
-        const rowY = top + gap + Math.floor(index / columns) * (ch + gap);
+        const rowY =
+          top + gap + Math.floor(index / columns) * (ch + gap) - this.offset;
+        if (rowY >= bottom || rowY + ch <= top) return;
         this.paper(p, left, rowY, cw, ch);
         if (typeof i === "number") this.card(p, i, market, left, rowY, cw, ch);
         else this.mail.item(p, i, left, rowY, cw, ch);
       });
+    c.restore();
+    // Canvas clipping does not affect input. Keep scrolled-off controls
+    // out of the supplies and receipt bars, even halfway through a card.
+    for (const hit of p.hits.slice(firstHit)) {
+      const end = Math.min(bottom, hit.y + hit.h);
+      hit.y = Math.max(hit.y, top);
+      hit.h = end - hit.y;
+    }
+    if (max > 0) {
+      const track = viewport - 2 * gap;
+      const thumb = Math.max(28, (track * viewport) / (max + viewport));
+      const start = top + gap + ((track - thumb) * this.offset) / max;
+      const sx = x + w - gap / 2;
+      p.line(sx, top + gap, sx, bottom - gap, "#160e0a", 3);
+      p.line(sx, start, sx, start + thumb, gold, 3);
+    }
     if (!items.length && !letters.length) {
       p.icon("cargo", p.w / 2, (top + bottom) / 2 - 23, 40);
       p.text("Your hold is empty", p.w / 2, (top + bottom) / 2 + 22, 24);
     }
     if (market) this.receipt(p, x, bottom, w, footer);
     if (paging) {
-      const a = market ? x + w - 190 : x + 12;
-      const b = market ? x + w - 56 : x + w - 12;
-      const cy = market ? y + head / 2 : bottom + footer / 2;
-      const buttonW = market ? 40 : 56;
+      const a = x + 12;
+      const b = x + w - 12;
+      const cy = bottom + footer / 2;
+      const buttonW = 56;
       for (const dir of [-1, 1]) {
-        const page = this.page + dir;
+        const page = this.cargoPage + dir;
         p.button(
           dir < 0 ? "‹" : "›",
           dir < 0 ? a : b - buttonW,
@@ -703,7 +750,7 @@ export class Market {
             ? null
             : () => {
                 this.order = undefined;
-                this.page = page;
+                this.cargoPage = page;
                 this.redraw();
               },
         );
@@ -711,7 +758,7 @@ export class Market {
       if (b - a > buttonW * 2 + 40)
         label(
           p,
-          (market ? "" : "Page ") + (this.page + 1) + " / " + pages,
+          "Page " + (this.cargoPage + 1) + " / " + pages,
           (a + b) / 2,
           cy,
           16,

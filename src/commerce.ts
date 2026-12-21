@@ -1,4 +1,12 @@
-import { bank, borrow, repay, buyWarehouse, propertyOffer } from "./bank";
+import {
+  bank,
+  installment,
+  monthlyInterest,
+  borrow,
+  repay,
+  buyWarehouse,
+  propertyOffer,
+} from "./bank";
 import {
   type Game,
   goods,
@@ -24,9 +32,9 @@ export class Commerce {
   private quantity = 1;
   private waiting = 0;
   private property?: number;
-  private amount = 500;
+
   showProperties() {
-    this.tab = 2;
+    this.tab = 1;
   }
 
   draw(
@@ -47,7 +55,7 @@ export class Commerce {
     const court = view === "Court";
     const tabs =
       view === "Bank"
-        ? ["Borrow", "Repay", "Warehouse"]
+        ? ["Loans", "Warehouse"]
         : court
           ? ["Decrees", "Audience"]
           : store
@@ -56,7 +64,6 @@ export class Commerce {
     p.tabs(tabs, this.tab, x, y, w, (i) => {
       this.tab = i;
       this.property = undefined;
-      this.amount = 500;
       this.quantity = 1;
       this.waiting = 0;
       redraw();
@@ -336,55 +343,51 @@ export class Commerce {
       return;
     }
     if (view === "Bank" && tab !== "Warehouse") {
-      const { principal, accrued, due, ceiling, credit, repayable } = bank(g);
-      const lending = tab === "Borrow";
-      const max = lending ? credit : repayable;
-      const amount = Math.min(this.amount, max);
-      line("You owe " + money(due), 0.205, 24);
+      const { principal, accrued, due, ceiling, credit, payment, next } =
+        bank(g);
+      line("You owe " + money(due), 0.22, 26);
       line(
-        money(principal) + " borrowed   ·   " + money(accrued) + " interest",
-        0.32,
-        16,
+        money(principal) + " principal   ·   " + money(accrued) + " interest",
+        0.35,
+        17,
         silver,
       );
       line(
         ceiling
-          ? "Credit available " + money(credit) + " of " + money(ceiling)
+          ? "Available credit   ·   " + money(credit)
           : "Restore local Reputation to borrow again.",
-        0.43,
+        0.47,
         17,
         gold,
       );
+      line("10% per month   ·   Rs 50 per Rs 500 borrowed", 0.6, 16);
       line(
-        lending
-          ? "Simple interest of 0.1% a day, rounded up at payment."
-          : "Payments cover interest first. Repay in " + g.port + ".",
-        0.535,
-        15,
+        next !== undefined
+          ? "Next interest charge on " + date({ day: next })
+          : "Interest applies to principal only.",
+        0.71,
+        16,
+        silver,
       );
-      selector(
-        0.685,
-        amount,
-        max,
-        100,
-        money(amount),
-        (n) => (this.amount = n),
+      const bw = (w - 10) / 2,
+        by = at(0.88) - 21;
+      p.button(
+        "Borrow " + money(installment),
+        x,
+        by,
+        bw,
+        42,
+        credit >= installment ? () => commit(borrow(g)) : null,
+        true,
       );
-      button(
-        !max
-          ? lending
-            ? "No available credit"
-            : due
-              ? "No cash"
-              : "Paid in full"
-          : tab + " " + money(amount),
-        0.89,
-        max
-          ? () => {
-              this.amount = 500;
-              return lending ? borrow(g, amount) : repay(g, amount);
-            }
-          : null,
+      p.button(
+        "Repay " + money(payment || installment),
+        x + bw + 10,
+        by,
+        bw,
+        42,
+        payment && g.cash >= payment ? () => commit(repay(g)) : null,
+        true,
       );
       return;
     }
@@ -400,16 +403,15 @@ export class Commerce {
           23,
         );
         line(
-          "Cash payment " +
-            money(cost - short) +
-            "   ·   New loan " +
-            money(short),
+          "Your cash " + money(g.cash) + "   ·   New loan " + money(short),
           0.35,
           17,
         );
         line(
           short
-            ? "Interest on this loan is 0.1% per day."
+            ? "Monthly interest on this loan is " +
+                money(monthlyInterest(short)) +
+                "."
             : "No new loan needed.",
           0.47,
           16,
