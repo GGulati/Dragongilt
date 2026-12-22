@@ -7,14 +7,13 @@
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <meta name="theme-color" content="#101522" />
-    <title>Dragongilt</title>
+    <title>Dragongilt · The Monsoon Trade</title>
     <link rel="icon" href="./crest.svg" />
     <link rel="manifest" href="./game.webmanifest" />
-    <link rel="preload" as="image" crossorigin href="./bombay.webp" />
     <style>
       html,
       body,
-      canvas {
+      canvas[data-city] {
         width: 100%;
         height: 100%;
         margin: 0;
@@ -30,7 +29,7 @@
           env(safe-area-inset-bottom) env(safe-area-inset-left);
         box-sizing: border-box;
       }
-      canvas {
+      canvas[data-city] {
         outline: none;
         -webkit-touch-callout: none;
       }
@@ -38,8 +37,9 @@
   </head>
   <body>
     <canvas
+      data-city
       tabindex="0"
-      aria-label="Dragongilt. M for market, C for inventory, J for journal, T for tavern, D for dragon, A for atlas, Escape to return."
+      aria-label="Dragongilt. M for market, C for inventory, J for journal, T for tavern, D for dragon, A for atlas, B for bank, W for warehouse, P for court, S for settings. Select a landmark to enter. Escape to return."
     ></canvas>
     <script type="module" src="/src/main.ts"></script>
   </body>

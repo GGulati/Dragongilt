@@ -4,7 +4,7 @@ A single-player trading game for mobile and desktop browsers. Start with 1,400 s
 
 ## Play
 
-[Explore the painted city demo](https://ggulati.github.io/Dragongilt/city.html). This page has its own save. Tap a landmark or its floating name to enter. The Market reports shortages, harvests and local decrees. At the roost, tap Asha to hear what the courier dragons told her or the open chart beside her to fly. Inventory, Journal and Settings are along the bottom edge. Use Back or Escape to return to the city, and **S** for Settings. [Return to the regular game](https://ggulati.github.io/Dragongilt/).
+[Play Dragongilt](https://ggulati.github.io/Dragongilt/). Tap a landmark or its floating name to enter. The Market reports shortages, harvests and local decrees. At the roost, tap Asha to hear what the courier dragons told her or the open chart beside her to fly. Inventory, Journal and Settings are along the bottom edge. Use Back or Escape to return to the city, and **S** for Settings.
 
 Bombay has its own portrait and landscape paintings, plus a view inside each trading house. The city follows the game calendar. Monsoon showers pass over the harbour, the grain harvest brings extra porters to the quays and the royal wedding brings out the palace bunting. Watching the harbour costs no game time. Choose reduced motion in Settings to skip camera moves and still the scene.
 
@@ -98,7 +98,7 @@ npm ci
 npm run dev
 ```
 
-The site uses TypeScript, Babylon.js and Babylon GUI. The interface draws into a single engine texture on demand. The illustrated harbors use a fixed camera with a shallow dragon mesh and animated shader effects. In flight, Asha and the rider use a painted relief with separate articulated wing meshes. The flight scene loads when the Atlas opens and shares the harbor’s Babylon.js scene. The simulation in `src/game.ts`, `src/weather.ts`, `src/world.ts`, `src/economy.ts` and `src/crew.ts` has no rendering dependencies. Forecasts are deterministic by route and day. The saved flight includes the storm outcome, elapsed days and food cost.
+The site uses TypeScript, Babylon.js and Babylon GUI. The city uses illustrated landmarks, HTML controls and a canvas for weather and harbour activity. Rooms and travel controls draw into a single engine texture on demand. In flight, Asha and the rider use a painted relief with separate articulated wing meshes. Flight geometry loads when the Atlas opens or a saved flight resumes. The simulation in `src/game.ts`, `src/weather.ts`, `src/world.ts`, `src/economy.ts` and `src/crew.ts` has no rendering dependencies. Forecasts are deterministic by route and day. The saved flight includes the storm outcome, elapsed days and food cost.
 
 Define stories in `src/questData.ts`. The board in `src/jobs.ts` generates postings from the city, day and saved counters. Its rewards account for forecast duration, storm risk, weight, value and potential trading margin. `src/freight.ts` tracks reserved lots and refundable deposits separately from the cost of personal inventory.
 

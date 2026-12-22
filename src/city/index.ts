@@ -3,10 +3,8 @@ import { paths } from "../paint";
 import { date, goods, load, money, grain, type Game } from "../game";
 import { courts, fields } from "../region";
 import { questStop } from "../quests";
-import { courierRumour } from "../economy";
 import type { Interface, View } from "../ui";
 import { atmosphere } from "./life";
-import { interiors } from "./rooms";
 
 const icons = {
   Court: "M2 7l5 4 5-8 5 8 5-4-3 11H5zM5 21h14M12 12l1 1-1 1-1-1z",
@@ -107,7 +105,6 @@ export function cityView(
     roost = get(".roost"),
     land = get<HTMLImageElement>(".land");
   const life = atmosphere(get<HTMLCanvasElement>(".life"));
-  ui.cityRoom = interiors(ui);
   const labels = places.map((name) => {
     const spot = document.createElement("button");
     spot.className = "spot";
@@ -164,7 +161,6 @@ export function cityView(
       Court: order && g.quests.reputation[g.port] >= 6 ? order.title : "",
       Market: trade(g),
       Warehouse: store ? load(store) + " kg stored" : "",
-      Dragon: courierRumour(g) ? "Courier news" : "",
     };
     labels.forEach((el, i) => {
       const name = places[i],

@@ -1,8 +1,13 @@
 import { begin, cloth, grain, trade, waitDays } from "../src/game";
 import { test, expect, type Page } from "@playwright/test";
+
+async function enterCityRoom(page: Page, view: string) {
+  await page.locator('#vista button[data-to="' + view + '"]').tap();
+  await expect(page.locator("#vista")).toBeHidden();
+}
 // The contract ignores an immediate second tap on the Read button.
 async function signContract(page: Page) {
-  const canvas = page.locator("canvas");
+  const canvas = page.locator("canvas[data-city]");
   await expect(canvas).toHaveAttribute("data-contract", "contract");
   await page.waitForTimeout(350);
   await page.touchscreen.tap(195, 765);
@@ -34,14 +39,14 @@ test("the Journal shows last-seen prices directly after an offline reload", asyn
   await page.setViewportSize({ width: 390, height: 844 });
   await trackJournal(page);
   await page.goto("/Dragongilt/");
-  const canvas = page.locator("canvas");
+  const canvas = page.locator("canvas[data-city]");
   await expect(canvas).toHaveAttribute("data-view", "Harbor");
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await page.keyboard.press("c");
   await expect(canvas).toHaveAttribute("data-view", "Cargo");
   await page.keyboard.press("m");
   await expect(canvas).toHaveAttribute("data-view", "Market");
-  await page.touchscreen.tap(246, 366);
+  await page.touchscreen.tap(246, 474);
   await expect(canvas).toHaveAttribute("data-balance", "1300");
   expect(await page.evaluate(() => window.painted.has("Ledger"))).toBe(false);
   await context.setOffline(true);
@@ -88,7 +93,7 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/Dragongilt/");
-  const canvas = page.locator("canvas");
+  const canvas = page.locator("canvas[data-city]");
   const view = async (name: string) => {
     await expect(canvas).toHaveAttribute("data-view", name, { timeout: 12000 });
     await expect(canvas).toHaveCSS("opacity", "1");
@@ -104,7 +109,7 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
   };
   await view("Harbor");
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
-  await tap(48, 790);
+  await enterCityRoom(page, "Market");
   await view("Market");
   const touch = await context.newCDPSession(page);
   const press = (x: number, y: number) =>
@@ -117,8 +122,8 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
       type: "touchEnd",
       touchPoints: [],
     });
-  const dragQuantity = async (x: number, y = 323) => {
-    await press(226, 323);
+  const dragQuantity = async (x: number, y = 431) => {
+    await press(226, 431);
     await touch.send("Input.dispatchTouchEvent", {
       type: "touchMove",
       touchPoints: [{ x, y }],
@@ -132,20 +137,20 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
     );
   };
   const tradeToLimit = async (x: number, balance: string) => {
-    await dragQuantity(355, 366);
+    await dragQuantity(355, 474);
     await expect(canvas).toHaveAttribute("data-balance", balance);
-    await tap(x + 191, 366);
+    await tap(x + 191, 474);
   };
-  await tap(246, 366);
+  await tap(246, 474);
   await expect(canvas).toHaveAttribute("data-balance", "1300");
   await view("Market");
-  await tap(283, 323); // Preview another order without hiding Undo.
+  await tap(283, 431); // Preview another order without hiding Undo.
   await tap(337, 814);
   await expect(canvas).toHaveAttribute("data-balance", "1400");
-  await press(246, 366);
+  await press(246, 474);
   await touch.send("Input.dispatchTouchEvent", {
     type: "touchMove",
-    touchPoints: [{ x: 246, y: 270 }],
+    touchPoints: [{ x: 246, y: 378 }],
   });
   await release();
   await expect(canvas).toHaveAttribute("data-balance", "1400");
@@ -157,11 +162,11 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
       ),
   );
   // Releasing over Buy selects five lots without committing the trade.
-  await dragQuantity(283, 366);
+  await dragQuantity(283, 474);
   await expect(canvas).toHaveAttribute("data-balance", "1400");
   await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,2,2,0,0,0");
   await tap(355, 814); // The former + control cannot change the order.
-  await tap(246, 366);
+  await tap(246, 474);
   await expect(canvas).toHaveAttribute("data-balance", "885");
   await expect(canvas).toHaveAttribute("data-cargo", "5,0,0,0,2,2,0,0,0");
   await tap(337, 814);
@@ -172,9 +177,9 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
   expect((await tones()).filter((f) => f === 1175 || f === 880)).toEqual([
     1175, 880,
   ]);
-  await tap(363, 29);
+  await tap(363, 202);
   await view("Harbor");
-  await tap(285, 800);
+  await enterCityRoom(page, "Atlas");
   await view("Atlas");
   // The departure area must be inert both on first open and after cancelling a route.
   await tap(192, 812);
@@ -182,19 +187,19 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
   await tap(360, 38);
   await view("Harbor");
   await expect(canvas).toHaveAttribute("data-balance", "331");
-  await tap(48, 790);
+  await enterCityRoom(page, "Market");
   await view("Market");
-  await tap(313, 128); // Too little space for the missing provisions.
+  await tap(313, 259); // Too little space for the missing provisions.
   await expect(canvas).toHaveAttribute("data-balance", "331");
-  for (let i = 0; i < 3; i++) await tap(332, 366);
-  await tap(313, 128); // Buy missing supplies for the selected route.
+  for (let i = 0; i < 3; i++) await tap(332, 474);
+  await tap(313, 259); // Buy missing supplies for the selected route.
   await expect(canvas).toHaveAttribute("data-balance", "620");
   await tap(337, 814);
   await expect(canvas).toHaveAttribute("data-balance", "644");
-  for (let i = 0; i < 3; i++) await tap(246, 366);
+  for (let i = 0; i < 3; i++) await tap(246, 474);
   await expect(canvas).toHaveAttribute("data-balance", "307");
-  await tap(363, 29);
-  await tap(285, 800);
+  await tap(363, 202);
+  await enterCityRoom(page, "Atlas");
   await view("Atlas");
   await tap(192, 812);
   await tap(136, 325); // Goa
@@ -208,7 +213,7 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
   expect((await goa).ok()).toBe(true);
   await page.keyboard.press("Escape");
   await view("Harbor");
-  await tap(153, 792);
+  await enterCityRoom(page, "Cargo");
   await view("Cargo");
   await tap(141, 366); // An occupied Cargo card cannot sell.
   await tap(55, 366);
@@ -217,7 +222,7 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
   await expect(canvas).toHaveAttribute("data-balance", "307");
   await tap(363, 29);
   await view("Harbor");
-  await tap(48, 790);
+  await enterCityRoom(page, "Market");
   await view("Market");
   await tones();
   await tradeToLimit(141, "307");
@@ -234,7 +239,7 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
   await view("Harbor");
   await expect(canvas).toHaveAttribute("data-port", "Goa");
   await expect(canvas).toHaveAttribute("data-balance", "1707");
-  await tap(48, 790);
+  await enterCityRoom(page, "Market");
   await view("Market");
   // All sheets must decode offline even if the UI can draw a fallback.
   await page.evaluate(async () => {
@@ -249,13 +254,17 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
   await page.goto("/Dragongilt/pr/42/");
   await view("Harbor");
   await expect(canvas).toHaveAttribute("data-balance", "1400");
-  await tap(1163, 52); // Mute the new session
-  await tones();
-  await tap(750, 327);
-  await view("Dragon");
-  await tap(683, 566); // Return to port directly from Asha’s advice.
+  await enterCityRoom(page, "Settings");
+  await view("Settings");
+  await tap(683, 260); // Mute the new session.
+  await page.keyboard.press("Escape");
   await view("Harbor");
-  await tap(1200, 696);
+  await tones();
+  await enterCityRoom(page, "Dragon");
+  await view("Dragon");
+  await tap(945, 566); // Return to port directly from Asha’s advice.
+  await view("Harbor");
+  await enterCityRoom(page, "Atlas");
   await view("Atlas");
   await tap(800, 573);
   await tap(912, 710); // Only buy the two missing lots of each food.
@@ -278,8 +287,14 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
   await view("Harbor");
   await expect(canvas).toHaveAttribute("data-day", "6");
   await expect(canvas).toHaveAttribute("data-port", "Colombo");
+  await expect(page.locator("#vista h1")).toHaveText("Colombo");
+  await expect(page.locator("#vista .land")).toHaveAttribute(
+    "src",
+    "./city/colombo.webp",
+  );
+  await expect(page.getByRole("button", { name: /Manor/ })).toBeVisible();
   // Arriving at a new port must not preselect the return journey.
-  await tap(1200, 696);
+  await enterCityRoom(page, "Atlas");
   await view("Atlas");
   await tap(912, 710);
   await tap(1336, 40);
@@ -302,7 +317,7 @@ test("a storm resumes offline with reserve supplies and reduced motion", async (
   });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/Dragongilt/");
-  const canvas = page.locator("canvas");
+  const canvas = page.locator("canvas[data-city]");
   const tap = (x: number, y: number) => page.touchscreen.tap(x, y);
   await expect(canvas).toHaveAttribute("data-view", "Harbor", {
     timeout: 12000,
@@ -322,9 +337,9 @@ test("a storm resumes offline with reserve supplies and reduced motion", async (
   // The Atlas offers only departure once supplied. Pack an extra day in Market.
   await page.keyboard.press("m");
   await expect(canvas).toHaveAttribute("data-view", "Market");
-  await tap(55, 366);
+  await tap(55, 474);
   await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,5,4,0,0,0");
-  await tap(55, 555);
+  await tap(55, 654);
   await expect(canvas).toHaveAttribute("data-balance", "1364");
   await page.keyboard.press("a");
   await expect(canvas).toHaveAttribute("data-view", "Atlas");
@@ -380,7 +395,7 @@ test("a full hold, a hungry flight and an on-time tavern delivery", async ({
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/Dragongilt/");
-  const canvas = page.locator("canvas");
+  const canvas = page.locator("canvas[data-city]");
   const view = (name: string) =>
     expect(canvas).toHaveAttribute("data-view", name, { timeout: 12000 });
   const tap = async (x: number, y: number) => {
@@ -395,7 +410,7 @@ test("a full hold, a hungry flight and an on-time tavern delivery", async ({
   await view("Harbor");
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   const bombay = page.waitForResponse("**/tavern-bombay.webp");
-  await tap(98, 790);
+  await enterCityRoom(page, "Tavern");
   await view("Tavern");
   expect((await bombay).ok()).toBe(true);
   await tap(320, 798); // Five indigo due in Colombo.
@@ -421,8 +436,8 @@ test("a full hold, a hungry flight and an on-time tavern delivery", async ({
   await expect(canvas).toHaveAttribute("data-cargo", "5,0,0,0,2,2,0,0,0");
   await page.keyboard.press("m");
   await view("Market");
-  for (let i = 0; i < 2; i++) await tap(246, 366);
-  for (let i = 0; i < 2; i++) await tap(245, 555);
+  for (let i = 0; i < 2; i++) await tap(246, 474);
+  for (let i = 0; i < 2; i++) await tap(245, 654);
   await expect(canvas).toHaveAttribute("data-balance", "649");
   await page.keyboard.press("a");
   await view("Atlas");
@@ -486,7 +501,7 @@ test("a letter and Vara's branching story fill the board and persist offline", a
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/Dragongilt/");
-  const canvas = page.locator("canvas");
+  const canvas = page.locator("canvas[data-city]");
   const view = (name: string) =>
     expect(canvas).toHaveAttribute("data-view", name, { timeout: 12000 });
   const tap = async (x: number, y: number) => {
@@ -510,7 +525,7 @@ test("a letter and Vara's branching story fill the board and persist offline", a
   };
   await view("Harbor");
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
-  await tap(98, 790);
+  await enterCityRoom(page, "Tavern");
   await view("Tavern");
   await tap(320, 700); // Letter below the story.
   await signContract(page);
@@ -612,7 +627,7 @@ test("inspect a seal safely, then open it from Cargo and persist the consequence
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/Dragongilt/");
-  const canvas = page.locator("canvas");
+  const canvas = page.locator("canvas[data-city]");
   const view = (name: string) =>
     expect(canvas).toHaveAttribute("data-view", name, { timeout: 12000 });
   const tap = async (x: number, y: number) => {
@@ -698,7 +713,7 @@ test("a blocked contract stays readable offline and previewing it leaves the Atl
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/Dragongilt/");
-  const canvas = page.locator("canvas");
+  const canvas = page.locator("canvas[data-city]");
   const view = (name: string) =>
     expect(canvas).toHaveAttribute("data-view", name, { timeout: 12000 });
   const pane = (name: string) =>
@@ -711,7 +726,7 @@ test("a blocked contract stays readable offline and previewing it leaves the Atl
   await page.keyboard.press("m");
   await view("Market");
   for (let i = 1; i <= 4; i++) {
-    await page.touchscreen.tap(246, 366);
+    await page.touchscreen.tap(246, 474);
     await expect(canvas).toHaveAttribute("data-cargo", i + ",0,0,0,2,2,0,0,0");
   }
   const purse = await canvas.getAttribute("data-balance");
@@ -752,7 +767,7 @@ test("signing a contract commits once even if the captain reloads mid-stamp", as
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/Dragongilt/");
-  const canvas = page.locator("canvas");
+  const canvas = page.locator("canvas[data-city]");
   const harbor = () =>
     expect(canvas).toHaveAttribute("data-view", "Harbor", { timeout: 12000 });
   await harbor();
@@ -780,13 +795,13 @@ test("court access, new trade goods and waiting ashore persist offline", async (
   await page.setViewportSize({ width: 390, height: 844 });
   await trackJournal(page);
   await page.goto("/Dragongilt/");
-  const canvas = page.locator("canvas");
+  const canvas = page.locator("canvas[data-city]");
   await expect(canvas).toHaveAttribute("data-view", "Harbor");
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   const tap = (x: number, y: number) => page.touchscreen.tap(x, y);
-  await tap(55, 715);
+  await enterCityRoom(page, "Court");
   await expect(canvas).toHaveAttribute("data-view", "Court");
-  await tap(277, 270);
+  await tap(277, 399);
   await page.waitForFunction(() =>
     window.painted.has("You need 6 Reputation in Bombay."),
   );
@@ -805,11 +820,11 @@ test("court access, new trade goods and waiting ashore persist offline", async (
     "Cotton (35 kg)",
     "Pepper (25 kg)",
   ]);
-  // Swipe from the cotton slider across Buy without ordering.
+  // Swipe from the cotton card across the sliders without ordering.
   const touch = await context.newCDPSession(page);
   await touch.send("Input.dispatchTouchEvent", {
     type: "touchStart",
-    touchPoints: [{ x: 80, y: 700 }],
+    touchPoints: [{ x: 80, y: 790 }],
   });
   await touch.send("Input.dispatchTouchEvent", {
     type: "touchMove",
@@ -821,17 +836,17 @@ test("court access, new trade goods and waiting ashore persist offline", async (
   });
   await page.waitForFunction(() => window.painted.has("Iron (50 kg)"));
   await expect(canvas).toHaveAttribute("data-balance", "1400");
-  await tap(55, 555);
+  await tap(55, 588);
   await expect(canvas).toHaveAttribute("data-balance", "1330");
   await page.keyboard.press("Escape");
   await expect(canvas).toHaveAttribute("data-view", "Harbor");
-  await tap(202, 715);
+  await enterCityRoom(page, "Warehouse");
   await expect(canvas).toHaveAttribute("data-view", "Warehouse");
-  await tap(277, 270);
+  await tap(277, 399);
   await page.waitForFunction(() => window.painted.has("7 DAYS"));
-  await tap(193, 505);
+  await tap(193, 634);
   await page.waitForFunction(() => window.painted.has("WAIT UNTIL 8 JUNE"));
-  await tap(190, 596);
+  await tap(190, 725);
   await expect(canvas).toHaveAttribute("data-day", "7");
   await context.setOffline(true);
   await page.reload();
@@ -855,7 +870,7 @@ test("a returning captain delivers stored cloth to the Palace just once", async 
   await page.setViewportSize({ width: 390, height: 844 });
   await trackJournal(page);
   await page.goto("/Dragongilt/");
-  const canvas = page.locator("canvas");
+  const canvas = page.locator("canvas[data-city]");
   await expect(canvas).toHaveAttribute("data-view", "Harbor");
   await page.evaluate(
     (save) =>
@@ -882,38 +897,38 @@ test("a returning captain delivers stored cloth to the Palace just once", async 
     page.waitForFunction((s) => window.painted.has(s), t);
   await page.keyboard.press("w");
   await label("Buy space");
-  await tap(190, 598);
+  await tap(190, 727);
   await expect(canvas).toHaveAttribute("data-view", "Bank");
-  await tap(190, 485);
+  await tap(190, 614);
   await label("BUY FOR CASH");
-  await tap(237, 574);
+  await tap(237, 703);
   await expect(canvas).toHaveAttribute("data-view", "Warehouse");
   await balance(g.cash - 3000);
-  await tap(335, 405);
+  await tap(335, 534);
   await label("Cotton   ·   35 kg");
-  await tap(335, 405);
+  await tap(335, 534);
   await label("Cloth   ·   20 kg");
-  await tap(330, 535);
+  await tap(330, 664);
   await label("STORE 6");
-  await tap(195, 605);
+  await tap(195, 734);
   await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,4,2,0,0,0");
-  await tap(317, 270);
+  await tap(317, 399);
   await label("1 DAY");
-  await tap(84, 506);
+  await tap(84, 635);
   await label("WAIT UNTIL 9 JUNE");
-  await tap(192, 595);
+  await tap(192, 724);
   await expect(canvas).toHaveAttribute("data-day", "8");
-  await tap(155, 270);
+  await tap(155, 399);
   await label("COLLECT 1   ·   RS 1 FEES");
-  await tap(330, 535);
+  await tap(330, 664);
   await label("COLLECT 6   ·   RS 1 FEES");
-  await tap(195, 605);
+  await tap(195, 734);
   await balance(g.cash - 3001);
   await page.keyboard.press("p");
   await label("Audience");
-  await tap(280, 270);
+  await tap(280, 399);
   await label("A royal wedding   ·   by 15 June");
-  await tap(190, 500);
+  await tap(190, 629);
   const final = g.cash - 3001 + 6 * 240;
   await balance(final);
   await page.reload();
@@ -928,7 +943,7 @@ test("city bank lends and repays in Rs 500 steps and confirms warehouse financin
   await page.setViewportSize({ width: 390, height: 844 });
   await trackJournal(page);
   await page.goto("/Dragongilt/");
-  const canvas = page.locator("canvas");
+  const canvas = page.locator("canvas[data-city]");
   const tap = (x: number, y: number) => page.touchscreen.tap(x, y);
   const balance = (n: number) =>
     expect(canvas).toHaveAttribute("data-balance", String(n));
@@ -936,19 +951,19 @@ test("city bank lends and repays in Rs 500 steps and confirms warehouse financin
   const label = (s: string) =>
     page.waitForFunction((t) => window.painted.has(t), s);
   await view("Harbor");
-  await tap(129, 715);
+  await enterCityRoom(page, "Bank");
   await view("Bank");
-  await tap(110, 598);
+  await tap(110, 727);
   await balance(1900);
   await label("Next interest charge on 1 July 1805");
-  await tap(270, 598);
+  await tap(270, 727);
   await balance(1400);
-  await tap(299, 270);
+  await tap(299, 399);
   await label("Private storage in Bombay");
-  await tap(180, 482);
+  await tap(180, 611);
   await label("BORROW & BUY");
   await balance(1400);
-  await tap(237, 574);
+  await tap(237, 703);
   await view("Warehouse");
   await balance(400);
   await page.reload();
@@ -964,14 +979,14 @@ test("wheel and keyboard scroll the Market independently of trades and Undo", as
   await page.setViewportSize({ width: 390, height: 844 });
   await trackJournal(page);
   await page.goto("/Dragongilt/");
-  const canvas = page.locator("canvas");
+  const canvas = page.locator("canvas[data-city]");
   await expect(canvas).toHaveAttribute("data-view", "Harbor");
   await page.keyboard.press("m");
   await expect(canvas).toHaveAttribute("data-view", "Market");
   await page.mouse.move(120, 500);
   await page.mouse.wheel(0, 600);
   await page.waitForFunction(() => window.painted.has("Iron (50 kg)"));
-  await page.mouse.click(245, 747);
+  await page.mouse.click(245, 768);
   await expect(canvas).toHaveAttribute("data-balance", "1215");
   await page.evaluate(() => window.painted.clear());
   await page.keyboard.press("Home");
@@ -980,6 +995,6 @@ test("wheel and keyboard scroll the Market independently of trades and Undo", as
   await expect(canvas).toHaveAttribute("data-balance", "1400");
   await page.keyboard.press("End");
   await page.waitForFunction(() => window.painted.has("Iron (50 kg)"));
-  await page.mouse.click(55, 555);
+  await page.mouse.click(55, 588);
   await expect(canvas).toHaveAttribute("data-balance", "1330");
 });

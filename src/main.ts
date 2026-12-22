@@ -8,7 +8,11 @@ import { Engine } from "@babylonjs/core/Engines/engine";
 import { AdvancedDynamicTexture } from "@babylonjs/gui/2D/advancedDynamicTexture";
 import { openDB } from "idb";
 import { restore } from "./game";
-import { harbor } from "./harbor";
+import { Scene } from "@babylonjs/core/scene";
+import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { sky } from "./sky";
+import { cityView } from "./city";
 import { Interface, type View } from "./ui";
 import type { Hit } from "./paint";
 import { Sound } from "./audio";
@@ -19,12 +23,12 @@ async function start() {
     stencil: false,
     preserveDrawingBuffer: false,
   });
-  const world = harbor(engine);
+  const scene = new Scene(engine);
+  scene.activeCamera = new FreeCamera("Flight", new Vector3(0, 0, -10), scene);
+  let flight: ReturnType<typeof sky> | undefined;
   const sound = new Sound();
-  const demo = canvas.hasAttribute("data-city");
   const db = await openDB(
-    (demo ? "dragongilt-city:" : "dragongilt:") +
-      new URL(".", location.href).pathname,
+    "dragongilt:" + new URL(".", location.href).pathname,
     1,
     {
       upgrade(d) {
@@ -34,12 +38,7 @@ async function start() {
   ).catch(() => null);
   const game = restore(await db?.get("saves", "current"));
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) game.still = true;
-  world.location(game.port);
-  const gui = AdvancedDynamicTexture.CreateFullscreenUI(
-    "Game",
-    true,
-    world.scene,
-  );
+  const gui = AdvancedDynamicTexture.CreateFullscreenUI("Game", true, scene);
   let time = 0,
     fade = 0,
     next: View | undefined,
@@ -59,22 +58,19 @@ async function start() {
       if (!game.muted) sound.play(cue);
     },
     (view) => {
-      if (view === "Atlas") world.prepareFlight();
+      if (view === "Atlas") flight ??= sky(scene);
       if (view === "Atlas" || ui.view === "Atlas" || ui.view === "Flight") {
-        if (!game.still && !(demo && ui.view === "Harbor")) {
+        if (!game.still && ui.view !== "Harbor") {
           next = view;
           fade = 1;
           return;
         }
-        world.location(game.port);
       }
       ui.view = view;
       ui.redraw();
     },
   );
-  const city = demo
-    ? (await import("./city")).cityView(canvas, ui, sound)
-    : undefined;
+  const city = cityView(canvas, ui, sound);
 
   ui.lostSave = !db;
   gui.addControl(ui);
@@ -264,7 +260,7 @@ async function start() {
     }
     const view = (
       {
-        ...(demo ? { s: "Settings" as const } : {}),
+        s: "Settings",
         p: "Court",
         w: "Warehouse",
         b: "Bank",
@@ -308,16 +304,20 @@ async function start() {
         ui.view = next;
         next = undefined;
         ui.redraw();
-        world.location(game.port);
       }
-      // Fade through ink while swapping the atlas and harbor in the same scene.
+      // Fade through ink between the chart, the flight and the arriving city.
       canvas.style.opacity = String(Math.min(1, Math.abs(fade - 200) / 200));
       if (fade >= 400) fade = 0;
     }
     if (!fade) ui.updateFlight(elapsed / 1000);
     ui.updateTavern(now);
-    city?.draw(time);
-    if (!city || ui.view !== "Harbor") world.draw(time, game, ui.flightTime);
+    city.draw(time);
+    if (ui.view !== "Harbor") {
+      // A saved flight can resume before the player opens the Atlas.
+      if (ui.view === "Flight") flight ??= sky(scene);
+      flight?.(game, ui.flightTime);
+      scene.render();
+    }
     canvas.dataset.view = ui.view;
     canvas.dataset.contract = ui.contractPane;
     canvas.dataset.port = game.port;

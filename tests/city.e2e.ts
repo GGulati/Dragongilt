@@ -10,8 +10,8 @@ test("painted city, trading rooms and the flight chart beside Asha", async ({
     if (m.type() === "error") errors.push(m.text());
   });
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/Dragongilt/city.html");
-  const canvas = page.locator("canvas").first(),
+  await page.goto("/Dragongilt/");
+  const canvas = page.locator("canvas[data-city]"),
     city = page.locator("#vista");
   const view = async (name: string) => {
     await expect(canvas).toHaveAttribute("data-view", name, { timeout: 15000 });
@@ -41,6 +41,9 @@ test("painted city, trading rooms and the flight chart beside Asha", async ({
   await expect(page.getByRole("heading")).toHaveText("Bombay");
   await expect(city).toContainText("Reputation 0");
   await expect(city.locator(".spot")).toHaveCount(7);
+  await expect(
+    city.getByRole("button", { name: "Asha", exact: true }),
+  ).toBeVisible();
   await enter("Court");
   await page.goBack();
   await view("Harbor");
@@ -90,9 +93,13 @@ test("painted city, trading rooms and the flight chart beside Asha", async ({
   await expect(page.getByRole("heading")).toHaveText("Goa");
   await expect(page.getByRole("button", { name: /Manor/ })).toBeVisible();
   await visit("Court");
-  await page.goto("/Dragongilt/");
-  await expect(canvas).toHaveAttribute("data-view", "Harbor");
-  await expect(canvas).toHaveAttribute("data-balance", "1400");
-  await expect(city).toHaveCount(0);
+  // An old playtest bookmark opens the same city and same save offline.
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await page.context().setOffline(true);
+  await page.goto("/Dragongilt/city.html");
+  await expect(page).toHaveURL(/\/Dragongilt\/$/);
+  await view("Harbor");
+  await expect(canvas).toHaveAttribute("data-balance", "1900");
+  await expect(city.locator("h1")).toHaveText("Goa");
   expect(errors).toEqual([]);
 });

@@ -17,21 +17,21 @@ export function interiors(ui: Interface) {
     if (!art) {
       art = new Image();
       art.onload = () => ui.redraw();
-      art.src = "./city/" + name + ".webp";
+      art.src = "./" + name + ".webp";
       pictures.set(name, art);
     }
     return art;
   }
-  for (const [name] of Object.values(portraits)) image(name);
+  for (const [name] of Object.values(portraits)) image("city/" + name);
   return (p: Paint, view: View) => {
     const { w, h, c } = p;
     const port = ui.game.port.toLowerCase();
+    // Keep the local skyline behind Asha in the southern ports.
+    const localDragon = port !== "bombay" && view === "Dragon";
     const subject =
-      port !== "bombay" && (view === "Court" || view === "Dragon")
-        ? undefined
-        : portraits[view];
+      port !== "bombay" && view === "Court" ? undefined : portraits[view];
     const [name, fx, fy] = subject ?? [port, 0.35, 0.3];
-    const art = image(name);
+    const art = image(localDragon ? port : "city/" + name);
     if (!art.naturalWidth) return;
     const market = view === "Market";
     const above = subject && w < (market ? 900 : 850) && h > w;
@@ -45,15 +45,24 @@ export function interiors(ui: Interface) {
     const width = (height * art.naturalWidth) / art.naturalHeight;
     const x = Math.max(
       w - width,
-      Math.min(0, w * (above ? 0.4 : 0.2) - fx * width),
+      Math.min(0, w * (above ? 0.4 : 0.2) - (localDragon ? 0.39 : fx) * width),
     );
     const y = Math.max(
       roomHeight - height,
-      Math.min(0, roomHeight * (above ? 0.43 : 0.32) - fy * height),
+      Math.min(
+        0,
+        roomHeight * (above ? 0.43 : 0.32) - (localDragon ? 0.24 : fy) * height,
+      ),
     );
     c.fillStyle = "#131a27";
     c.fillRect(0, 0, w, h);
-    c.drawImage(art, x, y, width, height);
+    if (localDragon) {
+      c.save();
+      c.translate(x + width, y);
+      c.scale(-1, 1);
+      c.drawImage(art, 0, 0, width, height);
+      c.restore();
+    } else c.drawImage(art, x, y, width, height);
     if (above && y + height < h) {
       const shade = c.createLinearGradient(0, roomHeight, 0, y + height);
       shade.addColorStop(0, "#131a2700");

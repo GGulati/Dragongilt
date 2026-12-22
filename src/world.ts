@@ -26,7 +26,6 @@ export const markets = {
   Goa: [162, 75, 180, 204, 2, 6, 86, 153, 111],
   Colombo: [285, 211, 61, 67, 5, 13, 119, 239, 162],
 };
-export const sky = { Bombay: "Dawn", Goa: "Morning", Colombo: "Moonrise" };
 // Cargo masses are whole kilograms. Prices, wages and balances are silver rupees.
 export const capacity = 650;
 export const weight = [50, 25, 25, 10, 10, 60, 35, 20, 50];

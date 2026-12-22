@@ -117,7 +117,7 @@ export class CargoChoice {
   ) {
     this.coast.onload = this.destination.onload = redraw;
     this.coast.src = "./coast.webp";
-    this.destination.src = "./" + game.flight!.to.toLowerCase() + ".webp";
+    this.destination.src = "./city/" + game.flight!.to.toLowerCase() + ".webp";
   }
   back() {
     if (!this.lots.length) return;
