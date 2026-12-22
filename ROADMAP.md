@@ -9,7 +9,7 @@ Flight and weather shipped first in development, then the economy began using el
 Give the captain a reason to weigh weather risk against cargo space before leaving port.
 
 - **Plan the flight.** Keep the Atlas unselected on entry. After the player chooses a port, show the forecast, estimated flight time and how many days the crew and Asha can eat. Make the weight and cost of extra provisions visible.
-- **Fly the route.** Animate Asha’s progress over the route and advance one game day at a time. Monsoon seasons, wind direction and storms can change the journey length. Consume one lot of rations and one goat per day flown.
+- **Fly the route.** Animate Asha’s progress over the route and advance one game day at a time. Monsoon seasons, wind direction and storms can change the journey length. Consume one lot of grain and one goat per day flown.
 - **Recover from delays.** Give the player a way to land and forage if supplies run short. Explain the time cost and record the outcome in the Journal.
 - **Resume safely.** Save flight progress and weather locally. Reloading mid-flight should preserve the forecast and never charge twice for the same day. Support reduced motion and offline play.
 
@@ -29,7 +29,7 @@ Use elapsed game days from the flight simulation to replenish local inventories 
 
 Give the captain a reason to risk a hungry flight. A delivery due tomorrow might pay enough to justify losing some cargo and buying the crew a round.
 
-- **Forage or press on.** When a delay leaves either food short, stop the clock and show both arrival dates. Foraging costs one day ashore. Pressing on without rations costs 25 morale. Flying without a goat tires the dragon and temporarily lowers carrying capacity. Both consequences apply if both supplies run out.
+- **Forage or press on.** When a delay leaves either food short, stop the clock and show both arrival dates. Foraging costs one day ashore. Pressing on without grain costs 25 morale. Flying without a goat tires the dragon and temporarily lowers carrying capacity. Both consequences apply if both supplies run out.
 - **Choose what to abandon.** Show the reduced limit, kilograms to shed and value of the selected lots. Flag any delivery affected. If overloaded, require the captain to choose enough cargo to get under the limit and confirm the loss before continuing. Allow a return to foraging before confirmation. Keep the regular Cargo view read-only.
 - **Buy a round.** Give Bombay, Goa and Colombo their own taverns. A round costs 18 silver rupees and restores up to 25 morale.
 - **Find work.** Offer messages and goods deliveries at each tavern. Show destination, deadline, reward and required cargo space. A message takes no hold space. A goods delivery requires the promised lots at hand-in. Track accepted jobs in the Journal and pay once at the destination.
@@ -53,7 +53,7 @@ Each regular job uses one milestone. A longer quest can pay on arrival, branch o
 
 **The Lantern Run** unlocks in Goa after **The Night School**. The keeper pays for a signal code in Bombay, then starts a new deadline for a lens delivery in Colombo. Expiry ends this story and leaves earlier rewards intact. Accepted jobs and stories from earlier versions keep their terms.
 
-**Playable check.** Reload between hand-ins. Confirm the first payment appears only once, the new deadline starts at hand-in and the final reward includes silver, rations and reputation. In a second playthrough, miss the final deadline and check the earlier receipt in the Log.
+**Playable check.** Reload between hand-ins. Confirm the first payment appears only once, the new deadline starts at hand-in and the final reward includes silver, grain and reputation. In a second playthrough, miss the final deadline and check the earlier receipt in the Log.
 
 ### 2.5.2 Generated work, local reputation and sealed mail
 
@@ -92,7 +92,7 @@ Start with an egg or a newly hatched dragon. Let the player name their companion
 - **Hatching and naming.** Give the hatching a scene of its own. Carry the chosen name into dialogue, the Journal, the Market and the Atlas.
 - **Origins to explore.** Character creation could unfold through a few choices about the captain’s past. Those choices could set starting stats and determine which egg hatches. For example, a ship’s courier might be delivering several eggs when one cracks open at sea. A different history could bring the captain to a different egg.
 - **Captain’s insignia.** During character creation, let the player design a personal insignia. Fly it on the banner carried by their dragon and stamp the same design into the wax seal when they accept a contract.
-- **Feeding.** Let the player choose what to feed the hatchling from the hold. Show how much food they need now and how their appetite changes as they grow. Keep dragon food tradeable and crew rations accounted for separately.
+- **Feeding.** Let the player choose what to feed the hatchling from the hold. Show how much food they need now and how their appetite changes as they grow. Keep dragon food tradeable and crew grain accounted for separately.
 - **Growth and evolution.** Explore how a sustained diet, such as vegetarian or meat-heavy fare, and occasional special foods could shape size, carrying capacity, abilities and other stats. Give each path a trade-off. A larger dragon might haul more cargo but need more of that space for food. A smaller one might fly farther on the same supplies.
 
 **First playable check.** Hatch and name a dragon, feed them through their first growth milestone, then compare two dragons raised from the same kind of egg on different diets. Show how their food needs and available cargo space change the plan for the same route.

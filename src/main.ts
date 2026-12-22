@@ -32,7 +32,7 @@ async function start() {
       },
     },
   ).catch(() => null);
-  const game = restore(await db?.get("saves", "v1"));
+  const game = restore(await db?.get("saves", "current"));
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) game.still = true;
   world.location(game.port);
   const gui = AdvancedDynamicTexture.CreateFullscreenUI(
@@ -49,7 +49,7 @@ async function start() {
     () => {
       sound.toggle(!game.muted);
       if (db)
-        void db.put("saves", game, "v1").catch(() => {
+        void db.put("saves", game, "current").catch(() => {
           ui.lostSave = true;
           ui.redraw();
         });

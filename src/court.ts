@@ -9,15 +9,18 @@ export function audience(g: Game) {
     rep = g.quests.reputation[g.port],
     o = city.order;
   const admitted = !g.flight && rep >= 6;
-  const n = o && admitted ? Math.min(owned(g, o.good), o.remaining) : 0;
+  const eligible = o
+    ? Math.max(
+        0,
+        owned(g, o.good) - (o.good === grain ? g.books.reliefDraw : 0),
+      )
+    : 0;
+  const n = o && admitted ? Math.min(eligible, o.remaining) : 0;
   const price = o ? Math.floor(o.unit * (rep >= 15 ? 1.25 : 1)) : 0;
-  const relief =
-    admitted &&
-    city.order?.good === grain &&
-    city.order.remaining >= 3 &&
-    owned(g, grain) >= 3;
+  const relief = o?.good === grain && n >= 3;
   return {
     admitted,
+    eligible,
     rep,
     n,
     price,

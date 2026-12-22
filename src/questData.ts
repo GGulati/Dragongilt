@@ -1,4 +1,4 @@
-import { rations, type Port } from "./world";
+import { grain, type Port } from "./world";
 
 export type Delivery = {
   kind: "delivery";
@@ -216,7 +216,7 @@ export const stories: Definition[] = [
         deadline: { days: 6 },
         rewards: [
           { kind: "silver", amount: 284 },
-          { kind: "goods", good: rations, quantity: 1 },
+          { kind: "goods", good: grain, quantity: 1 },
           { kind: "reputation", amount: 1 },
         ],
         consequences: [{ flag: "reef", value: "lit" }],

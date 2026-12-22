@@ -8,7 +8,7 @@ const portraits: Partial<Record<View, [string, number, number]>> = {
   Bank: ["bank", 0.21, 0.31],
   Court: ["court", 0.2, 0.28],
   Warehouse: ["warehouse", 0.13, 0.32],
-  Dragon: ["courier", 0.329, 0.37],
+  Dragon: ["courier", 0.38, 0.29],
 };
 export function interiors(ui: Interface) {
   const pictures = new Map<string, HTMLImageElement>();

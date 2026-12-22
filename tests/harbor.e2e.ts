@@ -1,4 +1,4 @@
-import { begin, trade, waitDays } from "../src/game";
+import { begin, cloth, grain, trade, waitDays } from "../src/game";
 import { test, expect, type Page } from "@playwright/test";
 // The contract ignores an immediate second tap on the Read button.
 async function signContract(page: Page) {
@@ -41,7 +41,7 @@ test("the Journal shows last-seen prices directly after an offline reload", asyn
   await expect(canvas).toHaveAttribute("data-view", "Cargo");
   await page.keyboard.press("m");
   await expect(canvas).toHaveAttribute("data-view", "Market");
-  await page.touchscreen.tap(55, 366);
+  await page.touchscreen.tap(246, 366);
   await expect(canvas).toHaveAttribute("data-balance", "1300");
   expect(await page.evaluate(() => window.painted.has("Ledger"))).toBe(false);
   await context.setOffline(true);
@@ -118,7 +118,7 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
       touchPoints: [],
     });
   const dragQuantity = async (x: number, y = 323) => {
-    await press(35, 323);
+    await press(226, 323);
     await touch.send("Input.dispatchTouchEvent", {
       type: "touchMove",
       touchPoints: [{ x, y }],
@@ -132,20 +132,20 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
     );
   };
   const tradeToLimit = async (x: number, balance: string) => {
-    await dragQuantity(164, 366);
+    await dragQuantity(355, 366);
     await expect(canvas).toHaveAttribute("data-balance", balance);
-    await tap(x, 366);
+    await tap(x + 191, 366);
   };
-  await tap(55, 366);
+  await tap(246, 366);
   await expect(canvas).toHaveAttribute("data-balance", "1300");
   await view("Market");
-  await tap(92, 323); // Preview another order without hiding Undo.
+  await tap(283, 323); // Preview another order without hiding Undo.
   await tap(337, 814);
   await expect(canvas).toHaveAttribute("data-balance", "1400");
-  await press(55, 366);
+  await press(246, 366);
   await touch.send("Input.dispatchTouchEvent", {
     type: "touchMove",
-    touchPoints: [{ x: 55, y: 270 }],
+    touchPoints: [{ x: 246, y: 270 }],
   });
   await release();
   await expect(canvas).toHaveAttribute("data-balance", "1400");
@@ -157,13 +157,13 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
       ),
   );
   // Releasing over Buy selects five lots without committing the trade.
-  await dragQuantity(92, 366);
+  await dragQuantity(283, 366);
   await expect(canvas).toHaveAttribute("data-balance", "1400");
-  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,2,2,0,0,0,0");
+  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,2,2,0,0,0");
   await tap(355, 814); // The former + control cannot change the order.
-  await tap(55, 366);
+  await tap(246, 366);
   await expect(canvas).toHaveAttribute("data-balance", "885");
-  await expect(canvas).toHaveAttribute("data-cargo", "5,0,0,0,2,2,0,0,0,0");
+  await expect(canvas).toHaveAttribute("data-cargo", "5,0,0,0,2,2,0,0,0");
   await tap(337, 814);
   await expect(canvas).toHaveAttribute("data-balance", "1400");
   await tones();
@@ -186,12 +186,12 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
   await view("Market");
   await tap(313, 128); // Too little space for the missing provisions.
   await expect(canvas).toHaveAttribute("data-balance", "331");
-  for (let i = 0; i < 3; i++) await tap(141, 366);
+  for (let i = 0; i < 3; i++) await tap(332, 366);
   await tap(313, 128); // Buy missing supplies for the selected route.
   await expect(canvas).toHaveAttribute("data-balance", "620");
   await tap(337, 814);
   await expect(canvas).toHaveAttribute("data-balance", "644");
-  for (let i = 0; i < 3; i++) await tap(55, 366);
+  for (let i = 0; i < 3; i++) await tap(246, 366);
   await expect(canvas).toHaveAttribute("data-balance", "307");
   await tap(363, 29);
   await tap(285, 800);
@@ -268,12 +268,12 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
   await page.reload();
   await view("Flight");
   await expect(canvas).toHaveAttribute("data-flight", "1");
-  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,3,3,0,0,0,0");
+  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,3,3,0,0,0");
   await page.keyboard.press("m");
   await view("Flight");
   await tap(785, 714); // Select 4× to resume the saved flight.
   await expect(canvas).toHaveAttribute("data-flight", "4", { timeout: 6500 });
-  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,0,0,0,0,0,0");
+  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,0,0,0,0,0");
   await tap(439, 456); // Land & forage, then automatically complete the last day.
   await view("Harbor");
   await expect(canvas).toHaveAttribute("data-day", "6");
@@ -322,9 +322,9 @@ test("a storm resumes offline with reserve supplies and reduced motion", async (
   // The Atlas offers only departure once supplied. Pack an extra day in Market.
   await page.keyboard.press("m");
   await expect(canvas).toHaveAttribute("data-view", "Market");
-  await tap(55, 747);
-  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,5,4,0,0,0,0");
-  await tap(245, 747);
+  await tap(55, 366);
+  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,5,4,0,0,0");
+  await tap(55, 555);
   await expect(canvas).toHaveAttribute("data-balance", "1364");
   await page.keyboard.press("a");
   await expect(canvas).toHaveAttribute("data-view", "Atlas");
@@ -337,7 +337,7 @@ test("a storm resumes offline with reserve supplies and reduced motion", async (
   );
   await tap(270, 810);
   await expect(canvas).toHaveAttribute("data-view", "Flight");
-  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,5,5,0,0,0,0");
+  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,5,5,0,0,0");
   await tap(225, 790); // 2× starts a reduced-motion flight.
   await expect(canvas).toHaveAttribute("data-day", "1");
   await tap(81, 790); // Pause for longer than a full day at 2×.
@@ -361,14 +361,14 @@ test("a storm resumes offline with reserve supplies and reduced motion", async (
     );
   });
   await expect(canvas).toHaveAttribute("data-flight", "2");
-  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,3,3,0,0,0,0");
+  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,3,3,0,0,0");
   await tap(297, 790); // 4×, no stop required.
   await expect(canvas).toHaveAttribute("data-view", "Harbor", {
     timeout: 6500,
   });
   await expect(canvas).toHaveAttribute("data-day", "5");
   await expect(canvas).toHaveAttribute("data-port", "Colombo");
-  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,0,0,0,0,0,0");
+  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,0,0,0,0,0");
   await expect(canvas).toHaveAttribute("data-balance", "1364");
   expect(errors).toEqual([]);
 });
@@ -415,13 +415,13 @@ test("a full hold, a hungry flight and an on-time tavern delivery", async ({
     await expect(canvas).toHaveAttribute("data-contract", "contract");
   }
   await expect(canvas).toHaveAttribute("data-balance", "1400");
-  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,2,2,0,0,0,0");
+  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,2,2,0,0,0");
   await signContract(page);
   await expect(canvas).toHaveAttribute("data-balance", "1275");
-  await expect(canvas).toHaveAttribute("data-cargo", "5,0,0,0,2,2,0,0,0,0");
+  await expect(canvas).toHaveAttribute("data-cargo", "5,0,0,0,2,2,0,0,0");
   await page.keyboard.press("m");
   await view("Market");
-  for (let i = 0; i < 2; i++) await tap(55, 366);
+  for (let i = 0; i < 2; i++) await tap(246, 366);
   for (let i = 0; i < 2; i++) await tap(245, 555);
   await expect(canvas).toHaveAttribute("data-balance", "649");
   await page.keyboard.press("a");
@@ -437,18 +437,18 @@ test("a full hold, a hungry flight and an on-time tavern delivery", async ({
   await tap(195, 687); // Drop is disabled.
   await tap(303, 471); // Both crystals would cover the shortfall.
   await tap(195, 738); // Back discards the draft.
-  await expect(canvas).toHaveAttribute("data-cargo", "7,0,0,2,0,0,0,0,0,0");
+  await expect(canvas).toHaveAttribute("data-cargo", "7,0,0,2,0,0,0,0,0");
   await tap(195, 643);
   await tap(195, 687); // Nothing selected after returning.
   await tap(303, 363); // Select one spare indigo.
   await tap(303, 363); // Restore it.
   await tap(195, 687); // Still cannot fly.
   await tap(87, 255); // Drop a sealed indigo. A spare can fill the order.
-  await expect(canvas).toHaveAttribute("data-cargo", "7,0,0,2,0,0,0,0,0,0");
+  await expect(canvas).toHaveAttribute("data-cargo", "7,0,0,2,0,0,0,0,0");
   await tap(195, 687); // Confirm the 50 kg loss.
   await view("Harbor");
   await expect(canvas).toHaveAttribute("data-day", "5");
-  await expect(canvas).toHaveAttribute("data-cargo", "6,0,0,2,0,0,0,0,0,0");
+  await expect(canvas).toHaveAttribute("data-cargo", "6,0,0,2,0,0,0,0,0");
   await context.setOffline(true);
   const colombo = page.waitForResponse("**/tavern-colombo.webp");
   await page.keyboard.press("t");
@@ -476,7 +476,7 @@ test("a full hold, a hungry flight and an on-time tavern delivery", async ({
   await tap(100, 520); // Jobs tab
   await tap(320, 603); // Deliver directly from Jobs.
   await expect(canvas).toHaveAttribute("data-balance", "1302");
-  await expect(canvas).toHaveAttribute("data-cargo", "1,0,0,2,0,0,0,0,0,0");
+  await expect(canvas).toHaveAttribute("data-cargo", "1,0,0,2,0,0,0,0,0");
 });
 
 test("a letter and Vara's branching story fill the board and persist offline", async ({
@@ -578,7 +578,7 @@ test("a letter and Vara's branching story fill the board and persist offline", a
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
-    const data = db.transaction("saves").objectStore("saves").get("v1");
+    const data = db.transaction("saves").objectStore("saves").get("current");
     db.close();
     return new Promise((resolve, reject) => {
       data.onsuccess = () => resolve(data.result.quests);
@@ -631,7 +631,7 @@ test("inspect a seal safely, then open it from Cargo and persist the consequence
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
       });
-      const query = db.transaction("saves").objectStore("saves").get("v1");
+      const query = db.transaction("saves").objectStore("saves").get("current");
       db.close();
       return new Promise((resolve, reject) => {
         query.onsuccess = () => resolve(query.result.quests);
@@ -711,11 +711,8 @@ test("a blocked contract stays readable offline and previewing it leaves the Atl
   await page.keyboard.press("m");
   await view("Market");
   for (let i = 1; i <= 4; i++) {
-    await page.touchscreen.tap(55, 366);
-    await expect(canvas).toHaveAttribute(
-      "data-cargo",
-      i + ",0,0,0,2,2,0,0,0,0",
-    );
+    await page.touchscreen.tap(246, 366);
+    await expect(canvas).toHaveAttribute("data-cargo", i + ",0,0,0,2,2,0,0,0");
   }
   const purse = await canvas.getAttribute("data-balance");
   await page.keyboard.press("t");
@@ -739,14 +736,14 @@ test("a blocked contract stays readable offline and previewing it leaves the Atl
   await page.touchscreen.tap(51, 27);
   await pane("");
   await expect(canvas).toHaveAttribute("data-balance", purse!);
-  await expect(canvas).toHaveAttribute("data-cargo", "4,0,0,0,2,2,0,0,0,0");
+  await expect(canvas).toHaveAttribute("data-cargo", "4,0,0,0,2,2,0,0,0");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.keyboard.press("a");
   await view("Atlas");
   await page.touchscreen.tap(190, 810);
   await view("Atlas");
   await expect(canvas).toHaveAttribute("data-balance", purse!);
-  await expect(canvas).toHaveAttribute("data-cargo", "4,0,0,0,2,2,0,0,0,0");
+  await expect(canvas).toHaveAttribute("data-cargo", "4,0,0,0,2,2,0,0,0");
 });
 
 test("signing a contract commits once even if the captain reloads mid-stamp", async ({
@@ -768,12 +765,12 @@ test("signing a contract commits once even if the captain reloads mid-stamp", as
   await expect(canvas).toHaveAttribute("data-contract", "stamping");
   await page.touchscreen.tap(195, 765);
   await expect(canvas).toHaveAttribute("data-balance", "1275");
-  await expect(canvas).toHaveAttribute("data-cargo", "5,0,0,0,2,2,0,0,0,0");
+  await expect(canvas).toHaveAttribute("data-cargo", "5,0,0,0,2,2,0,0,0");
   await page.reload();
   await harbor();
   await expect(canvas).toHaveAttribute("data-contract", "");
   await expect(canvas).toHaveAttribute("data-balance", "1275");
-  await expect(canvas).toHaveAttribute("data-cargo", "5,0,0,0,2,2,0,0,0,0");
+  await expect(canvas).toHaveAttribute("data-cargo", "5,0,0,0,2,2,0,0,0");
 });
 
 test("court access, new trade goods and waiting ashore persist offline", async ({
@@ -795,7 +792,20 @@ test("court access, new trade goods and waiting ashore persist offline", async (
   );
   await page.keyboard.press("m");
   await expect(canvas).toHaveAttribute("data-view", "Market");
-  // Swipe from the rations slider across Buy without ordering.
+  await page.waitForFunction(() => window.painted.has("Grain (10 kg)"));
+  expect(
+    await page.evaluate(() =>
+      [...window.painted].filter((label) => label.endsWith(" kg)")),
+    ),
+  ).toEqual([
+    "Grain (10 kg)",
+    "Indigo (50 kg)",
+    "Goats (60 kg)",
+    "Chrysalisk (10 kg)",
+    "Cotton (35 kg)",
+    "Pepper (25 kg)",
+  ]);
+  // Swipe from the cotton slider across Buy without ordering.
   const touch = await context.newCDPSession(page);
   await touch.send("Input.dispatchTouchEvent", {
     type: "touchStart",
@@ -812,7 +822,7 @@ test("court access, new trade goods and waiting ashore persist offline", async (
   await page.waitForFunction(() => window.painted.has("Iron (50 kg)"));
   await expect(canvas).toHaveAttribute("data-balance", "1400");
   await tap(55, 555);
-  await expect(canvas).toHaveAttribute("data-balance", "1357");
+  await expect(canvas).toHaveAttribute("data-balance", "1330");
   await page.keyboard.press("Escape");
   await expect(canvas).toHaveAttribute("data-view", "Harbor");
   await tap(202, 715);
@@ -826,7 +836,7 @@ test("court access, new trade goods and waiting ashore persist offline", async (
   await context.setOffline(true);
   await page.reload();
   await expect(canvas).toHaveAttribute("data-day", "7");
-  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,2,2,1,0,0,0");
+  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,2,2,0,0,1");
   await page.keyboard.press("p");
   await page.waitForFunction(() =>
     [...window.painted].some((t) => t.includes("Weavers’ guild needs")),
@@ -839,8 +849,8 @@ test("a returning captain delivers stored cloth to the Palace just once", async 
   const g = begin();
   g.cash = 5000;
   g.quests.reputation.Bombay = 15;
-  trade(g, 8, false, 6);
-  trade(g, 6, false, 2);
+  trade(g, cloth, false, 6);
+  trade(g, grain, false, 2);
   waitDays(g, 7);
   await page.setViewportSize({ width: 390, height: 844 });
   await trackJournal(page);
@@ -853,7 +863,7 @@ test("a returning captain delivers stored cloth to the Palace just once", async 
         const open = indexedDB.open("dragongilt:/Dragongilt/");
         open.onsuccess = () => {
           const tx = open.result.transaction("saves", "readwrite");
-          tx.objectStore("saves").put(save, "v1");
+          tx.objectStore("saves").put(save, "current");
           tx.oncomplete = () => {
             open.result.close();
             resolve();
@@ -886,7 +896,7 @@ test("a returning captain delivers stored cloth to the Palace just once", async 
   await tap(330, 535);
   await label("STORE 6");
   await tap(195, 605);
-  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,2,2,2,0,0,0");
+  await expect(canvas).toHaveAttribute("data-cargo", "0,0,0,0,4,2,0,0,0");
   await tap(317, 270);
   await label("1 DAY");
   await tap(84, 506);
@@ -962,7 +972,7 @@ test("wheel and keyboard scroll the Market independently of trades and Undo", as
   await page.mouse.wheel(0, 600);
   await page.waitForFunction(() => window.painted.has("Iron (50 kg)"));
   await page.mouse.click(245, 747);
-  await expect(canvas).toHaveAttribute("data-balance", "1330");
+  await expect(canvas).toHaveAttribute("data-balance", "1215");
   await page.evaluate(() => window.painted.clear());
   await page.keyboard.press("Home");
   await page.waitForFunction(() => window.painted.has("Indigo (50 kg)"));
@@ -971,5 +981,5 @@ test("wheel and keyboard scroll the Market independently of trades and Undo", as
   await page.keyboard.press("End");
   await page.waitForFunction(() => window.painted.has("Iron (50 kg)"));
   await page.mouse.click(55, 555);
-  await expect(canvas).toHaveAttribute("data-balance", "1357");
+  await expect(canvas).toHaveAttribute("data-balance", "1330");
 });

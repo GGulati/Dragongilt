@@ -12,7 +12,7 @@ import {
   provision,
   restore,
   goods,
-  rations,
+  grain,
   goats,
   ports,
 } from "../src/game";
@@ -63,18 +63,18 @@ test("a hungry leg needs a valid cargo selection and commits it only once across
   for (const bad of [
     [],
     none,
-    [0, 0, 0, 1, 0, 0, 0, 0, 0, 0],
-    [-1, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-    [0.5, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-    [0, 0, 0, 3, 0, 0, 0, 0, 0, 0],
-    [1, 0, 0, 0, 0, -1, 0, 0, 0, 0],
+    [0, 0, 0, 1, 0, 0, 0, 0, 0],
+    [-1, 0, 0, 0, 0, 0, 0, 0, 0],
+    [0.5, 0, 0, 0, 0, 0, 0, 0, 0],
+    [0, 0, 0, 3, 0, 0, 0, 0, 0],
+    [1, 0, 0, 0, 0, -1, 0, 0, 0],
   ]) {
     expect(pressOn(g, bad)).toBe(false);
     expect(g).toEqual(snapshot);
   }
-  const drop = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  const drop = [1, 0, 0, 0, 0, 0, 0, 0, 0];
   expect(abandonCost(g, drop)).toBe(101);
-  expect(abandonCost(g, [0, 0, 0, 2, 0, 0, 0, 0, 0, 0])).toBe(425);
+  expect(abandonCost(g, [0, 0, 0, 2, 0, 0, 0, 0, 0])).toBe(425);
   expect(pressOn(g, drop)).toBe(true);
   const resumed = restore(structuredClone(g));
   expect(pressOn(resumed, drop)).toBe(false);
@@ -113,7 +113,7 @@ test("foraging preserves personal cargo and morale but loses the freight and dep
   expect(g.books.voyages[0].profit).toBe(-125);
   expect(deliver(g, 1)).toBe(false);
 });
-test.each([rations, goats])(
+test.each([grain, goats])(
   "only the missing meal incurs a penalty with a reserve of slot %i",
   (extra) => {
     const g = storm(extra);
@@ -122,9 +122,9 @@ test.each([rations, goats])(
     drop[extra] = 1;
     expect(pressOn(g, drop)).toBe(false);
     expect(pressOn(g, none)).toBe(true);
-    expect(g.morale).toBe(extra === rations ? 100 : 75);
+    expect(g.morale).toBe(extra === grain ? 100 : 75);
     expect(flyDay(g)).toBe(true);
-    expect(g.cargo).toEqual([5, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    expect(g.cargo).toEqual([5, 0, 0, 0, 0, 0, 0, 0, 0]);
     expect(deliver(g, 1)).toBe(true);
   },
 );
@@ -182,7 +182,7 @@ test("dropping a delivery lot leaves the order open for replacement goods", () =
   expect(trade(g, 3, false, 2)).toBe(true);
   expect(depart(g, "Colombo")).toBe(true);
   for (let i = 0; i < 4; i++) expect(flyDay(g)).toBe(true);
-  const drop = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  const drop = [1, 0, 0, 0, 0, 0, 0, 0, 0];
   expect(disposable(g, 0)).toBe(5);
   expect(deliveriesAfterDrop(g, drop)[0]).toEqual({
     good: 0,
@@ -201,16 +201,14 @@ test("dropping a delivery lot leaves the order open for replacement goods", () =
 test("spare lots cover a marked delivery lot", () => {
   const g = storm(undefined, true);
   expect(disposable(g, 0)).toBe(7);
-  expect(
-    deliveriesAfterDrop(g, [1, 0, 0, 0, 0, 0, 0, 0, 0, 0])[0],
-  ).toMatchObject({
+  expect(deliveriesAfterDrop(g, [1, 0, 0, 0, 0, 0, 0, 0, 0])[0]).toMatchObject({
     remaining: 6,
     short: 0,
   });
 });
 test("an exact fit can leave both crystals without breaking a seal", () => {
   const g = storm(undefined, true);
-  expect(pressOn(g, [0, 0, 0, 2, 0, 0, 0, 0, 0, 0])).toBe(true);
+  expect(pressOn(g, [0, 0, 0, 2, 0, 0, 0, 0, 0])).toBe(true);
   expect(load(g)).toBe(350);
   expect(g.flight?.loss).toBe(425);
   expect(flyDay(g)).toBe(true);

@@ -60,7 +60,7 @@ const zones: Record<Place, number[][]> = {
     [62, 42, 24, 14],
     [66, 45, 23, 9],
   ],
-  Dragon: [[49, 6, 51, 65]],
+  Dragon: [[39, 7, 61, 54]],
   Atlas: [[3, 61, 38, 24]],
 };
 function trade(g: Game) {

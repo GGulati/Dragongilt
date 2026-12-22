@@ -6,7 +6,7 @@ import {
   goats,
   load,
   markets,
-  rations,
+  grain,
   weight,
   type Port,
 } from "./world";
@@ -44,7 +44,7 @@ export function terms(
 export function requiredSpace(g: Game, d: Delivery) {
   if (d.good === null) return 0;
   const days = forecast(g.port, d.to, g.day).days;
-  const food = [rations, goats].reduce(
+  const food = [grain, goats].reduce(
     (kg, i) => kg + Math.max(0, days - g.cargo[i]) * weight[i],
     0,
   );

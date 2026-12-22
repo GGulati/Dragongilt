@@ -1,4 +1,4 @@
-import { date, flightPlan, goats, load, rations, type Game } from "./game";
+import { date, flightPlan, goats, load, grain, type Game } from "./game";
 import { cream, gold, ink, Paint } from "./paint";
 import { shortage } from "./crew";
 import { delayed } from "./weather";
@@ -127,18 +127,18 @@ export function flightView(
     p.frame(mid - span - 10, y - 17, 2 * span + 20, 34, "#101c2def", "#94674d");
     p.pair(cause, effect, mid - span, mid + span, y, 16, warning, warning);
   }
-  for (const [j, i] of [rations, goats].entries()) {
+  for (const [j, i] of [grain, goats].entries()) {
     const x = mid + (j ? 26 : -115);
     const color = g.cargo[i] < remaining ? warning : cream;
     p.icon(
-      j ? "Goats" : "Rations",
+      j ? "Goats" : "Grain",
       x,
       sy,
       19,
       color === warning ? warning : gold,
     );
     p.text(
-      (j ? "Goats  " : "Rations  ") + g.cargo[i],
+      (j ? "Goats  " : "Grain  ") + g.cargo[i],
       x + 17,
       sy + 1,
       short ? 16 : 19,

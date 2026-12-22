@@ -111,11 +111,6 @@ const localVoices = {
     "We’re expecting fresh chrysalisk.",
     "The glassworks need chrysalisk.",
   ],
-  Rations: [
-    "A ship’s cook",
-    "More rations are on the way.",
-    "The fleet is buying up rations.",
-  ],
   Goats: [
     "A goatherd",
     "I’ve another herd of goats coming.",

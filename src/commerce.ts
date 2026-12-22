@@ -12,7 +12,6 @@ import {
   goods,
   grain,
   goats,
-  rations,
   load,
   weight,
   date,
@@ -146,7 +145,15 @@ export class Commerce {
     const tab = tabs[this.tab];
     if (court) {
       const { ruler, motto } = courts[g.port];
-      const { rep, n, price, admitted, open, relief: canFeed } = audience(g);
+      const {
+        rep,
+        n,
+        eligible,
+        price,
+        admitted,
+        open,
+        relief: canFeed,
+      } = audience(g);
       line(
         g.port + "   ·   Reputation " + rep + "   ·   " + date(g, false),
         0.08,
@@ -157,7 +164,7 @@ export class Commerce {
         line(city.law, 0.23, 26);
         const lawText = {
           "Grain reserved":
-            "Grain is for residents. Captains may still buy rations.",
+            "Grain is reserved. The Atlas can still supply your crew.",
           "10% purchase duty":
             "All purchases include a tenth for the treasury.",
           "Free port":
@@ -230,8 +237,10 @@ export class Commerce {
               goods[o.good] +
               " at " +
               money(price) +
-              " each   ·   You hold " +
-              owned(g, o.good)
+              (o.good === grain
+                ? " each   ·   Eligible "
+                : " each   ·   You hold ") +
+              eligible
           : "Return when a new commission is posted.",
         0.44,
         16,
@@ -460,12 +469,7 @@ export class Commerce {
         22,
       );
       line("Pay Rs 1 per tonne per day, rounded up at pickup.", 0.32, 16);
-      line(
-        "Grain and rations spoil. No livestock or freight.",
-        0.415,
-        16,
-        silver,
-      );
+      line("Grain spoils. No livestock or freight.", 0.415, 16, silver);
       warehouses.forEach(({ kg }, level) => {
         const { cost: diff, allowed: enabled } = propertyOffer(g, level);
         const label =
@@ -554,8 +558,8 @@ export class Commerce {
             " / lot including " +
             money(fees(store, i, stored)) +
             " fees"
-        : i === grain || i === rations
-          ? "Spoilage after " + (i === grain ? 300 : 90) + " lot-days"
+        : i === grain
+          ? "Spoilage after 300 lot-days"
           : "No spoilage",
       0.56,
       15,

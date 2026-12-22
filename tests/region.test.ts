@@ -40,8 +40,8 @@ test("a six-good mid-flight save adds empty slots without changing history", () 
   old.books.visits.Bombay!.buy.length = 6;
   const game = restore(old);
   expect(game.region).toEqual(region);
-  expect(game.books.basis.slice(6)).toEqual([0, 0, 0, 0]);
-  expect(game.cargo.slice(6)).toEqual([0, 0, 0, 0]);
+  expect(game.books.basis.slice(6)).toEqual([0, 0, 0]);
+  expect(game.cargo.slice(6)).toEqual([0, 0, 0]);
   expect(game.books.visits.Bombay!.buy).toHaveLength(6);
   expect(flyDay(game)).toBe(true);
   expect(game.books.visits.Goa!.buy).toHaveLength(goods.length);
@@ -190,6 +190,13 @@ test("grain relief competes with a cash tender and cannot repeatedly earn standi
   const cash = g.cash,
     bid = quote(g, grain, true);
   expect(limit(g, grain, false)).toBe(0);
+  const topUp = reload(g);
+  expect(trade(topUp, grain, true, 6)).toBe(true);
+  expect(provision(topUp, "Colombo")).toBe(true);
+  expect(topUp.cargo[grain]).toBeGreaterThanOrEqual(3);
+  expect(supplyCourt(reload(topUp))).toBe(false);
+  expect(relief(topUp)).toBe(false);
+  expect(depart(topUp, "Colombo")).toBe(true);
   const sell = reload(g);
   expect(supplyCourt(sell)).toBe(true);
   expect(sell.cash - cash).toBe(880);
@@ -207,9 +214,10 @@ test("stored lots are local, have a carrying cost and retain basis across a part
   g.cash = 20000;
   expect(upgrade(g, 0)).toBe(true);
   expect(trade(g, grain, false, 10)).toBe(true);
-  const basis = g.books.basis[grain];
+  const total = g.books.basis[grain];
   expect(transfer(g, grain, 10, false)).toBe(true);
-  expect(g.books.basis[grain]).toBe(0);
+  const basis = total - g.books.basis[grain];
+  expect(g.cargo[grain]).toBe(2);
   expect(depart(g, "Goa")).toBe(true);
   expect(waitDays(g, 1)).toBe(false);
   flyDay(g);
@@ -220,13 +228,13 @@ test("stored lots are local, have a carrying cost and retain basis across a part
   const s = g.region.stores.Bombay!;
   expect(s.cargo[grain]).toBe(9);
   expect(s.basis[grain]).toBe(basis);
-  expect(fees(s, grain, 9)).toBe(15);
+  expect(fees(s, grain, 9)).toBe(3);
   const cash = g.cash;
   expect(transfer(g, grain, 3, true)).toBe(true);
   const next = reload(g);
   expect(transfer(next, grain, 6, true)).toBe(true);
-  expect(next.cash).toBe(cash - 15);
-  expect(next.books.basis[grain]).toBe(basis + 15);
+  expect(next.cash).toBe(cash - 3);
+  expect(next.books.basis[grain]).toBe(basis + 3);
   expect(next.region.stores.Bombay!.cargo[grain]).toBe(0);
   expect(transfer(next, grain, 1, true)).toBe(false);
 });
@@ -241,8 +249,8 @@ test("storage excludes freight, respects capacity and gives upgrade credit", () 
   waitDays(g, 7);
   expect(g.quests.history[0].result).toBe("Expired");
   for (let i = 0; i < 4; i++) {
-    expect(trade(g, grain, false, 10)).toBe(true);
-    expect(transfer(g, grain, 10, false)).toBe(true);
+    expect(trade(g, 0, false, 10)).toBe(true);
+    expect(transfer(g, 0, 10, false)).toBe(true);
     waitDays(g, 7);
   }
   const store = g.region.stores.Bombay!;
@@ -284,6 +292,9 @@ test("a harvest investment can pay after winter fees and grain spoilage", () => 
   g.cash = 10000;
   upgrade(g, 0);
   advance(g, 174);
+  // Isolate the harvest investment from the crew’s starting grain.
+  trade(g, grain, true, 2);
+  const realized = g.books.realized;
   const opening = g.cash;
   expect(trade(g, grain, false, 10)).toBe(true);
   expect(transfer(g, grain, 10, false)).toBe(true);
@@ -293,7 +304,7 @@ test("a harvest investment can pay after winter fees and grain spoilage", () => 
   expect(transfer(g, grain, n, true)).toBe(true);
   expect(trade(g, grain, true, n)).toBe(true);
   expect(g.cash).toBeGreaterThan(opening);
-  expect(g.books.realized).toBe(g.cash - opening);
+  expect(g.books.realized - realized).toBe(g.cash - opening);
 });
 
 test("decrees affect quotes, the full order and last-seen prices consistently", () => {
@@ -310,6 +321,6 @@ test("decrees affect quotes, the full order and last-seen prices consistently", 
   advance(g, 16);
   expect(g.region.cities.Bombay.law).toBe("Grain price ceiling");
   g.books.stock.Bombay[grain] = 12;
-  expect(quote(g, grain)).toBe(43);
-  expect(quote(g, grain, true)).toBeLessThan(43);
+  expect(quote(g, grain)).toBe(4);
+  expect(quote(g, grain, true)).toBeLessThan(4);
 });

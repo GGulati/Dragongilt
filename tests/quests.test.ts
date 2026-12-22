@@ -155,7 +155,7 @@ test("an older save with three Bombay quests can replace a dropped lot and finis
   g.flight!.stormAt = 1;
   for (let i = 0; i < 3; i++) expect(flyDay(g)).toBe(true);
   expect(grounded(g)).toBe(true);
-  const drop = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  const drop = [1, 0, 0, 0, 0, 0, 0, 0, 0];
   expect(deliveriesAfterDrop(g, drop)).toEqual([
     { good: 0, remaining: 6, quantity: 7, short: 1 },
   ]);

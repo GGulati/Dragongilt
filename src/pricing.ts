@@ -1,8 +1,8 @@
 import { grain, markets, type Port } from "./world";
 
-export const typical = [20, 24, 18, 9, 32, 16, 36, 22, 18, 20];
+export const typical = [20, 24, 18, 9, 36, 16, 22, 18, 20];
 const impact = [
-  0.015, 0.0075, 0.0075, 0.025, 0.0125, 0.0125, 0.024, 0.013, 0.015, 0.016,
+  0.015, 0.0075, 0.0075, 0.025, 0.024, 0.0125, 0.013, 0.015, 0.016,
 ];
 export type Law =
   | "Open trade"

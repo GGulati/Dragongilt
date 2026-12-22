@@ -154,7 +154,7 @@ export class CargoChoice {
       hungry && tired
         ? "Out of provisions"
         : hungry
-          ? "Out of rations"
+          ? "Out of grain"
           : "Out of goats";
     const jobs = deliveries(g);
     const timed = jobs

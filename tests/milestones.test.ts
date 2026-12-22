@@ -6,7 +6,7 @@ import {
   provision,
   depart,
   flyDay,
-  rations,
+  grain,
   type Game,
   type Port,
 } from "../src/game";
@@ -93,8 +93,8 @@ test("a fresh timer and a mixed reward settle only the current milestone, includ
   expect(g.cargo[3]).toBe(1);
   fly(g, "Colombo");
   const cash = g.cash,
-    food = g.cargo[rations],
-    basis = g.books.basis[rations],
+    food = g.cargo[grain],
+    basis = g.books.basis[grain],
     cost = g.books.basis[3];
   expect(deliver(g, 3, "signal")).toBe(false);
   expect(deliver(g, 3, "lenses")).toBe(true);
@@ -103,8 +103,8 @@ test("a fresh timer and a mixed reward settle only the current milestone, includ
   expect(g.cash).toBe(cash + 284 + 53);
   expect(g.books.voyages[0].profit).toBe(284 - cost);
   expect(g.cargo[3]).toBe(0);
-  expect(g.cargo[rations]).toBe(food + 1);
-  expect(g.books.basis[rations]).toBe(basis);
+  expect(g.cargo[grain]).toBe(food + 1);
+  expect(g.books.basis[grain]).toBe(basis);
   expect(g.quests.reputation).toEqual({
     Bombay: before.Bombay + 12,
     Goa: before.Goa,
@@ -120,7 +120,7 @@ test("a fresh timer and a mixed reward settle only the current milestone, includ
         milestone: "lenses",
         rewards: [
           { amount: 284 },
-          { good: rations, quantity: 1 },
+          { good: grain, quantity: 1 },
           { kind: "reputation", amount: 1 },
         ],
       },

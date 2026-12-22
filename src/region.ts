@@ -9,7 +9,6 @@ import {
   iron,
   markets,
   ports,
-  rations,
   weight,
   type Port,
 } from "./world";
@@ -185,27 +184,11 @@ function provisionTown(g: Game, port: Port, f: ReturnType<typeof fields>) {
   s[grain] += release;
   // Small daily arrivals from outlying villages keep staple food available.
   s[grain] += Number(!f.flood && (port === "Goa" || day % 3 === 0));
-  const milling = s[grain] > 1 && s[rations] < 36;
-  s[grain] = Math.max(
-    0,
-    s[grain] -
-      Number(milling) -
-      (s[grain] > 55 ? 4 : port === "Bombay" && day % 3 === 0 ? 2 : 1),
-  );
-  s[rations] = Math.max(
-    0,
-    s[rations] +
-      (milling ? 2 : 1) -
-      (s[rations] > 34
-        ? 3
-        : s[rations] < 20
-          ? 0
-          : s[rations] < 30
-            ? 1
-            : port === "Goa"
-              ? 3
-              : 2),
-  );
+  // Mills and households draw from the same grain market as flight crews.
+  const meals = s[grain] > 55 ? 5 : port === "Bombay" && day % 3 === 0 ? 3 : 2;
+  // When the public market closes, small deliveries to the roost still
+  // cover the longest provisioned trip. They cannot be bought for export.
+  s[grain] = Math.max(maxFlightDays, s[grain] - meals);
   s[goats] = Math.max(
     0,
     s[goats] +

@@ -26,8 +26,6 @@ export const paths = {
     "M3 12 13 2Q17 1 18 6L8 16M8 17 18 7Q23 6 22 11L12 21M7 15q-2-3-3-1t2 3q4 0 2-4t-5-1q-3 3 1 5M12 20q-2-3-3-1t2 3q4-1 1-5t-4 1M9 7l4 4M14 11l4 4",
   Chrysalisk:
     "M8 8l4-6 5 6-1 10-4 4-4-4zM8 8l4 2 5-2M12 10v12M8 12 2 9l2 9 8 4 8-4 2-9-5 3",
-  Rations:
-    "M4 21 19 6M8 17Q2 17 3 10Q9 11 8 17ZM12 13Q6 13 7 6Q13 7 12 13ZM16 9Q14 3 22 2Q22 9 16 9ZM8 17Q15 16 16 21Q9 23 8 17ZM12 13Q19 12 20 17Q13 19 12 13Z",
   Goats:
     "M9 7Q11 3 17 2Q22 2 22 8Q19 4 13 8M7 8Q5 3 12 2L10 4M9 7L3 15Q3 18 8 17L9 22L12 18Q15 17 16 12M8 11h1M13 8Q20 6 20 15Q14 14 13 8ZM5 15h1",
   market:
@@ -395,6 +393,19 @@ export class Paint {
   }
 }
 
+// The original sheet has an unused bread illustration at tile 4.
+const tileByName = {
+  Indigo: 0,
+  Pepper: 1,
+  Cinnamon: 2,
+  Chrysalisk: 3,
+  Goats: 5,
+  Grain: 6,
+  Cotton: 7,
+  Cloth: 8,
+  Iron: 9,
+};
+
 // Share the same sprite sheets and medallions across Market, Cargo and flight.
 export class GoodsArt {
   private sheet = new Image();
@@ -407,9 +418,10 @@ export class GoodsArt {
 
   draw(p: Paint, i: number, x: number, y: number, r: number) {
     const { c } = p;
-    const sheet = i < 6 ? this.sheet : this.extra,
-      columns = i < 6 ? 3 : 2,
-      index = i < 6 ? i : i - 6;
+    const tileId = tileByName[goods[i]];
+    const sheet = tileId < 6 ? this.sheet : this.extra,
+      columns = tileId < 6 ? 3 : 2,
+      index = tileId < 6 ? tileId : tileId - 6;
     if (sheet.naturalWidth) {
       const tile = sheet.naturalWidth / columns;
       c.save();

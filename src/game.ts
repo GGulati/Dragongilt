@@ -14,7 +14,7 @@ import {
 } from "./weather";
 import {
   goods,
-  rations,
+  grain,
   goats,
   capacity,
   load,
@@ -41,7 +41,7 @@ export function holdLabel(g: Game) {
 
 export function begin() {
   const cargo = goods.map<number>((_, i) =>
-    i === rations || i === goats ? 2 : 0,
+    i === grain || i === goats ? 2 : 0,
   );
   return {
     port: "Bombay" as Port,
@@ -84,10 +84,10 @@ export function restore(saved?: Save): Game {
         )
       : line,
   );
-  if (saved.cargo.length === rations) {
+  if (saved.cargo.length === grain) {
     const days = Math.min(
       2,
-      Math.floor((capacity - load(saved)) / (weight[rations] + weight[goats])),
+      Math.floor((capacity - load(saved)) / (weight[grain] + weight[goats])),
     );
     saved = { ...saved, cargo: [...saved.cargo, days, days] };
   }
@@ -133,20 +133,20 @@ export function trade(g: Game, i: number, sell: boolean, count = 1) {
 export function route(g: Game, to: Port, reserve = false) {
   const weather = forecast(g.port, to, g.day);
   const days = weather.days + Number(reserve && weather.risk > 0);
-  const crew = Math.max(0, days - g.cargo[rations]);
+  const crew = Math.max(0, days - g.cargo[grain]);
   const dragon = Math.max(0, days - g.cargo[goats]);
   const cost =
-    orderTotal(g, rations, false, crew) + orderTotal(g, goats, false, dragon);
+    orderTotal(g, grain, false, crew) + orderTotal(g, goats, false, dragon);
   const stock = g.books.stock[g.port];
-  const unavailable = crew > stock[rations] || dragon > stock[goats];
-  const kg = crew * weight[rations] + dragon * weight[goats];
+  const unavailable = crew > stock[grain] || dragon > stock[goats];
+  const kg = crew * weight[grain] + dragon * weight[goats];
   const space = Math.max(0, load(g) + kg - capacity);
   return { ...weather, days, crew, dragon, cost, kg, space, unavailable };
 }
 export function provision(g: Game, to: Port, reserve = false) {
   const { crew, dragon, cost, space, unavailable } = route(g, to, reserve);
   if (g.flight || !cost || unavailable || space || cost > g.cash) return false;
-  if (crew) settle(g, rations, false, crew);
+  if (crew) settle(g, grain, false, crew);
   if (dragon) settle(g, goats, false, dragon);
   remember(g);
   record(g, `Supplies for ${to} cost ${money(cost)}`);
@@ -155,6 +155,7 @@ export function provision(g: Game, to: Port, reserve = false) {
 export function depart(g: Game, to: Port) {
   const { days, crew, dragon } = route(g, to);
   if (g.flight || !days || crew || dragon) return false;
+  g.books.reliefDraw = 0;
   g.flight = {
     from: g.port,
     to,
@@ -174,12 +175,12 @@ export function flightPlan(g: Game) {
   const remaining = days - f.flown;
   const ashore = f.pressed
     ? 0
-    : Math.max(0, remaining - Math.min(g.cargo[rations], g.cargo[goats]));
+    : Math.max(0, remaining - Math.min(g.cargo[grain], g.cargo[goats]));
   return { days, remaining, ashore, arrival: g.day + remaining + ashore };
 }
 export function grounded(g: Game) {
   return (
-    !!g.flight && !g.flight.pressed && (!g.cargo[rations] || !g.cargo[goats])
+    !!g.flight && !g.flight.pressed && (!g.cargo[grain] || !g.cargo[goats])
   );
 }
 function advanceDay(g: Game) {
@@ -190,6 +191,7 @@ function advanceDay(g: Game) {
   g.day++;
   onQuestEvent(g, "day");
   replenish(g);
+  if (g.region.cities[g.port].order?.good !== grain) g.books.reliefDraw = 0;
   ageStores(g);
   accrue(g);
   if (!g.flight) remember(g);
@@ -198,7 +200,7 @@ export function forage(g: Game) {
   const f = g.flight;
   if (!f || !grounded(g)) return false;
   // Each missing lot has already been consumed, so there is always room to refill it.
-  for (const i of [rations, goats]) if (!g.cargo[i]) g.cargo[i] = 1;
+  for (const i of [grain, goats]) if (!g.cargo[i]) g.cargo[i] = 1;
   f.stops++;
   advanceDay(g);
   record(g, "Landed to forage for one day.");
@@ -207,7 +209,7 @@ export function forage(g: Game) {
 export function flyDay(g: Game) {
   const f = g.flight;
   if (!f || grounded(g)) return false;
-  for (const i of [rations, goats])
+  for (const i of [grain, goats])
     if (g.cargo[i]) f.foodCost += consume(g, i, 1);
   f.flown++;
   advanceDay(g);

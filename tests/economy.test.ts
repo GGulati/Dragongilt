@@ -11,7 +11,7 @@ import {
   orderTotal,
   provision,
   quote,
-  rations,
+  grain,
   restore,
   route,
   trade,
@@ -159,7 +159,7 @@ test("resupply can wait for local stock and buys the exact quote atomically", ()
   expect(workAtRoost(g, "Colombo")).toBe(true);
   const { cost, crew, dragon } = route(g, "Colombo", true);
   const singles = structuredClone(g);
-  expect(trade(singles, rations, false, crew)).toBe(true);
+  expect(trade(singles, grain, false, crew)).toBe(true);
   expect(trade(singles, goats, false, dragon)).toBe(true);
   const cash = g.cash;
   expect(provision(g, "Colombo", true)).toBe(true);
@@ -208,7 +208,7 @@ test("saves predating market history retain their cargo at local replacement cos
     day: 10,
     cargo: [1, 2, 0, 0, 2, 1],
   });
-  expect(g.books.basis).toEqual([162, 150, 0, 0, 12, 6, 0, 0, 0, 0]);
+  expect(g.books.basis).toEqual([162, 150, 0, 0, 4, 6, 0, 0, 0]);
   expect(g.books.visits.Goa!.day).toBe(10);
   expect(g.books.realized).toBe(0);
   expect(restore(g)).toEqual(g);

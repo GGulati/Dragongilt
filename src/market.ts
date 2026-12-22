@@ -12,7 +12,7 @@ import {
   trade,
   provision,
   weight,
-  rations,
+  grain,
   goats,
   route,
   type Game,
@@ -20,6 +20,24 @@ import {
 } from "./game";
 import { GoodsArt, Paint, cream, gold, ink } from "./paint";
 import type { Cue } from "./audio";
+
+// Pair staples with high-value goods. Port quotes change independently
+// of the catalogue and the persisted cargo indices.
+const shelves = [
+  "Grain",
+  "Indigo",
+  "Goats",
+  "Chrysalisk",
+  "Cotton",
+  "Pepper",
+  "Iron",
+  "Cloth",
+  null,
+  "Cinnamon",
+] as const;
+const marketSlots = shelves.map((name) =>
+  name === null ? null : goods.indexOf(name),
+);
 
 type Order = { i: number; quantity: number };
 const daysLabel = (n: number) => n + " day" + (n === 1 ? "" : "s");
@@ -295,15 +313,15 @@ export class Market {
         44,
       );
     }
-    const compact = body < 86;
+    const compact = market || body < 86;
     const radius = compact
-      ? Math.min(31, body / 2 - 3, w * 0.135)
-      : Math.min((body - (market ? 44 : 52)) / 2, w * 0.275);
-    const cx = compact ? x + radius + 11 : center,
+      ? Math.min(38, body / 2 - 4, w * 0.174)
+      : Math.min((body - 52) / 2, w * 0.275);
+    const cx = compact ? x + radius + 9 : center,
       cy = compact ? y + body / 2 : y + (body - 36) / 2;
     this.art.draw(p, i, cx, cy, radius);
     const infoX = compact ? cx + radius + 8 : center;
-    const infoY = compact ? cy : y + body - (market ? 20 : 23);
+    const infoY = compact ? cy : y + body - 23;
     const align = compact ? "left" : "center";
 
     const locked = entrusted(this.game, i);
@@ -312,12 +330,14 @@ export class Market {
       : locked
         ? locked + " of " + n + " for delivery"
         : "Avg cost " + money(Math.round(10 * average(this.game, i)) / 10);
-    const max = compact ? x + w - infoX - (n && w >= 202 ? 45 : 8) : w - 14;
+    const max = compact
+      ? x + w - infoX - (n && !market && w >= 202 ? 45 : 8)
+      : w - 14;
     p.text(
       title,
       infoX,
       infoY - (compact ? 8 : 10),
-      compact ? (w < 180 ? 15 : 16) : w < 210 ? 20 : 23,
+      compact ? (w < 180 ? 15 : w < 240 ? 17 : 21) : w < 210 ? 20 : 23,
       dark,
       align,
       "EB Garamond",
@@ -329,7 +349,7 @@ export class Market {
       meta,
       infoX,
       infoY + 10,
-      compact ? 14 : w < 200 ? 15 : 16,
+      compact && w < 240 ? 14 : w < 200 ? 15 : 16,
       "#664126",
       align,
       "Assistant",
@@ -339,7 +359,7 @@ export class Market {
     );
     if (n) {
       const bw = compact ? 30 : Math.min(44, w * 0.21);
-      const underIcon = compact && w < 202;
+      const underIcon = compact && (market || w < 202);
       const bx = underIcon ? cx - bw / 2 : x + w - bw - 9,
         by = underIcon ? cy + radius - 13 : y + 10;
       const badgeHeight = compact ? 16 : 24;
@@ -478,7 +498,7 @@ export class Market {
     const mid = y + h * 0.24,
       small = w < 375;
     const cargo = holdLabel(g);
-    const days = Math.min(g.cargo[rations], g.cargo[goats]);
+    const days = Math.min(g.cargo[grain], g.cargo[goats]);
     const stat = (
       icon: "cargo" | "dragon" | null,
       value: string,
@@ -544,15 +564,15 @@ export class Market {
       p.line(x + w * ratio, mid - 10, x + w * ratio, mid + 10, rule);
     const gaugeWidth = w / 2 - 26,
       barY = y + h - 12;
-    const slots = trip?.days ?? Math.max(4, g.cargo[rations], g.cargo[goats]);
-    [rations, goats].forEach((i, j) => {
+    const slots = trip?.days ?? Math.max(4, g.cargo[grain], g.cargo[goats]);
+    [grain, goats].forEach((i, j) => {
       const n = g.cargo[i],
         left = x + 16 + j * (w / 2 - 6),
         color = n < (trip?.days ?? 1) ? coral : mint;
       const ty = y + h * 0.63;
       label(
         p,
-        i === rations ? "Crew rations" : "Asha’s goats",
+        i === grain ? "Crew grain" : "Asha’s goats",
         left,
         ty,
         small ? 14 : 16,
@@ -662,8 +682,11 @@ export class Market {
     const wide = room && p.w >= 900;
     const inset =
       room && !wide ? Math.min(180, Math.max(0, (p.h - 525) * 0.54)) : 0;
-    const columns = p.w >= 540 ? 3 : 2;
-    const w = Math.min(wide ? p.w * 0.64 : p.w, columns === 3 ? 780 : 490),
+    const columns = market || p.w < 540 ? 2 : 3;
+    const w = Math.min(
+        wide ? p.w * 0.64 : p.w,
+        market ? 690 : columns === 3 ? 780 : 490,
+      ),
       h = Math.min(p.h - inset, columns === 3 ? 784 : 906);
     const x = (p.w - w) * (wide ? 0.91 : 0.5),
       y = (p.h - h + inset) / 2;
@@ -674,10 +697,12 @@ export class Market {
     const footer = compact ? 46 : h < 700 ? 50 : 60;
     const letters = market ? [] : this.mail.letters(this.game);
     const top = y + head + info;
-    const items = [
-      ...letters,
-      ...goods.map((_, i) => i).filter((i) => market || this.game.cargo[i]),
-    ];
+    const items = market
+      ? marketSlots
+      : [
+          ...letters,
+          ...goods.map((_, i) => i).filter((i) => this.game.cargo[i]),
+        ];
     const rows = Math.max(1, Math.ceil(items.length / columns));
     const paging = !market && rows * (72 + gap) + gap > y + h - top;
     const bottom = y + h - (market || paging ? footer : 0);
@@ -691,7 +716,7 @@ export class Market {
     const pages = Math.ceil(items.length / size);
     this.cargoPage = Math.max(0, Math.min(pages - 1, this.cargoPage));
     const ch = market
-      ? Math.max(152, Math.min(215, cw * 1.08, (viewport - gap) / 3 - gap))
+      ? Math.max(172, Math.min(215, cw * 1.08, (viewport - gap) / 3 - gap))
       : Math.min((viewport - gap) / cargoRows - gap, cw * 1.08);
     const max = market ? Math.max(0, rows * (ch + gap) + gap - viewport) : 0;
     this.bounds = { x, w, top, bottom, max };
@@ -715,6 +740,7 @@ export class Market {
     items
       .slice(this.cargoPage * size, (this.cargoPage + 1) * size)
       .forEach((i, index) => {
+        if (i === null) return;
         const left = x + gap + (index % columns) * (cw + gap);
         const rowY =
           top + gap + Math.floor(index / columns) * (ch + gap) - this.offset;

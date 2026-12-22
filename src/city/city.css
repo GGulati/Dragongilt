@@ -73,12 +73,12 @@
 }
 #vista .roost.blink > i {
   position: absolute;
-  top: 13%;
-  left: 57.2%;
+  top: 21.8%;
+  left: 49.4%;
   height: 2.2%;
   width: 3.2%;
   border-radius: 60% 10% 60% 0;
-  transform: rotate(-8deg);
+  transform: rotate(-23deg);
   background: #353142;
   box-shadow: inset 0 -2px #160f16;
 }

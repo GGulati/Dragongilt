@@ -9,7 +9,7 @@ import {
   goats,
   capacity,
   load,
-  rations,
+  grain,
   goods,
   markets,
   ports,
@@ -56,6 +56,7 @@ export function openBooks(port: Port, day: number, cargo: number[]) {
     // Opening stores and cargo imported from old saves use local replacement value.
     basis: cargo.map((n, i) => n * markets[port][i]),
     realized: 0,
+    reliefDraw: 0,
     voyages: [] as Voyage[],
   };
 }
@@ -165,6 +166,10 @@ export function settle(g: Game, i: number, sell: boolean, n: number) {
   const total = orderTotal(g, i, sell, n);
   const book = g.books;
   book.stock[g.port][i] += sell ? n : -n;
+  // A flight top-up during a relief drive is drawn from the same town
+  // that needs grain. Only a net contribution can earn a court reward.
+  if (i === grain && g.region.cities[g.port].order?.good === grain)
+    book.reliefDraw = Math.max(0, book.reliefDraw + (sell ? -n : n));
   if (sell) {
     const profit = total - consume(g, i, n);
     book.realized += profit;
@@ -257,7 +262,7 @@ export function marketLetter(g: Game, to: Port, days: number) {
     .map((bid, i) => ({ i, bid, spread: bid - quote(g, i) }))
     .filter(
       (o) =>
-        o.i !== rations &&
+        o.i !== grain &&
         o.i !== goats &&
         available(g.region.cities[g.port], o.i, stocks[o.i]),
     )

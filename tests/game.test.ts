@@ -16,7 +16,7 @@ import {
   restore,
   date,
   limit,
-  rations,
+  grain,
   goats,
 } from "../src/game";
 
@@ -57,7 +57,7 @@ test("bulk orders are all or nothing and bounded by weight, funds and stock", ()
   expect(trade(g, 0, true, 10)).toBe(true);
   expect(g.cash).toBe(1321);
 });
-test.each([rations, goats])(
+test.each([grain, goats])(
   "a shortage of either food blocks travel, even with spare cash (%i)",
   (i) => {
     const g = begin();
@@ -66,11 +66,11 @@ test.each([rations, goats])(
     expect(travel(g, "Goa")).toBe(false);
     expect(g).toEqual(before);
     expect(provision(g, "Goa")).toBe(true);
-    expect(g.cash).toBe(before.cash - (i === rations ? 4 : 8));
+    expect(g.cash).toBe(before.cash - (i === grain ? 4 : 8));
     expect(provision(g, "Goa")).toBe(false);
     expect(travel(g, "Goa")).toBe(true);
     expect(g.cargo[i]).toBe(0);
-    expect(g.cargo[i === rations ? goats : rations]).toBe(1);
+    expect(g.cargo[i === grain ? goats : grain]).toBe(1);
   },
 );
 test("full holds and low balances reject resupply atomically, with a way to recover", () => {
@@ -95,19 +95,30 @@ test("full holds and low balances reject resupply atomically, with a way to reco
   expect(provision(g, "Colombo")).toBe(true);
   expect(g.cash).toBe(remaining);
   expect(travel(g, "Colombo")).toBe(true);
-  expect(g.cargo.slice(rations, goats + 1)).toEqual([0, 0]);
+  expect(g.cargo.slice(grain, goats + 1)).toEqual([0, 0]);
 });
-test("food can be exported for profit in either direction", () => {
+test("one grain supply feeds the crew and can be sold for profit", () => {
   const g = begin();
-  trade(g, rations, false, 12);
-  travel(g, "Goa");
-  trade(g, rations, true, 12);
-  expect(g.cash).toBe(1405);
-  trade(g, goats, false, 6);
-  travel(g, "Bombay");
-  trade(g, goats, true, 6);
-  expect(g.cash).toBe(1408);
+  expect(travel(g, "Goa")).toBe(true);
+  const cash = g.cash;
+  expect(trade(g, grain, false, 8)).toBe(true);
+  expect(g.cargo[grain]).toBe(9);
+  expect(travel(g, "Bombay")).toBe(true);
+  expect(g.cargo[grain]).toBe(8);
+  expect(trade(g, grain, true, 8)).toBe(true);
+  expect(g.cash).toBeGreaterThan(cash);
   expect(load(g)).toBe(0);
+});
+test("an embargo blocks bulk sales to captains but permits a crew top-up", () => {
+  const g = begin();
+  g.region.cities.Bombay.law = "Grain reserved";
+  g.books.stock.Bombay[grain] = 6;
+  expect(trade(g, grain, false)).toBe(false);
+  expect(provision(g, "Colombo")).toBe(true);
+  expect(g.cargo[grain]).toBe(4);
+  expect(g.books.stock.Bombay[grain]).toBe(4);
+  expect(provision(g, "Colombo")).toBe(false);
+  expect(depart(g, "Colombo")).toBe(true);
 });
 test("legacy saves retain existing cargo and get only the provisions that fit", () => {
   for (const [n, days] of [
@@ -121,7 +132,7 @@ test("legacy saves retain existing cargo and get only the provisions that fit", 
     expect(g).toMatchObject({
       ...old,
       flight: null,
-      cargo: [n, 0, 0, 0, days, days, 0, 0, 0, 0],
+      cargo: [n, 0, 0, 0, days, days, 0, 0, 0],
     });
     expect(g.books.basis).toEqual([
       100 * n,
@@ -130,7 +141,6 @@ test("legacy saves retain existing cargo and get only the provisions that fit", 
       0,
       4 * days,
       8 * days,
-      0,
       0,
       0,
       0,

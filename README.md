@@ -18,20 +18,20 @@ Each port has its own stock. Scarce goods get more expensive and surpluses drive
 
 Market and Cargo show how many days of food the crew and Asha have separately. Select a destination in the Atlas to compare both supplies with that flight. The Market’s **Stock up** button buys just the missing provisions. Opening the Atlas again clears the route, as does arriving at a new port.
 
-Pack one lot of rations for the crew and one goat for Asha per flight day. Both take up space and can be traded. New captains start with two days of each. Older saves receive up to two days of food if space permits. At the atlas, select a port to check the hold. You can buy missing supplies at local market prices or sell cargo to free space. If you cannot afford supplies, a day of work at the roost earns 12 silver rupees. Departure has no fee.
+Pack one 10 kg lot of grain for the crew and one goat for Asha per flight day. Both take up space and can be traded. New captains start with two days of each. This build starts a fresh game for the nine-good market. At the atlas, select a port to check the hold. You can buy missing supplies at local market prices or sell cargo to free space. If you cannot afford supplies, a day of work at the roost earns 12 silver rupees. Departure has no fee.
 
-The Atlas shows wind conditions and estimated flight time. A storm diversion adds one flight day. Buy extra rations and goats in Market to cover a possible delay. Flight consumes one day of each food at a time. Short supplies turn amber. If food runs out, the clock stops and you can compare arrival dates.
+The Atlas shows wind conditions and estimated flight time. A storm diversion adds one flight day. Buy extra grain and goats in Market to cover a possible delay. Flight consumes one day of each food at a time. Short supplies turn amber. If food runs out, the clock stops and you can compare arrival dates.
 
 - **Land & forage** takes one day ashore. Keep your cargo and morale, but markets change and a delivery may expire.
-- **Press on** without rations and the crew loses 25 morale. Without a goat, Asha can carry only 350 kg until arrival. Both penalties can apply together. If the load fits, the flight resumes immediately. Otherwise tap illustrated lots to mark them for abandonment. Tap again to restore them. Wax seals mark delivery goods. You can drop them too. The hold shows any shortfall before you confirm. Replace missing goods before the deadline to collect payment. Check the weight and purchase cost of the marked lots, then confirm with **Drop & fly**. **Back** or **Escape** clears the marks and returns to the two courses.
+- **Press on** without grain and the crew loses 25 morale. Without a goat, Asha can carry only 350 kg until arrival. Both penalties can apply together. If the load fits, the flight resumes immediately. Otherwise tap illustrated lots to mark them for abandonment. Tap again to restore them. Wax seals mark delivery goods. You can drop them too. The hold shows any shortfall before you confirm. Replace missing goods before the deadline to collect payment. Check the weight and purchase cost of the marked lots, then confirm with **Drop & fly**. **Back** or **Escape** clears the marks and returns to the two courses.
 
 ## Markets and courts
 
-Swipe up or scroll down in Market to find grain, cotton, cloth and iron. The arrow keys, Page Up, Page Down, Home and End also work. Grain feeds the town and supplies the mills. Pack rations for the crew. Workshops can turn indigo and cotton into cloth when food is plentiful. Goa needs iron for its shipyards. The cities harvest at different times. Poor rains leave less grain for sale after farmers set aside food and seed.
+Every Market uses the same layout, pairing cheaper staples on the left with higher-value cargo on the right. Local prices fluctuate without moving the cards. Swipe up or scroll down to see the full selection. The arrow keys, Page Up, Page Down, Home and End also work. The same grain feeds the town and your crew. Workshops can turn indigo and cotton into cloth when food is plentiful. Goa needs iron for its shipyards. The cities harvest at different times. Poor rains leave less grain for sale after farmers set aside food and seed.
 
 A cargo ship or caravan takes goods off the market when it leaves. You can beat it to the buyer. Check **Rumours** in the Tavern for arrivals, delays and departures. Asha can tell you about a guild order a courier heard about days ago. A rival may already have filled it. Signed freight still pays its agreed reward.
 
-Visit the **Palace** in Bombay or the **Manor** in Goa and Colombo. Everyone can read public decrees, check the harvest and see local orders. If the guild reserves an item, bring your own supply. Captains can still buy rations during a grain shortage.
+Visit the **Palace** in Bombay or the **Manor** in Goa and Colombo. Everyone can read public decrees, check the harvest and see local orders. If the guild reserves an item, bring your own supply. During a grain reservation the Atlas still allows captains to buy just enough grain for their flight. Grain drawn locally during a relief drive does not count toward that court order.
 
 | Local Reputation | Court privilege | Bank credit limit |
 | --- | --- | --- |
@@ -49,7 +49,7 @@ Each city has its own **Bank**. Borrow in one city and repay there. Tap **Borrow
 
 Open **Bank → Warehouse** to buy 2,000 kg of storage for Rs 3,000, 10,000 kg for Rs 15,000 or 50,000 kg for Rs 60,000. An upgrade credits your existing purchase. Review the price, cash remaining and debt before confirming. **Borrow & buy** rounds the loan up to the next Rs 500. With Rs 1,400 on hand, buying the first warehouse borrows Rs 2,000 and leaves you Rs 400 to trade.
 
-Use **Warehouse** to store and collect personal cargo locally. Livestock and entrusted freight stay aboard. Fees accrue at Rs 1 per tonne per day and round up at collection. The break-even price includes fees and the original cost of spoiled lots. Ten lots of grain lose one lot after 30 days. Rations spoil faster. The **Wait** tab works before you buy a warehouse. Advance 1, 7 or 30 days at a time. Deadlines, loans and markets all keep running.
+Use **Warehouse** to store and collect personal cargo locally. Livestock and entrusted freight stay aboard. Fees accrue at Rs 1 per tonne per day and round up at collection. The break-even price includes fees and the original cost of spoiled lots. Ten lots of grain lose one lot after 30 days. The **Wait** tab works before you buy a warehouse. Advance 1, 7 or 30 days at a time. Deadlines, loans and markets all keep running.
 
 ## Tavern and Journal
 
@@ -75,7 +75,7 @@ Personal goods stay available to trade. Freight is reserved for its customer. Dr
 
 Sign **A Name in Ink** on the Bombay Jobs board to begin. The untimed passage pays 18 silver rupees on arrival in Goa. Meet Vara at The Pepper Pot and choose a timed delivery. Complete either branch to unlock **The Night School** in Colombo.
 
-Finish **The Night School** to unlock **The Lantern Run** on the Goa Jobs board. You get one attempt. Hand the code to the keeper in Bombay within three days for 48 silver rupees. That starts a six-day deadline to deliver the keeper’s chrysalisk to Colombo. If you lack the deposit or space, return to the Bombay tavern to collect it before time runs out. The final payment includes 284 silver rupees, one lot of rations and one extra point of reputation in Colombo. You keep completed payments if a later delivery fails.
+Finish **The Night School** to unlock **The Lantern Run** on the Goa Jobs board. You get one attempt. Hand the code to the keeper in Bombay within three days for 48 silver rupees. That starts a six-day deadline to deliver the keeper’s chrysalisk to Colombo. If you lack the deposit or space, return to the Bombay tavern to collect it before time runs out. The final payment includes 284 silver rupees, one lot of grain and one extra point of reputation in Colombo. You keep completed payments if a later delivery fails.
 
 Open **Quests** in the Journal to see work in progress in deadline order. Tap a quest for its next stop, cargo needs, decisions and dated payments. **Log** shows your balance, reputation in each city and recent events. Tap a completed, expired or failed quest to review its receipts, decisions and any opened letter. Older quests stay in the Log after newer events fill the first page. The city that supplied the delivery gains twice as much reputation as the destination. Larger rewards bring larger changes.
 

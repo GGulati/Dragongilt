@@ -8,7 +8,6 @@ import {
   grain,
   load,
   money,
-  rations,
   record,
   weight,
 } from "./world";
@@ -92,9 +91,8 @@ export function ageStores(g: Game) {
     s.cargo.forEach((n, i) => {
       if (!n) return;
       s.fees[i] += n * weight[i];
-      if (i !== grain && i !== rations) return;
-      // Expected loss of one lot per 300 grain lot-days or 90 ration lot-days.
-      const life = i === grain ? 300 : 90;
+      if (i !== grain) return;
+      const life = 300;
       s.decay[i] += n;
       const lost = Math.floor(s.decay[i] / life);
       if (!lost) return;

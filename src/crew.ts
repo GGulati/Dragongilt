@@ -8,7 +8,7 @@ import {
   goods,
   load,
   money,
-  rations,
+  grain,
   record,
   weight,
 } from "./world";
@@ -41,7 +41,7 @@ export function buyRound(g: Game) {
 // of a provision that is still available for this leg.
 export function shortage(g: Game) {
   const tired = !g.cargo[goats];
-  const hungry = !g.cargo[rations];
+  const hungry = !g.cargo[grain];
   const limit = tired ? tiredLimit : capacity;
   const excess = Math.max(0, load(g) - limit);
   return { tired, hungry, limit, excess };
@@ -69,7 +69,7 @@ export function deliveriesAfterDrop(g: Game, drop: number[]) {
   });
 }
 export function disposable(g: Game, i: number) {
-  return Math.max(0, g.cargo[i] - Number(i === goats || i === rations));
+  return Math.max(0, g.cargo[i] - Number(i === goats || i === grain));
 }
 export function abandonCost(g: Game, drop: number[]) {
   return drop.reduce((sum, n, i) => sum + costOf(g, i, n), 0);

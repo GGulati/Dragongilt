@@ -24,7 +24,8 @@ import { atlas } from "./atlas";
 import {
   type Game,
   type Port,
-  rations,
+  ports,
+  grain,
   goats,
   holdLabel,
   money,
@@ -67,6 +68,7 @@ export class Interface extends Control {
   private commerce = new Commerce();
   private journal = new Journal();
   private atlasArt = new Image();
+  private portArt: Partial<Record<Port, HTMLImageElement>> = {};
   get flightTime() {
     return this.view === "Flight" ? (this.game.still ? 0 : this.elapsed) : null;
   }
@@ -184,7 +186,16 @@ export class Interface extends Control {
     }
     this.market.reset();
     this.hover = "";
-    if (view === "Atlas") this.destination = null;
+    if (view === "Atlas") {
+      this.destination = null;
+      for (const port of ports) {
+        if (this.portArt[port]) continue;
+        const image = new Image();
+        image.onload = () => this.redraw();
+        image.src = "./city/" + port.toLowerCase() + ".webp";
+        this.portArt[port] = image;
+      }
+    }
     if (view === "Atlas" || view === "Tavern") {
       if (!this.atlasArt.src) {
         this.atlasArt.onload = () => this.redraw();
@@ -228,6 +239,7 @@ export class Interface extends Control {
       atlas(
         p,
         this.atlasArt,
+        this.portArt,
         this.game,
         this.destination,
         (d) => {
@@ -412,8 +424,8 @@ export class Interface extends Control {
     );
     if (w >= 980 || mobile) {
       const sx = mobile ? w - margin - 79 : start - 106;
-      p.icon("Rations", sx, ry, 19);
-      p.text(String(g.cargo[rations]), sx + 14, ry + 1, 18, cream, "left");
+      p.icon("Grain", sx, ry, 19);
+      p.text(String(g.cargo[grain]), sx + 14, ry + 1, 18, cream, "left");
       p.icon("Goats", sx + 48, ry, 19);
       p.text(String(g.cargo[goats]), sx + 62, ry + 1, 18, cream, "left");
       if (this.view === "Harbor")
