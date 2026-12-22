@@ -6,7 +6,7 @@ A single-player trading game for mobile and desktop browsers. Start with 1,400 s
 
 [Play Dragongilt](https://ggulati.github.io/Dragongilt/). Tap a landmark or its floating name to enter. The Market reports shortages, harvests and local decrees. At the roost, tap Asha to hear what the courier dragons told her or the open chart beside her to fly. Inventory, Journal and Settings are along the bottom edge. Use Back or Escape to return to the city, and **S** for Settings.
 
-Bombay has its own portrait and landscape paintings, plus a view inside each trading house. The city follows the game calendar. Monsoon showers pass over the harbour, the grain harvest brings extra porters to the quays and the royal wedding brings out the palace bunting. Watching the harbour costs no game time. Choose reduced motion in Settings to skip camera moves and still the scene.
+Each port has its own court, market, bank and warehouse. On flights along the coast, look for the Mandovi estuary near Goa and the cinnamon gardens near Colombo. The city follows the game calendar. Monsoon showers pass over the harbour, the grain harvest brings extra porters to the quays and the royal wedding brings out the palace bunting. Watching the harbour costs no game time. Choose reduced motion in Settings to skip camera moves and still the scene.
 
 The harbors are fantasy interpretations of the coast around 1805. Bombay draws on the walled Fort district, shipyards and merchant balconies, Goa on the churches and tile roofs along the Mandovi, and Colombo on the old Dutch fort and the island’s tiered roofs. The dragon roosts, courts and street plans belong to the game.
 

@@ -27,7 +27,8 @@ void main(){
 const coast =
   common +
   `
-uniform sampler2D art, squall, origin, destination;
+uniform sampler2D art, squall, origin, destination, delta, gardens;
+uniform float latitude, headwind;
 uniform float progress, originAspect, destinationAspect;
 // See the actual port below the rider as she clears or approaches the
 // headland. The harbour recedes through haze behind the passing cloud bank.
@@ -50,7 +51,7 @@ vec3 shoreline(vec3 openSea) {
 void main(){
  vec2 crop=min(vec2(1.),vec2(aspect/1.7778,1.7778/aspect))*.91;
  // Tracking shot, panning from the headland towards the setting sun.
- float pan=.317-.135*sin(t*.13-.20);
+ float pan=.317-.135*sin(t*.13-.20)+headwind*.018*sin(t*3.1);
  vec2 center=mix(vec2(pan,.35),vec2(.96,.58),landed);
  vec2 d=(uv-.5)*crop;
  float roll=.009*sin(t*.97)+.023*gust();
@@ -60,7 +61,15 @@ void main(){
  float sea=smoothstep(.34,.45,p.y)*(1.-smoothstep(.52,.65,p.x));
  float wave=sin(p.y*690.+t*2.6+sin(p.x*149.+t*1.3))+sin(p.x*77.+p.y*318.-t*1.8);
  p.y+=sea*wave*.00062;
- vec3 sky=mix(texture2D(art,p).rgb,texture2D(squall,p).rgb,storm);
+ // Pass the Mandovi estuary even on direct Bombay–Colombo flights.
+ // The island used for emergency landings stays in view while grounded.
+ float goa=(1.-smoothstep(.08,.31,abs(latitude-.25)))*(1.-landed);
+ float ceylon=smoothstep(.55,.76,latitude)*(1.-landed);
+ vec2 wide=vec2(.41+(p.x-.5)*.438+.22*(progress-.5),p.y);
+ vec3 clearSky=mix(texture2D(art,p).rgb,texture2D(delta,wide).rgb,goa);
+ clearSky=mix(clearSky,texture2D(gardens,wide).rgb,ceylon);
+ sea*=1.-max(goa,ceylon);
+ vec3 sky=mix(clearSky,texture2D(squall,p).rgb,storm);
  sky+=sea*smoothstep(1.45,2.,wave)*vec3(.37,.27,.16)*sky.r;
  sky+=light()*vec3(.24,.28,.34)*exp(-length((p-vec2(.49,.24))*4.));
  gl_FragColor=vec4(shoreline(sky),1.);
@@ -280,6 +289,8 @@ export function sky(scene: Scene) {
           "layer",
           "progress",
           "moonlight",
+          "latitude",
+          "headwind",
           "originAspect",
           "destinationAspect",
         ],
@@ -287,7 +298,7 @@ export function sky(scene: Scene) {
           ? []
           : alpha
             ? ["art"]
-            : ["art", "squall", "origin", "destination"],
+            : ["art", "squall", "origin", "destination", "delta", "gardens"],
         needAlphaBlending: alpha,
       },
     );
@@ -316,10 +327,10 @@ export function sky(scene: Scene) {
     layers.push(mesh);
     return material;
   }
-  const landscape = surface("Sea", panorama, coast, "coast").setTexture(
-    "squall",
-    get("monsoon"),
-  );
+  const landscape = surface("Sea", panorama, coast, "coast")
+    .setTexture("squall", get("monsoon"))
+    .setTexture("delta", get("delta"))
+    .setTexture("gardens", get("gardens"));
   function setPort(slot: "origin" | "destination", name: string) {
     const art = get("city/" + name.toLowerCase());
     landscape.setTexture(slot, art);
@@ -352,6 +363,13 @@ export function sky(scene: Scene) {
     // Warm both textures during the transition from the chart.
     const f = g.flight;
     if (f) {
+      const latitude = { Bombay: 0, Goa: 0.25, Colombo: 1 };
+      landscape
+        .setFloat(
+          "latitude",
+          latitude[f.from] * (1 - progress) + latitude[f.to] * progress,
+        )
+        .setFloat("headwind", Number(f.wind === "Headwind"));
       setPort("origin", f.from);
       setPort("destination", f.to);
     }

@@ -92,7 +92,14 @@ test("painted city, trading rooms and the flight chart beside Asha", async ({
   await expect(canvas).toHaveAttribute("data-port", "Goa");
   await expect(page.getByRole("heading")).toHaveText("Goa");
   await expect(page.getByRole("button", { name: /Manor/ })).toBeVisible();
-  await visit("Court");
+  for (const room of ["Court", "Bank", "Market", "Warehouse"]) {
+    const painting = page.waitForResponse(
+      "**/city/goa-" + room.toLowerCase() + ".webp",
+    );
+    await enter(room);
+    expect((await painting).ok()).toBe(true);
+    await back();
+  }
   // An old playtest bookmark opens the same city and same save offline.
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await page.context().setOffline(true);

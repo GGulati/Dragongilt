@@ -1,14 +1,30 @@
 import type { Interface, View } from "../ui";
+import type { Port } from "../world";
 import type { Paint } from "../paint";
 
 // Keep the trader's or ruler's face in the visible part of the room. In
 // portrait this is the space above the controls, in landscape to their left.
-const portraits: Partial<Record<View, [string, number, number]>> = {
-  Market: ["market", 0.2, 0.26],
-  Bank: ["bank", 0.21, 0.31],
-  Court: ["court", 0.2, 0.28],
-  Warehouse: ["warehouse", 0.13, 0.32],
-  Dragon: ["courier", 0.38, 0.29],
+type Rooms = Partial<Record<View, [string, number, number]>>;
+const portraits: Record<Port, Rooms> = {
+  Bombay: {
+    Market: ["market", 0.2, 0.26],
+    Bank: ["bank", 0.21, 0.31],
+    Court: ["court", 0.2, 0.28],
+    Warehouse: ["warehouse", 0.13, 0.32],
+    Dragon: ["courier", 0.38, 0.29],
+  },
+  Goa: {
+    Court: ["goa-court", 0.22, 0.16],
+    Market: ["goa-market", 0.23, 0.21],
+    Bank: ["goa-bank", 0.21, 0.22],
+    Warehouse: ["goa-warehouse", 0.19, 0.21],
+  },
+  Colombo: {
+    Court: ["colombo-court", 0.21, 0.18],
+    Market: ["colombo-market", 0.23, 0.22],
+    Bank: ["colombo-bank", 0.21, 0.19],
+    Warehouse: ["colombo-warehouse", 0.16, 0.14],
+  },
 };
 export function interiors(ui: Interface) {
   const pictures = new Map<string, HTMLImageElement>();
@@ -22,19 +38,17 @@ export function interiors(ui: Interface) {
     }
     return art;
   }
-  for (const [name] of Object.values(portraits)) image("city/" + name);
   return (p: Paint, view: View) => {
     const { w, h, c } = p;
     const port = ui.game.port.toLowerCase();
     // Keep the local skyline behind Asha in the southern ports.
     const localDragon = port !== "bombay" && view === "Dragon";
-    const subject =
-      port !== "bombay" && view === "Court" ? undefined : portraits[view];
+    const subject = portraits[ui.game.port][view];
     const [name, fx, fy] = subject ?? [port, 0.35, 0.3];
     const art = image(localDragon ? port : "city/" + name);
     if (!art.naturalWidth) return;
     const market = view === "Market";
-    const above = subject && w < (market ? 900 : 850) && h > w;
+    const above = (subject || localDragon) && w < (market ? 900 : 850) && h > w;
     const roomHeight = above
       ? Math.max(0, market ? Math.min(180, (h - 525) * 0.54) : (h - 466) * 0.84)
       : h;
