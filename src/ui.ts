@@ -17,7 +17,6 @@ import { atlas } from "./atlas";
 import {
   type Game,
   type Port,
-  ports,
   provision,
   workAtRoost,
   depart,
@@ -57,7 +56,7 @@ export class Interface extends Control {
   private dragonTalk = new DragonTalk();
   private journal = new Journal();
   private atlasArt = new Image();
-  private portArt: Partial<Record<Port, HTMLImageElement>> = {};
+  private engravings = { title: new Image(), figures: new Image() };
   get flightTime() {
     return this.view === "Flight" ? (this.game.still ? 0 : this.elapsed) : null;
   }
@@ -190,12 +189,10 @@ export class Interface extends Control {
     this.hover = "";
     if (view === "Atlas") {
       this.destination = null;
-      for (const port of ports) {
-        if (this.portArt[port]) continue;
-        const image = new Image();
+      for (const [name, image] of Object.entries(this.engravings)) {
+        if (image.src) continue;
         image.onload = () => this.redraw();
-        image.src = "./city/" + port.toLowerCase() + ".webp";
-        this.portArt[port] = image;
+        image.src = "./atlas-" + name + ".webp";
       }
     }
     if (view === "Atlas" || view === "Tavern") {
@@ -248,7 +245,7 @@ export class Interface extends Control {
       atlas(
         p,
         this.atlasArt,
-        this.portArt,
+        this.engravings,
         this.game,
         this.destination,
         (d) => {

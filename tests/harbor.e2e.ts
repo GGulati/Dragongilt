@@ -544,7 +544,13 @@ test("a letter and Vara's branching story fill the board and persist offline", a
   await view("Harbor");
   await page.evaluate(async () => {
     const img = new Image();
-    for (const art of ["vara", "lantern"]) {
+    for (const art of [
+      "vara",
+      "lantern",
+      "wash",
+      "atlas-figures",
+      "atlas-title",
+    ]) {
       img.src = "./" + art + ".webp";
       await img.decode();
     }
