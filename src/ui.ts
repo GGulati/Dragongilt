@@ -7,7 +7,7 @@ import { tavern, tavernState, backFromOffer } from "./tavern";
 import { impactMs, revealMs, stampDurationMs } from "./seal";
 import { interiors } from "./city/rooms";
 import { Journal } from "./journal";
-import { courierRumour } from "./economy";
+import { DragonTalk } from "./conversation";
 import { flightView, type FlightSpeed } from "./flight";
 import { Market } from "./market";
 import type { Cue } from "./audio";
@@ -18,7 +18,6 @@ import {
   type Game,
   type Port,
   ports,
-  date,
   provision,
   workAtRoost,
   depart,
@@ -55,6 +54,7 @@ export class Interface extends Control {
   private storyArt = new Image();
   private board!: ReturnType<typeof tavernState>;
   private commerce = new Commerce();
+  private dragonTalk = new DragonTalk();
   private journal = new Journal();
   private atlasArt = new Image();
   private portArt: Partial<Record<Port, HTMLImageElement>> = {};
@@ -173,6 +173,7 @@ export class Interface extends Control {
     }
     if (view === "Court" || view === "Warehouse" || view === "Bank")
       this.commerce = new Commerce();
+    if (view === "Dragon") this.dragonTalk = new DragonTalk();
     if (view === "Journal") this.journal = new Journal();
     if (view === "Tavern") {
       this.board = tavernState();
@@ -422,42 +423,10 @@ export class Interface extends Control {
         },
       );
     } else {
-      const tip = courierRumour(g);
-      const lines = tip
-        ? tip.until
-          ? [
-              `A courier dragon left ${tip.port}`,
-              tip.age === 1
-                ? "yesterday. She heard the guild"
-                : tip.age + " days ago. She heard the guild",
-              "wanted " +
-                tip.good +
-                " by " +
-                date({ day: tip.until }, false) +
-                ".",
-            ]
-          : [
-              `A courier dragon from ${tip.port}`,
-              `told me ${tip.good} fetched a fine price`,
-              `when she was there ${tip.age === 1 ? "yesterday" : `${tip.age} days ago`}.`,
-            ]
-        : ["The courier dragons haven’t", "brought me any trade tips yet."];
-      p.small("Indigo dragon", mid, y + 86, 12);
-      p.badge("Companion", mid, y + 114, 108);
-      lines.forEach((s, i) =>
-        p.text(
-          s,
-          mid,
-          y + Math.max(180, ph * 0.49) + (i - (lines.length - 1) / 2) * 26,
-          pw < 375 ? 18 : 22,
-          i === 2 ? gold : cream,
-          "center",
-          "EB Garamond",
-          0,
-          400,
-          right - left,
-        ),
-      );
+      this.dragonTalk.draw(p, g, left, right, y + head, ph - head - 85, () => {
+        this.play("tick");
+        this.redraw();
+      });
       p.button(
         "Return to port",
         left,

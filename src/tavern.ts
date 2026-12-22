@@ -1,3 +1,4 @@
+import { keeperTalk, hostLabel, type Topic } from "./conversation";
 import { fieldNews } from "./region";
 import { type Game, date, goods, weight, money } from "./game";
 import { terms } from "./freight";
@@ -63,6 +64,7 @@ function storyTerms(g: Game, active: Quest, when: string) {
 
 type State = {
   offer?: Offer;
+  topic?: Topic;
   detail?: Quest | PastQuest;
   focus?: number;
   tab: number;
@@ -387,10 +389,20 @@ export function tavern(
   c.fillStyle = "#100f17";
   c.fillRect(0, 0, w, h);
   if (art.naturalWidth) {
-    const scale = Math.max(picW / art.naturalWidth, picH / art.naturalHeight);
+    const zoom = state.topic !== undefined && !state.detail;
+    const scale =
+      Math.max(picW / art.naturalWidth, picH / art.naturalHeight) *
+      (zoom ? 1.42 : 1);
     const pw = art.naturalWidth * scale,
       ph = art.naturalHeight * scale;
-    c.drawImage(art, (picW - pw) / 2, Math.min(0, (picH - ph) * 0.13), pw, ph);
+    const focus = g.port === "Bombay" ? 0.16 : 0.23;
+    c.drawImage(
+      art,
+      (picW - pw) / 2,
+      Math.min(0, zoom ? picH * 0.32 - ph * focus : (picH - ph) * 0.13),
+      pw,
+      ph,
+    );
   }
   const fade = c.createLinearGradient(0, 0, 0, picH);
   fade.addColorStop(0, "#070d17aa");
@@ -429,7 +441,9 @@ export function tavern(
   }
   const choiceOpen =
     state.detail && milestone(state.detail).objective.kind === "choice";
-  if (!inHeader)
+  const short = !split && y < 66;
+  const talking = state.topic !== undefined && !state.detail;
+  if (!inHeader && !(short && !state.detail && !talking))
     text(
       taverns[g.port],
       left,
@@ -778,17 +792,54 @@ export function tavern(
     }
     if (inHeader) p.icon("close", right - 14, head, 21);
   }
+  const talk = (topic?: Topic) => {
+    state.tab = 0;
+    state.topic = topic;
+    commit("tick");
+  };
+  if (!state.receipt && !talking) {
+    const bx = short ? left : picW / 2 - 94,
+      by = short ? head - 16 : (split ? h : y) - 60;
+    const bw = short ? Math.min(180, width - 162) : 188;
+    const hot = p.hit("Keeper", bx, by, bw, 44, () => talk("greeting"));
+    p.frame(bx, by, bw, 42, hot ? "#46352d" : "#161723ed", gold, 10);
+    p.text(
+      hostLabel(g),
+      bx + bw / 2 - 9,
+      by + 22,
+      20,
+      cream,
+      "center",
+      "EB Garamond",
+      0,
+      400,
+      bw - 43,
+    );
+    p.icon("arrow", bx + bw - 20, by + 21, 16, gold);
+  }
   p.tabs(
     ["Jobs", "Rumours", "Crew"],
-    state.tab,
+    talking ? -1 : state.tab,
     left,
     ry - 21,
     right - left,
     (tab) => {
+      state.topic = undefined;
       state.tab = tab;
       commit("tick");
     },
   );
+  const inspectJob = (job: ReturnType<typeof tavernJobs>[number]) => {
+    state.topic = undefined;
+    state.tab = 0;
+    if ("id" in job) state.detail = job;
+    else state.offer = { job, openedAt: performance.now() };
+    commit("tick");
+  };
+  if (state.topic !== undefined) {
+    keeperTalk(p, g, state.topic, left, right, top, bottom, talk, inspectJob);
+    return;
+  }
   if (state.tab === 1) {
     localNews(p, g, left, right, top, bottom);
     return;
@@ -853,11 +904,7 @@ export function tavern(
     const base = left + 12,
       available = bx - base - 10;
     const gap = Math.min(27, cardH * 0.275);
-    const inspect = () => {
-      if (q) state.detail = q;
-      else state.offer = { job, openedAt: performance.now() };
-      commit("tick");
-    };
+    const inspect = () => inspectJob(job);
     const id = q ? "Job " + q.id + "/" + m.id : "Offer " + job.key;
     const away = q && questStop(q) !== g.port;
     const delivery = q && !away && !q.pickup && d.kind === "delivery";

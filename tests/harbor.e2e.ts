@@ -998,3 +998,35 @@ test("wheel and keyboard scroll the Market independently of trades and Undo", as
   await page.mouse.click(55, 588);
   await expect(canvas).toHaveAttribute("data-balance", "1330");
 });
+
+test("Asha advises on a route and the keeper can show terms without signing", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await trackJournal(page);
+  await page.goto("/Dragongilt/");
+  const canvas = page.locator("canvas[data-city]");
+  await expect(canvas).toHaveAttribute("data-view", "Harbor");
+  const tap = (x: number, y: number) => page.touchscreen.tap(x, y);
+  const seen = (label: string) =>
+    page.waitForFunction((s) => window.painted.has(s), label);
+  await page.keyboard.press("d");
+  await seen("How’s the flight to Goa?");
+  await tap(190, 614);
+  await seen("What should we pack?");
+  await tap(190, 614);
+  await seen("And the winds?");
+  await page.keyboard.press("t");
+  await seen("Talk to Yusuf");
+  await tap(195, 347);
+  await seen("Any work for me?");
+  await tap(195, 700);
+  await seen("Read the terms");
+  await tap(195, 700);
+  await expect(canvas).toHaveAttribute("data-contract", "contract");
+  await tap(45, 27);
+  await expect(canvas).toHaveAttribute("data-contract", "");
+  await page.keyboard.press("j");
+  await seen("No quests in progress");
+  await expect(canvas).toHaveAttribute("data-balance", "1400");
+});

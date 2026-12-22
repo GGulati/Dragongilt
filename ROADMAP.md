@@ -111,7 +111,7 @@ For example, an egg might hatch during a courier job. The quest can branch into 
 
 ### Branching conversations
 
-Use the dialogue choices in *Dragon Age* as a reference for conversations with Asha, tavern keepers and other characters. Let the captain choose a topic, ask follow-up questions and leave the conversation at any time. Characters can respond to earlier choices, local reputation and current quests.
+Asha discusses routes and provisions. The three tavern keepers tell local stories, react to choices and reputation, and walk through current jobs. Expand the dialogue choices to other characters, using *Dragon Age* as a reference.
 
 **First playable check.** Ask Asha about a trade route, then ask a tavern keeper about work at the destination. Let the captain review the terms and walk away without accepting a job.
 
