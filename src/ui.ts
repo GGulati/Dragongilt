@@ -322,7 +322,21 @@ export class Interface extends Control {
   private panel(p: Paint, name: Exclude<Panel, "Cargo" | "Market" | "Tavern">) {
     const { w, h, c } = p,
       g = this.game;
-    const besidePortrait = name !== "Journal" && name !== "Settings";
+    const close = () => this.open("Harbor");
+    if (name === "Journal") {
+      return this.journal.draw(
+        p,
+        g,
+        close,
+        () => this.redraw(),
+        (job) => {
+          this.open("Tavern");
+          this.board.focus = job?.id;
+          if (job?.intro) this.board.detail = job;
+        },
+      );
+    }
+    const besidePortrait = name !== "Settings";
     const pw = Math.min(525, w - 24),
       ph = Math.min(466, h - 18),
       x = (w - pw) * (besidePortrait && w >= 850 ? 0.83 : 0.5),
@@ -332,7 +346,6 @@ export class Interface extends Control {
       mid = x + pw / 2;
     c.fillStyle = besidePortrait ? "#09091538" : "#030814a8";
     c.fillRect(0, 0, w, h);
-    const close = () => this.open("Harbor");
     p.hit("Backdrop", 0, 0, w, h, close);
     p.hit("Panel", x, y, pw, ph, () => {});
     const bg = c.createLinearGradient(0, y, 0, y + ph);
@@ -407,21 +420,6 @@ export class Interface extends Control {
       );
       p.text("Dragongilt", mid, y + ph - 45, 19);
       p.small("The Monsoon Trade", mid, y + ph - 23, 12, cream);
-    } else if (name === "Journal") {
-      this.journal.draw(
-        p,
-        g,
-        left,
-        right,
-        y + head,
-        y + ph - 16,
-        () => this.redraw(),
-        (job) => {
-          this.open("Tavern");
-          this.board.focus = job?.id;
-          if (job?.intro) this.board.detail = job;
-        },
-      );
     } else {
       this.dragonTalk.draw(p, g, left, right, y + head, ph - head - 85, () => {
         this.play("tick");

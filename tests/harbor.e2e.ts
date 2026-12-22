@@ -558,7 +558,11 @@ test("a letter and Vara's branching story fill the board and persist offline", a
   await view("Tavern");
   await tap(350, 811); // A fourth job is on the next page.
   await tap(45, 810);
-  await tap(320, 595); // The ready letter comes first.
+  await tap(195, 347); // Ask Rosa about work.
+  await tap(195, 700);
+  await tap(195, 700); // Review the ready letter.
+  await expect(canvas).toHaveAttribute("data-balance", "1418");
+  await tap(195, 810); // Deliver from the review, then return to the board.
   await expect(canvas).toHaveAttribute("data-balance", "1454");
   await tap(315, 591); // The choice moved up to the first slot.
   await tap(192, 723); // File the original.

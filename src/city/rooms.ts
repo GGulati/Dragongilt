@@ -44,7 +44,12 @@ export function interiors(ui: Interface) {
     // Keep the local skyline behind Asha in the southern ports.
     const localDragon = port !== "bombay" && view === "Dragon";
     const subject = portraits[ui.game.port][view];
-    const [name, fx, fy] = subject ?? [port, 0.35, 0.3];
+    const [name, fx, fy] =
+      view === "Cargo"
+        ? ["hold", 0.22, 0.54]
+        : view === "Journal"
+          ? ["desk", 0.22, 0.5]
+          : (subject ?? [port, 0.35, 0.3]);
     const art = image(localDragon ? port : "city/" + name);
     if (!art.naturalWidth) return;
     const market = view === "Market";

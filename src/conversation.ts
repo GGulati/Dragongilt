@@ -209,6 +209,10 @@ export function hostLabel(g: Game) {
   return "Talk to " + hosts[g.port].name;
 }
 
+function signed(job: Quest | Definition): job is Quest {
+  return "id" in job;
+}
+
 export function keeperTalk(
   p: Paint,
   g: Game,
@@ -231,8 +235,8 @@ export function keeperTalk(
     rows = Math.min(159, height * 0.59);
   let lines: string[], replies: Reply[];
   if (job && typeof topic === "number") {
-    const active = jobs.find((j): j is Quest => j === job && "id" in j);
-    const dest = active ? questStop(active) : milestone(job).objective.to;
+    const active = signed(job);
+    const dest = active ? questStop(job) : milestone(job).objective.to;
     lines = [
       active ? "You’ve signed for this one." : "I’ve a commission for you.",
       job.title,
@@ -249,10 +253,8 @@ export function keeperTalk(
     replies.push(["Back to the board", () => change()]);
   } else if (topic === "tale") {
     lines = host.tale;
-    replies = [
-      ["Any work for me?", () => change(0)],
-      ["Back to the board", () => change()],
-    ];
+    replies = [["Back to the board", () => change()]];
+    if (jobs.length) replies.unshift(["Any work for me?", () => change(0)]);
   } else {
     const news =
       flags.reef === "lit" && g.port === "Colombo"
@@ -268,7 +270,7 @@ export function keeperTalk(
                 : host.welcome;
     lines = [
       news,
-      jobs.some((j) => "id" in j)
+      jobs.some(signed)
         ? "Shall we go over your papers?"
         : "What brings you to my table?",
     ];

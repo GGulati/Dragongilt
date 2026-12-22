@@ -81,8 +81,6 @@ export class Market {
     this.redraw();
   }
   private undoState?: Pick<Game, "cash" | "cargo" | "log" | "books">;
-  private skyline = new Image();
-  private port?: Port;
 
   constructor(
     private game: Game,
@@ -95,7 +93,6 @@ export class Market {
       this.play("work");
       this.change();
     });
-    this.skyline.onload = redraw;
   }
 
   reset() {
@@ -360,7 +357,7 @@ export class Market {
     if (n) {
       const bw = compact ? 30 : Math.min(44, w * 0.21);
       const underIcon = compact && (market || w < 202);
-      const bx = underIcon ? cx - bw / 2 : x + w - bw - 9,
+      const bx = underIcon ? cx - bw / 2 : x + w - bw - (compact ? 9 : 20),
         by = underIcon ? cy + radius - 13 : y + 10;
       const badgeHeight = compact ? 16 : 24;
       p.frame(bx, by, bw, badgeHeight, "#523322", "#ac7444", 4);
@@ -379,25 +376,6 @@ export class Market {
   ) {
     const { c } = p;
     const g = this.game;
-    if (!market && this.port !== g.port) {
-      this.port = g.port;
-      this.skyline.crossOrigin = "anonymous";
-      this.skyline.src = "./" + g.port.toLowerCase() + ".webp";
-    }
-    if (!market && this.skyline.complete && this.skyline.naturalWidth) {
-      const crop = Math.min(941, (h / w) * 1672);
-      c.drawImage(
-        this.skyline,
-        0,
-        Math.max(0, 226 - crop / 2),
-        1672,
-        crop,
-        x,
-        y,
-        w,
-        h,
-      );
-    }
     const shade = c.createLinearGradient(x, y, x + w, y);
     shade.addColorStop(0, "#0b0d19f2");
     shade.addColorStop(0.6, "#110f1730");
@@ -671,13 +649,13 @@ export class Market {
 
   draw(p: Paint, market: boolean, to: Port | null, close: () => void) {
     if (!market && this.mail.draw(p, this.game)) return;
-    const wide = market && p.w >= 900;
+    const wide = p.w >= 900;
     const inset =
       market && !wide ? Math.min(180, Math.max(0, (p.h - 525) * 0.54)) : 0;
     const columns = market || p.w < 540 ? 2 : 3;
     const w = Math.min(
         wide ? p.w * 0.64 : p.w,
-        market ? 690 : columns === 3 ? 780 : 490,
+        market ? 690 : columns === 3 ? 710 : 490,
       ),
       h = Math.min(p.h - inset, columns === 3 ? 784 : 906);
     const x = (p.w - w) * (wide ? 0.91 : 0.5),
@@ -713,12 +691,47 @@ export class Market {
     const max = market ? Math.max(0, rows * (ch + gap) + gap - viewport) : 0;
     this.bounds = { x, w, top, bottom, max };
     this.offset = Math.min(this.offset, max);
-    p.c.fillStyle = market ? "#10081721" : "#0b0909a6";
+    p.c.fillStyle = market ? "#10081721" : "#190c0826";
     p.c.fillRect(0, 0, p.w, p.h);
     p.hit("Backdrop", 0, 0, p.w, p.h, close);
     p.hit("Panel", x, y, w, h, () => {});
-    p.c.fillStyle = brown;
-    p.c.fillRect(x, y, w, h);
+    if (market) {
+      p.c.fillStyle = brown;
+      p.c.fillRect(x, y, w, h);
+    } else {
+      // Only back occupied shelves so the open hold stays visible below them.
+      const count = Math.ceil(
+        Math.min(items.length - this.cargoPage * size, size) / columns,
+      );
+      const end = top + count * (ch + gap) + gap;
+      const shade = p.c.createLinearGradient(0, top, 0, end + 40);
+      shade.addColorStop(0, "#211512ea");
+      shade.addColorStop(0.87, "#251310b8");
+      shade.addColorStop(1, "#25131000");
+      p.c.fillStyle = shade;
+      p.c.fillRect(x, y + head, w, end + 40 - y - head);
+      for (let row = 1; row <= count; row++) {
+        const shelf = top + row * (ch + gap) + gap / 2;
+        p.line(x, shelf, x + w, shelf, "#32180e", gap);
+        p.line(
+          x,
+          shelf - gap / 2 + 1,
+          x + w,
+          shelf - gap / 2 + 1,
+          "#bb7c42",
+          2,
+        );
+        p.line(
+          x,
+          shelf + gap / 2 - 1,
+          x + w,
+          shelf + gap / 2 - 1,
+          "#160a06",
+          2,
+        );
+      }
+      if (paging) p.frame(x, bottom, w, footer, "#211512f5", gold, 0);
+    }
     this.banner(p, market, x, y, w, head, close);
     this.supplies(p, market, to, x, y + head, w, info);
 
@@ -738,6 +751,14 @@ export class Market {
           top + gap + Math.floor(index / columns) * (ch + gap) - this.offset;
         if (rowY >= bottom || rowY + ch <= top) return;
         this.paper(p, left, rowY, cw, ch);
+        if (!market) {
+          if (ch >= 110) {
+            for (const sx of [left + 14, left + cw - 14]) {
+              p.ring(sx, rowY + 14, 4, "#9e6c38", "#633a23");
+              p.ring(sx, rowY + 13, 2, "#e2b65f", "#f8d692");
+            }
+          }
+        }
         if (typeof i === "number") this.card(p, i, market, left, rowY, cw, ch);
         else this.mail.item(p, i, left, rowY, cw, ch);
       });
@@ -758,8 +779,11 @@ export class Market {
       p.line(sx, start, sx, start + thumb, gold, 3);
     }
     if (!items.length && !letters.length) {
-      p.icon("cargo", p.w / 2, (top + bottom) / 2 - 23, 40);
-      p.text("Your hold is empty", p.w / 2, (top + bottom) / 2 + 22, 24);
+      const cx = x + w / 2,
+        cy = (top + bottom) / 2;
+      p.frame(cx - 117, cy - 55, 234, 110, "#20120eef", gold, 9);
+      p.icon("cargo", cx, cy - 20, 40);
+      p.text("Your hold is empty", cx, cy + 22, 24);
     }
     if (market) this.receipt(p, x, bottom, w, footer);
     if (paging) {
@@ -794,6 +818,6 @@ export class Market {
           gold,
         );
     }
-    if (x || y) p.frame(x, y, w, h, "transparent", gold, 0);
+    if ((x || y) && market) p.frame(x, y, w, h, "transparent", gold, 0);
   }
 }

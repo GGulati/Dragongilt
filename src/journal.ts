@@ -10,12 +10,12 @@ import {
   type Quest,
   type PastQuest,
 } from "./quests";
-import { Paint, cream, gold, silver } from "./paint";
+import type { Paint } from "./paint";
+import { Book, ink, russet, sepia, verdigris, carmine } from "./book";
 import { taverns } from "./crew";
 
 const shortDate = (day: number) => date({ day }, false);
-const mint = "#a8e0c6",
-  coral = "#ffb88c";
+
 type Entry = Quest | PastQuest;
 
 function portPrices(
@@ -34,7 +34,7 @@ function portPrices(
   const row = (bottom - top - header) / goods.length;
   const center = (i: number) => left + nameWidth + column * (i + 0.5);
   const offset = column * 0.22;
-  const rule = "#bc965b55";
+  const rule = "#86472555";
   const size = Math.min(narrow ? 14 : 16, Math.floor(row - 1));
   const price = (value: number, x: number, y: number, color: string) =>
     p.text(
@@ -50,19 +50,19 @@ function portPrices(
     );
   const dateY = top + header * 0.46;
   const labelsY = top + header * 0.8;
-  p.text("Last seen", left, dateY, size, gold, "left", "Assistant");
-  p.text("Rupees / lot", left, labelsY, size, silver, "left", "Assistant");
+  p.text("Last seen", left, dateY, size, russet, "left", "Assistant");
+  p.text("Rupees / lot", left, labelsY, size, sepia, "left", "Assistant");
   ports.forEach((port, j) => {
     const x = center(j);
     const visit = g.books.visits[port];
     const here = port === g.port;
-    p.text(port, x, top + header * 0.16, narrow ? 16 : 19, here ? gold : cream);
+    p.text(port, x, top + header * 0.16, narrow ? 16 : 19, here ? russet : ink);
     p.text(
       visit ? date(visit, false, narrow ? "short" : "long") : "Unvisited",
       x,
       dateY,
       size - 1,
-      here ? mint : silver,
+      here ? verdigris : sepia,
       "center",
       "Assistant",
       0,
@@ -70,8 +70,16 @@ function portPrices(
       column - 5,
     );
     if (visit) {
-      p.text("Buy", x - offset, labelsY, size, cream, "center", "Assistant");
-      p.text("Sell", x + offset, labelsY, size, mint, "center", "Assistant");
+      p.text("Buy", x - offset, labelsY, size, ink, "center", "Assistant");
+      p.text(
+        "Sell",
+        x + offset,
+        labelsY,
+        size,
+        verdigris,
+        "center",
+        "Assistant",
+      );
     }
     p.line(x - column / 2, top + 2, x - column / 2, bottom, rule);
   });
@@ -79,24 +87,24 @@ function portPrices(
     const y = top + header + i * row;
     const cy = y + row / 2;
     p.line(left, y, right, y, rule);
-    if (!narrow) p.icon(name, left + 10, cy, Math.min(20, row - 4));
+    if (!narrow) p.icon(name, left + 10, cy, Math.min(20, row - 4), russet);
     p.text(
       name,
       left + (narrow ? 0 : 26),
       cy,
       Math.min(row, narrow ? 16 : 18),
-      cream,
+      ink,
       "left",
     );
     ports.forEach((port, j) => {
       const x = center(j);
       const visit = g.books.visits[port];
       if (!visit) {
-        p.text("—", x, cy, size, "#8293a1");
+        p.text("—", x, cy, size, "#795c38");
         return;
       }
-      price(visit.buy[i], x - offset, cy, cream);
-      price(visit.sell[i], x + offset, cy, mint);
+      price(visit.buy[i], x - offset, cy, ink);
+      price(visit.sell[i], x + offset, cy, verdigris);
     });
   });
 }
@@ -131,6 +139,7 @@ function resultLine(q: PastQuest) {
 
 type Row = { label: string; value?: string; pay?: string; color?: string };
 export class Journal {
+  private book = new Book();
   private tab = 0;
   private page = 0;
   private detail?: Entry;
@@ -139,34 +148,95 @@ export class Journal {
   draw(
     p: Paint,
     g: Game,
-    left: number,
-    right: number,
-    y: number,
-    bottom: number,
+    close: () => void,
     refresh: () => void,
     visit: (job?: Quest) => void,
   ) {
+    const { active } = g.quests;
+    const quests = [...active].sort(
+      (a, b) => (a.due ?? Infinity) - (b.due ?? Infinity),
+    );
+    const featured = this.detail ?? (this.tab === 0 ? quests[0] : undefined);
+    const illustration = (q: Entry) =>
+      q.intro
+        ? q.art === "lantern"
+          ? "lantern"
+          : "vara"
+        : "city/" + milestone(q).objective.to.toLowerCase();
+    const art = featured
+      ? illustration(featured)
+      : this.tab === 1
+        ? "city/" +
+          (g.port === "Bombay" ? "" : g.port.toLowerCase() + "-") +
+          "market"
+        : this.tab === 2
+          ? "city/" + g.port.toLowerCase()
+          : "tavern-" + g.port.toLowerCase();
+    const title =
+      featured?.title ?? (this.tab === 0 ? taverns[g.port] : g.port);
+    const caption = featured
+      ? this.detail && "result" in this.detail
+        ? resultLine(this.detail)
+        : progress(featured)
+      : date(g);
+    const { left, right, y, bottom } = this.book.open(
+      p,
+      art,
+      title,
+      caption,
+      refresh,
+      close,
+    );
     const width = right - left,
       mid = (left + right) / 2;
-    const { active } = g.quests;
     const top = y + 54;
     const height = bottom - top;
-    const info = (s: string, py: number, color = cream, size = 16) =>
+    const info = (s: string, py: number, color = ink, size = 16) =>
       p.text(s, mid, py, size, color, "center", "Assistant", 0, 600, width);
-    p.tabs(
-      ["Quests", "Prices", "Log"],
-      this.tab,
-      left,
-      y,
-      width,
-      (i) => {
+    const third = width / 3;
+    ["Quests", "Prices", "Log"].forEach((label, i) => {
+      const x = left + i * third;
+      const hot = p.hit(label, x, y, third, 43, () => {
         this.tab = i;
         this.page = 0;
         this.detail = undefined;
         refresh();
-      },
-      active.length,
-    );
+      });
+      const selected = i === this.tab;
+      if (selected || hot)
+        p.frame(
+          x + 2,
+          y + 5,
+          third - 4,
+          36,
+          selected ? "#283949" : "#efd19c",
+          "#a97842",
+          5,
+        );
+      const count = i === 0 && active.length > 0;
+      p.text(
+        label,
+        x + third / 2 - (count ? 11 : 0),
+        y + 24,
+        18,
+        selected ? "#ffedc8" : ink,
+        "center",
+        "EB Garamond",
+        0,
+        500,
+        third - (count ? 31 : 8),
+      );
+      if (count)
+        p.badge(
+          String(active.length),
+          x + third - 18,
+          y + 23,
+          20,
+          ink,
+          "#e0bb79",
+        );
+    });
+    p.line(left, y + 45, right, y + 45, "#925a3466");
 
     const q = this.detail;
     if (q) {
@@ -187,19 +257,19 @@ export class Journal {
             lines.push({
               label: "Paid",
               value: rewardText([reward]),
-              color: mint,
+              color: verdigris,
             });
         if (e.refund)
           lines.push({
             label: e.refund < 0 ? "Deposit lost" : "Deposit returned",
             value: money(Math.abs(e.refund)),
-            color: e.refund < 0 ? coral : mint,
+            color: e.refund < 0 ? carmine : verdigris,
           });
         if (e.standing)
           lines.push({
             label: "Reputation",
             value: e.standing.replace(/\s*·\s*/g, ", "),
-            color: gold,
+            color: russet,
           });
       }
       if (past) {
@@ -212,12 +282,12 @@ export class Journal {
             lines.push({ label });
         } else if (q.intelligence) {
           for (const label of letterText(q.intelligence))
-            lines.push({ label, color: gold });
+            lines.push({ label, color: russet });
         } else if (q.result !== "Completed" && q.due !== undefined)
           lines.push({
             label: "Deadline missed",
             value: shortDate(q.due),
-            color: coral,
+            color: carmine,
           });
       } else {
         const state = shipment(g, q);
@@ -225,7 +295,7 @@ export class Journal {
           lines.push({
             label: "Cargo",
             value: state,
-            color: state.endsWith("short") ? coral : mint,
+            color: state.endsWith("short") ? carmine : verdigris,
           });
         if (q.pickup)
           lines.push({ label: "Collect at", value: taverns[q.pickup] });
@@ -246,14 +316,14 @@ export class Journal {
           if (gap > missing(g, q))
             lines.push({
               label: "All orders need " + gap + " more " + goods[step.good],
-              color: coral,
+              color: carmine,
             });
         }
         for (const reward of m.rewards ?? [])
           lines.push({
             label: "Next reward",
             value: rewardText([reward]),
-            color: mint,
+            color: verdigris,
           });
       }
       const maxRows = Math.max(1, Math.floor((height - 102) / 23));
@@ -282,7 +352,7 @@ export class Journal {
         mid,
         top + 12,
         height < 260 ? 20 : 25,
-        cream,
+        ink,
         "center",
         "EB Garamond",
         0,
@@ -294,7 +364,7 @@ export class Journal {
         info(
           resultLine(q),
           top + 39,
-          q.result === "Completed" ? mint : coral,
+          q.result === "Completed" ? verdigris : carmine,
           16,
         );
       else
@@ -305,8 +375,8 @@ export class Journal {
           right,
           top + 39,
           16,
-          cream,
-          gold,
+          ink,
+          russet,
           0.64,
         );
       const shown = lines.slice(page * maxRows, (page + 1) * maxRows);
@@ -316,15 +386,15 @@ export class Journal {
       );
       shown.forEach(({ label, value, pay, color }, i) => {
         const y = start + (i + 0.5) * dy;
-        if (value === undefined) info(label, y, color ?? cream, 16);
+        if (value === undefined) info(label, y, color ?? ink, 16);
         else if (/^[0-9]/.test(label)) {
-          p.text(label, left, y, 15, silver, "left", "Assistant", 0, 600, 63);
+          p.text(label, left, y, 15, sepia, "left", "Assistant", 0, 600, 63);
           p.text(
             value,
             left + 70,
             y,
             16,
-            cream,
+            ink,
             "left",
             "Assistant",
             0,
@@ -332,7 +402,18 @@ export class Journal {
             width - (pay ? 136 : 70),
           );
           if (pay)
-            p.text(pay, right, y, 16, mint, "right", "Assistant", 0, 700, 59);
+            p.text(
+              pay,
+              right,
+              y,
+              16,
+              verdigris,
+              "right",
+              "Assistant",
+              0,
+              700,
+              59,
+            );
         } else
           p.pair(
             label,
@@ -341,12 +422,12 @@ export class Journal {
             right,
             y,
             16,
-            silver,
-            color ?? cream,
+            sepia,
+            color ?? ink,
             label.length < 8 ? 0.27 : 0.54,
           );
         if (i < shown.length - 1 && dy > 36)
-          p.line(left, y + dy / 2, right, y + dy / 2, "#bc965b55");
+          p.line(left, y + dy / 2, right, y + dy / 2, "#86472555");
       });
       const here = !past && (q.pickup ?? step.to) === g.port;
       p.button(
@@ -379,21 +460,19 @@ export class Journal {
     }
 
     const log = this.tab === 2;
-    const list: (Entry | string)[] = log
-      ? journalLog(g)
-      : [...active].sort((a, b) => (a.due ?? Infinity) - (b.due ?? Infinity));
+    const list: (Entry | string)[] = log ? journalLog(g) : quests;
     if (log) {
-      p.pair(date(g), money(g.cash), left, right, top + 9, 17, cream, gold);
+      p.pair(date(g), money(g.cash), left, right, top + 9, 17, ink, russet);
       info(
         "Reputation   " +
           ports
             .map((port) => port + " " + g.quests.reputation[port])
             .join("   "),
         top + 31,
-        gold,
+        russet,
         15,
       );
-      p.line(left, top + 44, right, top + 44, "#bc965b55");
+      p.line(left, top + 44, right, top + 44, "#86472555");
       if (!list.length) {
         const tips = [
           "Our first voyage",
@@ -408,7 +487,7 @@ export class Journal {
             mid,
             top + 48 + ((i + 0.5) * (height - 48)) / tips.length,
             19,
-            i ? cream : gold,
+            i ? ink : russet,
             "center",
             "EB Garamond",
             0,
@@ -419,9 +498,26 @@ export class Journal {
         return;
       }
     } else if (!list.length) {
-      p.icon("letter", mid, top + height * 0.14, 31);
-      p.text("No quests in progress", mid, top + height * 0.32, 23);
-      info("Visit the tavern to find work.", top + height * 0.32 + 27, silver);
+      const showPicture = p.w < 820 && y - 63 < 112 && height > 245;
+      const baseline = top + (height - 50) * (showPicture ? 0.66 : 0.54);
+      if (showPicture)
+        this.book.plate(
+          p,
+          art,
+          refresh,
+          left + 23,
+          top + 8,
+          width - 46,
+          (height - 50) * 0.43,
+        );
+      else {
+        const r = Math.min(34, (height - 50) * 0.18);
+        p.ring(mid, top + (height - 50) * 0.25, r, russet, "#923723");
+        p.ring(mid, top + (height - 50) * 0.25, r - 4, "#e7b96d");
+        p.icon("letter", mid, top + (height - 50) * 0.25, r, "#ffdda0");
+      }
+      p.text("No quests in progress", mid, baseline, 23, ink);
+      info("Visit the tavern to find work.", baseline + 27, sepia);
       p.button(
         "Visit tavern",
         left,
@@ -451,14 +547,14 @@ export class Journal {
           left + 8,
           cy,
           18,
-          silver,
+          sepia,
           "left",
           "EB Garamond",
           0,
           400,
           width - 16,
         );
-        if (i > 0) p.line(left, ty - 3, right, ty - 3, "#bc965b44");
+        if (i > 0) p.line(left, ty - 3, right, ty - 3, "#86472544");
         return;
       }
       const hot = p.hit("Quest " + item.id, left, ty, width, slot - 6, () => {
@@ -471,36 +567,53 @@ export class Journal {
         ty,
         width,
         slot - 6,
-        hot ? "#354256" : "#101c2c",
+        hot ? "#eab979" : "#fff5d279",
         "#936e40",
         6,
       );
       const past = "result" in item;
       const hint = past
         ? item.result !== "Completed"
-          ? coral
-          : mint
+          ? carmine
+          : verdigris
         : item.due === g.day
-          ? coral
-          : gold;
+          ? carmine
+          : russet;
       const rewards = past
         ? item.entries.flatMap((e) => e.rewards ?? [])
         : milestone(item).rewards;
       const amount = rewardText(rewards?.filter((r) => r.kind === "silver"));
-      const x = left + 11,
+      const plate =
+        width > 365 && slot > 59
+          ? Math.min(slot - 26, 57)
+          : width >= 315 && !past
+            ? 36
+            : 0;
+      if (plate)
+        this.book.plate(
+          p,
+          illustration(item),
+          refresh,
+          left + 13,
+          cy - plate / 2,
+          plate,
+          plate,
+        );
+      const margin = plate ? plate + 16 : 0;
+      const x = left + 11 + margin,
         end = right - (past ? 30 : 11);
-      if (past) p.text("›", right - 14, cy, 24, gold);
+      if (past) p.text("›", right - 14, cy, 24, russet);
       p.text(
         item.title,
         x,
         cy - (past ? 9 : 14),
         past ? 18 : 21,
-        cream,
+        ink,
         "left",
         "EB Garamond",
         0,
         400,
-        width - (past ? (amount ? 111 : 44) : 126),
+        width - margin - (past ? (amount ? 111 : 44) : 126),
       );
       if (!past)
         p.text(
@@ -515,7 +628,8 @@ export class Journal {
           600,
           100,
         );
-      if (amount) p.text(amount, end, cy + (past ? -9 : 13), 18, gold, "right");
+      if (amount)
+        p.text(amount, end, cy + (past ? -9 : 13), 18, russet, "right");
       const state = shipment(g, item);
       if (state)
         p.badge(
@@ -523,19 +637,20 @@ export class Journal {
           end - 104,
           cy + 13,
           76,
-          state.endsWith("short") ? coral : mint,
+          state.endsWith("short") ? carmine : verdigris,
+          "#e9cea0",
         );
       p.text(
         past ? resultLine(item) : progress(item),
         x,
         cy + (past ? 10 : 13),
         width < 295 ? 14 : 16,
-        past ? hint : silver,
+        past ? hint : sepia,
         "left",
         "Assistant",
         0,
         600,
-        width - (past ? 44 : state ? 170 : 99),
+        width - margin - (past ? 44 : state ? 170 : 99),
       );
     });
     if (pages > 1) {
@@ -556,7 +671,7 @@ export class Journal {
               },
         );
       }
-      info(this.page + 1 + " / " + pages, bottom - 22, gold);
+      info(this.page + 1 + " / " + pages, bottom - 22, russet);
     } else if (!log)
       p.pair(
         shortDate(g.day),
@@ -565,8 +680,8 @@ export class Journal {
         right - 8,
         bottom - 22,
         15,
-        gold,
-        silver,
+        russet,
+        sepia,
         0.34,
       );
   }

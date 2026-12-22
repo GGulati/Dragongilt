@@ -493,6 +493,8 @@ export function tavern(
     if (!deliver(g, q.id, stageId)) return;
     const d = delivery.objective;
     if (!q.intro && d.kind === "delivery") {
+      // The keeper can open a ready job directly. Return to the board for the receipt.
+      state.detail = undefined;
       const message =
         d.good === null
           ? "“The seal is intact, Captain.”"
