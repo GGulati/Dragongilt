@@ -405,7 +405,7 @@ export class Market {
     shade.addColorStop(1, "#110f1755");
     c.fillStyle = shade;
     c.fillRect(x, y, w, h);
-    const title = market ? "Market" : "Cargo";
+    const title = market ? "Market" : "Inventory";
     const location = g.port + ", " + date(g);
     c.shadowColor = "#090b0e";
     c.shadowBlur = 5;
@@ -468,7 +468,7 @@ export class Market {
       label(
         p,
         w > 475 ? location : g.port,
-        x + 98,
+        x + 123,
         y + h / 2,
         14,
         cream,

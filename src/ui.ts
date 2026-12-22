@@ -27,7 +27,6 @@ import {
   ports,
   grain,
   goats,
-  holdLabel,
   money,
   date,
   sky,
@@ -376,54 +375,66 @@ export class Interface extends Control {
       g.muted = !g.muted;
       this.change();
     };
-    const tools: [Icon, () => void][] = [
-      ["settings", () => this.open("Settings")],
-      [g.muted ? "mute" : "sound", toggle],
-    ];
-    tools.forEach(([icon, run], i) => {
-      const x = w - margin - 18 - i * (mobile ? 42 : 53);
-      const hot = p.hit(icon, x - 21, top - 23, 42, 46, run);
-      p.ring(
-        x,
-        top,
-        mobile ? 17 : 20,
-        hot ? cream : "#e1bd79a8",
-        hot ? "#59472e" : "#0b14229e",
-      );
-      p.icon(icon, x, top, mobile ? 18 : 21, cream);
-    });
+    const settingsWidth = mobile ? 86 : 113;
+    const settingsX = w - margin - settingsWidth;
+    const settingsHot = p.hit(
+      "Settings",
+      settingsX,
+      top - 22,
+      settingsWidth,
+      44,
+      () => this.open("Settings"),
+    );
+    const r = mobile ? 17 : 20;
+    p.frame(
+      settingsX,
+      top - r,
+      settingsWidth,
+      2 * r,
+      settingsHot ? "#59472e" : "#0b14229e",
+      settingsHot ? cream : "#e1bd79a8",
+      8,
+    );
+    p.icon("settings", settingsX + r, top, r, gold);
+    p.text(
+      "Settings",
+      settingsX + r * 1.75,
+      top + 1,
+      mobile ? 15 : 19,
+      cream,
+      "left",
+    );
+    const soundX = settingsX - (mobile ? 26 : 34);
+    const icon = g.muted ? "mute" : "sound";
+    const hotSound = p.hit(icon, soundX - 22, top - 22, 44, 44, toggle);
+    p.ring(
+      soundX,
+      top,
+      r,
+      hotSound ? cream : "#e1bd79a8",
+      hotSound ? "#59472e" : "#0b14229e",
+    );
+    p.icon(icon, soundX, top, r + 1, cream);
+
     const ry = mobile ? top + 43 : top;
-    const narrow = w < 370;
-    const start = mobile
-      ? narrow
-        ? 22
-        : margin + 10
-      : w - margin - (w < 860 ? 348 : 368);
-    const lw = narrow ? 104 : mobile ? 116 : 121;
+    const showFood = mobile || w >= 860;
+    const right = mobile ? w - margin : soundX - 40;
+    const cashEnd = showFood ? right - 117 : right;
+    const start = mobile ? margin : cashEnd - 114;
     p.text(
       money(g.cash),
-      start - 10,
+      start,
       ry + 2,
-      narrow ? 17 : mobile ? 19 : 22,
+      mobile ? 19 : 22,
       cream,
       "left",
       "EB Garamond",
       0,
       400,
-      lw - 18,
+      cashEnd - start,
     );
-    p.line(start + lw - 21, ry - 10, start + lw - 21, ry + 10, "#eaca8688");
-    p.icon("cargo", start + lw + 2, ry, 21);
-    p.text(
-      holdLabel(g),
-      start + lw + 20,
-      ry + 2,
-      narrow ? 16 : mobile ? 18 : 20,
-      cream,
-      "left",
-    );
-    if (w >= 980 || mobile) {
-      const sx = mobile ? w - margin - 79 : start - 106;
+    if (showFood) {
+      const sx = right - 81;
       p.icon("Grain", sx, ry, 19);
       p.text(String(g.cargo[grain]), sx + 14, ry + 1, 18, cream, "left");
       p.icon("Goats", sx + 48, ry, 19);
@@ -433,10 +444,6 @@ export class Interface extends Control {
           this.open("Cargo"),
         );
     }
-    if (this.view === "Harbor")
-      p.hit("Load", start + lw - 12, ry - 18, 125, 36, () =>
-        this.open("Cargo"),
-      );
     c.shadowBlur = 0;
     c.shadowOffsetY = 0;
     const bottom = compact ? 18 : mobile ? 24 : 44;
@@ -498,7 +505,12 @@ export class Interface extends Control {
       const gap = area / count;
       const x = actionStart + gap * ((upper ? index - 4 : index) + 0.5);
       const cy = lowerY - (upper ? rowGap : 0);
-      const label = name === "Court" ? courts[g.port].seat : name;
+      const label =
+        name === "Court"
+          ? courts[g.port].seat
+          : name === "Cargo"
+            ? "Inventory"
+            : name;
       const r = Math.min(gap * 0.41, compact ? 18 : mobile ? 21 : 27);
       const hot = p.hit(
         name,

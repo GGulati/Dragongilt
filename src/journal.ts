@@ -240,7 +240,7 @@ export class Journal {
             value: money(q.dispatch.deposit),
           });
         if (q.dispatch?.good === null)
-          lines.push({ label: "Sealed letter", value: "Inspect in Cargo" });
+          lines.push({ label: "Sealed letter", value: "Inspect in Inventory" });
         if (!q.pickup && step.kind === "delivery" && step.good !== null) {
           const gap = sharedShortfall(g, step.good);
           if (gap > missing(g, q))

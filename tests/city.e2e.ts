@@ -46,7 +46,12 @@ test("painted city, trading rooms and the flight chart beside Asha", async ({
   await view("Harbor");
   await visit("Market");
   await visit("Journal");
-  await visit("Settings");
+  const footer = city.locator("footer");
+  const labels = ["Inventory", "Journal", "Settings"];
+  await expect(footer.getByRole("button")).toHaveText(labels);
+  await footer.getByRole("button", { name: "Settings" }).tap();
+  await view("Settings");
+  await back();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(city.locator(".land")).toHaveAttribute(
     "src",
@@ -54,7 +59,10 @@ test("painted city, trading rooms and the flight chart beside Asha", async ({
   );
   await visit("Tavern");
   await visit("Warehouse");
-  await visit("Cargo");
+  await expect(footer.getByRole("button")).toHaveText(labels);
+  await footer.getByRole("button", { name: "Inventory" }).tap();
+  await view("Cargo");
+  await back();
   await settle();
   await page.touchscreen.tap(206, 347); // columns of the bank
   await view("Bank");

@@ -300,13 +300,6 @@
 #vista footer strong {
   font-variant-numeric: lining-nums;
 }
-#vista [data-to="Settings"] {
-  min-width: 44px;
-}
-#vista [data-to="Settings"] svg {
-  width: 1em;
-  height: 1em;
-}
 @media (hover: hover) {
   #vista .spot:hover,
   #vista .spot:focus-visible {
@@ -318,9 +311,6 @@
   }
 }
 @media (max-width: 700px) {
-  #vista footer button span {
-    display: none;
-  }
   #vista footer {
     gap: 3.7vw;
     font-size: clamp(14px, 4.3vw, 19px);
@@ -395,7 +385,18 @@
   #vista .spot[data-to="Warehouse"] {
     font-size: clamp(13px, 3.85vw, 16px);
   }
+}
+@media (max-width: 480px) {
   #vista footer {
-    gap: 2.8vw;
+    justify-content: space-evenly;
+    gap: 0;
+    font-size: clamp(14px, 4.1vw, 17px);
+    padding-bottom: 4px;
+  }
+  #vista footer > span,
+  #vista footer button {
+    flex-direction: column;
+    min-width: 21%;
+    gap: 0.18em;
   }
 }

@@ -1,6 +1,6 @@
 import "./city.css";
 import { paths } from "../paint";
-import { date, goods, holdLabel, load, money, grain, type Game } from "../game";
+import { date, goods, load, money, grain, type Game } from "../game";
 import { courts, fields } from "../region";
 import { questStop } from "../quests";
 import { courierRumour } from "../economy";
@@ -95,9 +95,9 @@ export function cityView(
  <header><h1></h1><div><time></time><b></b><span></span></div><small></small></header>
  <footer>
   <span>${icon("coin")}<strong></strong></span>
-  <button data-to="Cargo">${icon("Cargo")}<span>Cargo</span> <strong></strong></button>
+  <button data-to="Cargo">${icon("Cargo")}Inventory</button>
   <button data-to="Journal">${icon("Journal")}Journal</button>
-  <button data-to="Settings" aria-label="Settings">${icon("Settings")}</button>
+  <button data-to="Settings">${icon("Settings")}Settings</button>
  </footer>`;
   canvas.after(root);
   const get = <T extends HTMLElement = HTMLElement>(s: string) =>
@@ -153,7 +153,6 @@ export function cityView(
       "Reputation " + g.quests.reputation[g.port];
     get("header small").textContent = ui.lostSave ? "Autosave unavailable" : "";
     get("footer span strong").textContent = money(g.cash);
-    get("footer button strong").textContent = holdLabel(g);
     const store = g.region.stores[g.port],
       order = g.region.cities[g.port].order;
     const notes: Partial<Record<Place, string>> = {
@@ -206,7 +205,6 @@ export function cityView(
   root.onpointerdown = () => {
     if (!g.muted) sound.toggle(true);
   };
-  get("button[data-to=Cargo]").setAttribute("aria-label", "Cargo");
   root.onclick = (e) => {
     const hit = (e.target as Element).closest<HTMLElement>("[data-to]");
     if (!hit || ui.view !== "Harbor" || root.inert) return;

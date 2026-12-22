@@ -249,7 +249,7 @@ test("touch trade, atlas, local autosave, offline reload and isolated previews",
   await page.goto("/Dragongilt/pr/42/");
   await view("Harbor");
   await expect(canvas).toHaveAttribute("data-balance", "1400");
-  await tap(1240, 52); // Mute the new session
+  await tap(1163, 52); // Mute the new session
   await tones();
   await tap(750, 327);
   await view("Dragon");

@@ -238,7 +238,7 @@ export class Mail {
       "#ffb88c",
     );
     p.button(
-      read ? "Back to cargo" : "Keep sealed",
+      read ? "Back to inventory" : "Keep sealed",
       left,
       end - 44,
       read ? w - 36 : (w - 44) / 2,
