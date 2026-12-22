@@ -61,7 +61,7 @@ async function start() {
     (view) => {
       if (view === "Atlas") world.prepareFlight();
       if (view === "Atlas" || ui.view === "Atlas" || ui.view === "Flight") {
-        if (!game.still) {
+        if (!game.still && !(demo && ui.view === "Harbor")) {
           next = view;
           fade = 1;
           return;
@@ -73,9 +73,9 @@ async function start() {
     },
   );
   const city = demo
-    ? (await import("./city")).cityView(canvas, world.scene, ui)
+    ? (await import("./city")).cityView(canvas, ui, sound)
     : undefined;
-  ui.cityDemo = !!city;
+
   ui.lostSave = !db;
   gui.addControl(ui);
   function resize() {
@@ -264,6 +264,7 @@ async function start() {
     }
     const view = (
       {
+        ...(demo ? { s: "Settings" as const } : {}),
         p: "Court",
         w: "Warehouse",
         b: "Bank",
@@ -315,13 +316,8 @@ async function start() {
     }
     if (!fade) ui.updateFlight(elapsed / 1000);
     ui.updateTavern(now);
-    const aerial =
-      !!city &&
-      ui.view !== "Flight" &&
-      ui.view !== "Atlas" &&
-      ui.view !== "Tavern";
-    city?.draw(time, aerial);
-    world.draw(time, game, ui.flightTime, aerial);
+    city?.draw(time);
+    if (!city || ui.view !== "Harbor") world.draw(time, game, ui.flightTime);
     canvas.dataset.view = ui.view;
     canvas.dataset.contract = ui.contractPane;
     canvas.dataset.port = game.port;

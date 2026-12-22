@@ -4,6 +4,27 @@ export class Sound {
   private ctx?: AudioContext;
   private master?: GainNode;
   private lastTick = -1;
+  private breeze?: AudioBufferSourceNode;
+  private rainfall?: GainNode;
+  private intensity = 0;
+
+  // Reuse the wind noise above the treetops, opening a separate, higher
+  // band for rain on tiles. Only the city scene requests this layer.
+  shower(amount: number) {
+    const ctx = this.ctx;
+    if (!ctx || !this.breeze || amount === this.intensity) return;
+    if (!this.rainfall) {
+      const band = ctx.createBiquadFilter();
+      band.type = "bandpass";
+      band.frequency.value = 3200;
+      band.Q.value = 0.64;
+      this.rainfall = ctx.createGain();
+      this.rainfall.gain.value = 0;
+      this.breeze.connect(band).connect(this.rainfall).connect(this.master!);
+    }
+    this.intensity = amount;
+    this.rainfall.gain.setTargetAtTime(amount * 0.33, ctx.currentTime, 0.26);
+  }
 
   private tone(hz: number, amp: number, delay: number, decay: number, pan = 0) {
     const ctx = this.ctx!;
@@ -63,6 +84,7 @@ export class Sound {
       for (let i = 0; i < wave.length; i++)
         wave[i] = (Math.random() - 0.5) * 0.32;
       const wind = ctx.createBufferSource();
+      this.breeze = wind;
       wind.buffer = buffer;
       wind.loop = true;
       const low = ctx.createBiquadFilter();

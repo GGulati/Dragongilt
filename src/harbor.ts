@@ -273,17 +273,11 @@ export function harbor(engine: Engine) {
   function prepareFlight() {
     flight ??= sky(scene);
   }
-  function draw(
-    time: number,
-    game: Game,
-    elapsed: number | null,
-    aerial = false,
-  ) {
+  function draw(time: number, game: Game, elapsed: number | null) {
     if (elapsed !== null) prepareFlight();
     flight?.(game, elapsed);
-    for (const mesh of harborMeshes)
-      mesh.setEnabled(elapsed === null && !aerial);
-    if (elapsed !== null || aerial) {
+    for (const mesh of harborMeshes) mesh.setEnabled(elapsed === null);
+    if (elapsed !== null) {
       scene.render();
       return;
     }

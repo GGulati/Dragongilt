@@ -356,6 +356,7 @@ export class Market {
     w: number,
     h: number,
     close: () => void,
+    room: boolean,
   ) {
     const { c } = p;
     const g = this.game;
@@ -364,7 +365,7 @@ export class Market {
       this.skyline.crossOrigin = "anonymous";
       this.skyline.src = "./" + g.port.toLowerCase() + ".webp";
     }
-    if (this.skyline.complete && this.skyline.naturalWidth) {
+    if (!room && this.skyline.complete && this.skyline.naturalWidth) {
       const crop = Math.min(941, (h / w) * 1672);
       c.drawImage(
         this.skyline,
@@ -649,13 +650,23 @@ export class Market {
     }
   }
 
-  draw(p: Paint, market: boolean, to: Port | null, close: () => void) {
+  draw(
+    p: Paint,
+    market: boolean,
+    to: Port | null,
+    close: () => void,
+    city = false,
+  ) {
     if (!market && this.mail.draw(p, this.game)) return;
+    const room = city && market;
+    const wide = room && p.w >= 900;
+    const inset =
+      room && !wide ? Math.min(180, Math.max(0, (p.h - 525) * 0.54)) : 0;
     const columns = p.w >= 540 ? 3 : 2;
-    const w = Math.min(p.w, columns === 3 ? 780 : 490),
-      h = Math.min(p.h, columns === 3 ? 784 : 906);
-    const x = (p.w - w) / 2,
-      y = (p.h - h) / 2;
+    const w = Math.min(wide ? p.w * 0.64 : p.w, columns === 3 ? 780 : 490),
+      h = Math.min(p.h - inset, columns === 3 ? 784 : 906);
+    const x = (p.w - w) * (wide ? 0.91 : 0.5),
+      y = (p.h - h + inset) / 2;
     const compact = h < (market ? 590 : 550);
     const gap = compact ? 5 : w > 500 ? 12 : 8;
     const head = compact ? 44 : Math.min(112, Math.max(58, h * 0.22 - 82));
@@ -685,13 +696,13 @@ export class Market {
     const max = market ? Math.max(0, rows * (ch + gap) + gap - viewport) : 0;
     this.bounds = { x, w, top, bottom, max };
     this.offset = Math.min(this.offset, max);
-    p.c.fillStyle = "#0b0909a6";
+    p.c.fillStyle = room ? "#10081721" : "#0b0909a6";
     p.c.fillRect(0, 0, p.w, p.h);
     p.hit("Backdrop", 0, 0, p.w, p.h, close);
     p.hit("Panel", x, y, w, h, () => {});
     p.c.fillStyle = brown;
     p.c.fillRect(x, y, w, h);
-    this.banner(p, market, x, y, w, head, close);
+    this.banner(p, market, x, y, w, head, close, room);
     this.supplies(p, market, to, x, y + head, w, info);
 
     p.line(x + 12, top, x + w - 12, top, rule);

@@ -1,74 +1,90 @@
 import { test, expect } from "@playwright/test";
 
-test("the city has no HUD and the flight chart beside Asha leads to Goa", async ({
+test("painted city, trading rooms and the flight chart beside Asha", async ({
   page,
 }) => {
   test.slow();
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  page.on("console", (msg) => {
-    if (msg.type() === "error") errors.push(msg.text());
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
   });
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/Dragongilt/city.html");
-  const canvas = page.locator("canvas");
-  const view = (name: string) =>
-    expect(canvas).toHaveAttribute("data-view", name, { timeout: 15000 });
+  const canvas = page.locator("canvas").first(),
+    city = page.locator("#vista");
+  const view = async (name: string) => {
+    await expect(canvas).toHaveAttribute("data-view", name, { timeout: 15000 });
+    if (name === "Harbor") await expect(city).toBeVisible();
+    else await expect(city).toBeHidden();
+  };
+  const settle = async () => {
+    await page.locator(".camera").evaluate(async (el) => {
+      await Promise.all(
+        el.getAnimations({ subtree: true }).map((a) => a.finished),
+      );
+    });
+  };
   const back = async () => {
     await page.keyboard.press("Escape");
     await view("Harbor");
   };
-  const visit = async (x: number, y: number, name: string) => {
-    await page.touchscreen.tap(x, y);
+  const enter = async (name: string) => {
+    await page.locator('button[data-to="' + name + '"]').tap();
     await view(name);
+  };
+  const visit = async (name: string) => {
+    await enter(name);
     await back();
   };
   await view("Harbor");
-  await expect(page.locator("button, nav, header, footer, a")).toHaveCount(0);
-  await visit(500, 180, "Court");
-  await visit(655, 410, "Market");
-  await visit(810, 472, "Journal");
-  await visit(676, 194, "Settings");
-  await visit(463, 506, "Dragon");
-  await page.mouse.move(620, 533);
-  await page.mouse.down();
-  await page.mouse.move(789, 491, { steps: 3 });
-  await page.mouse.up();
-  await view("Harbor"); // orbit across the chart without departing
-  await page.keyboard.press("0");
+  await expect(page.getByRole("heading")).toHaveText("Bombay");
+  await expect(city).toContainText("Reputation 0");
+  await expect(city.locator(".spot")).toHaveCount(7);
+  await enter("Court");
+  await page.goBack();
+  await view("Harbor");
+  await visit("Market");
+  await visit("Journal");
+  await visit("Settings");
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-      ),
+  await expect(city.locator(".land")).toHaveAttribute(
+    "src",
+    "./city/bombay-tall.webp",
   );
-  await visit(95, 365, "Tavern");
-  await visit(310, 558, "Warehouse");
-  await visit(300, 638, "Cargo");
-  await page.touchscreen.tap(272, 321); // gold dome
+  await visit("Tavern");
+  await visit("Warehouse");
+  await visit("Cargo");
+  await settle();
+  await page.touchscreen.tap(206, 347); // columns of the bank
   await view("Bank");
-  await page.touchscreen.tap(110, 598);
+  await page.touchscreen.tap(110, 725);
   await expect(canvas).toHaveAttribute("data-balance", "1900");
+  await back();
+  await expect(city.locator("footer")).toContainText("1,900");
   await page.reload();
   await view("Harbor");
   await expect(canvas).toHaveAttribute("data-balance", "1900");
-  await page.touchscreen.tap(129, 736); // A ship is scenery. Navigation belongs to the roost.
-  await page.waitForTimeout(500);
+  await settle();
+  await page.touchscreen.tap(365, 254); // Ships are scenery.
   await view("Harbor");
-  await visit(127, 585, "Dragon");
-  await page.touchscreen.tap(208, 611);
+  await page.touchscreen.tap(238, 646); // Asha
+  await view("Dragon");
+  await back();
+  await settle();
+  await page.touchscreen.tap(83, 768); // the chart
   await view("Atlas");
-  await expect(canvas).toHaveCSS("opacity", "1");
   await page.touchscreen.tap(136, 325);
   await page.touchscreen.tap(192, 812);
   await view("Flight");
   await view("Harbor");
   await expect(canvas).toHaveAttribute("data-port", "Goa");
-  await expect(canvas).toHaveCSS("opacity", "1");
-  await visit(164, 234, "Court");
+  await expect(page.getByRole("heading")).toHaveText("Goa");
+  await expect(page.getByRole("button", { name: /Manor/ })).toBeVisible();
+  await visit("Court");
   await page.goto("/Dragongilt/");
-  await view("Harbor");
+  await expect(canvas).toHaveAttribute("data-view", "Harbor");
   await expect(canvas).toHaveAttribute("data-balance", "1400");
+  await expect(city).toHaveCount(0);
   expect(errors).toEqual([]);
 });

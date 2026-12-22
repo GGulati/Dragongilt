@@ -4,9 +4,9 @@ A single-player trading game for mobile and desktop browsers. Start with 1,400 s
 
 ## Play
 
-[Try the 3D city demo](https://ggulati.github.io/Dragongilt/city.html). The demo has a separate save. Tap the buildings themselves to enter. The painted signs and striped bazaar can help you find your way. Tap Asha on her waterfront roost for advice. Use the chart beside her to choose a flight. The stacks of crates open Cargo, the clerk’s desk opens the Journal, and the clock tower opens Settings. Ships are scenery.
+[Explore the painted city demo](https://ggulati.github.io/Dragongilt/city.html). This page has its own save. Tap a landmark or its floating name to enter. The Market reports shortages, harvests and local decrees. At the roost, tap Asha to hear what the courier dragons told her or the open chart beside her to fly. Cargo, the Journal and Settings are along the bottom edge. Use Back or Escape to return to the city, and **S** for Settings. [Return to the regular game](https://ggulati.github.io/Dragongilt/).
 
-Drag sideways to rotate or vertically to tilt. Pinch or scroll to zoom, then drag to pan. Double-tap open ground or press **0** to reset. The regular keyboard shortcuts also work, with **S** for Settings. [Return to the regular game](https://ggulati.github.io/Dragongilt/).
+Bombay has its own portrait and landscape paintings, plus a view inside each trading house. The city follows the game calendar. Monsoon showers pass over the harbour, the grain harvest brings extra porters to the quays and the royal wedding brings out the palace bunting. Watching the harbour costs no game time. Choose reduced motion in Settings to skip camera moves and still the scene.
 
 The harbors are fantasy interpretations of the coast around 1805. Bombay draws on the walled Fort district, shipyards and merchant balconies, Goa on the churches and tile roofs along the Mandovi, and Colombo on the old Dutch fort and the island’s tiered roofs. The dragon roosts, courts and street plans belong to the game.
 

@@ -57,7 +57,7 @@ export class Interface extends Control {
   private destination: Port | null = null;
   hover = "";
   hits: Hit[] = [];
-  cityDemo = false;
+  cityRoom?: (p: Paint, view: View) => void;
   lostSave = false;
   readonly market: Market;
   private goodsArt = new GoodsArt(() => this.redraw());
@@ -286,13 +286,19 @@ export class Interface extends Control {
         () => this.open("Harbor"),
       );
     } else if (this.view === "Market" || this.view === "Cargo") {
-      this.market.draw(p, this.view === "Market", this.destination, () =>
-        this.open("Harbor"),
+      this.cityRoom?.(p, this.view);
+      this.market.draw(
+        p,
+        this.view === "Market",
+        this.destination,
+        () => this.open("Harbor"),
+        !!this.cityRoom,
       );
     } else if (this.view !== "Flight") {
-      if (!this.cityDemo) this.harbor(p);
+      if (!this.cityRoom) this.harbor(p);
       if (this.view !== "Harbor") {
         p.hits = [];
+        this.cityRoom?.(p, this.view);
         this.panel(p, this.view);
       }
     }
@@ -603,12 +609,12 @@ export class Interface extends Control {
       g = this.game;
     const pw = Math.min(525, w - 24),
       ph = Math.min(466, h - 18),
-      x = (w - pw) / 2,
-      y = (h - ph) / 2;
+      x = (w - pw) * (this.cityRoom && w >= 850 ? 0.83 : 0.5),
+      y = (h - ph) * (this.cityRoom && h > w ? 0.84 : 0.5);
     const left = x + 21,
       right = x + pw - 21,
-      mid = w / 2;
-    c.fillStyle = "#030814a8";
+      mid = x + pw / 2;
+    c.fillStyle = this.cityRoom ? "#09091538" : "#030814a8";
     c.fillRect(0, 0, w, h);
     const close = () => this.open("Harbor");
     p.hit("Backdrop", 0, 0, w, h, close);

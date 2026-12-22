@@ -2,6 +2,6 @@ Dragongilt
 Dragon Head by Lorc, https://game-icons.net/1x1/lorc/dragon-head.html
 CC BY 3.0 https://creativecommons.org/licenses/by/3.0/ (recolored and cropped)
 Shorelines adapted from Natural Earth 1:50m land data, public domain.
-Harbor, tavern, story, flight, commodity and atlas watercolours created with OpenAI image generation.
+Harbor, city, interior, tavern, story, flight, commodity and atlas watercolours created with OpenAI image generation.
 Assistant, Cinzel, EB Garamond and Pinyon Script licensed under the SIL Open Font License.
 See licenses/ for font and library licenses.

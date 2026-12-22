@@ -1,0 +1,65 @@
+import type { Interface, View } from "../ui";
+import type { Paint } from "../paint";
+
+// Keep the trader's or ruler's face in the visible part of the room. In
+// portrait this is the space above the controls, in landscape to their left.
+const portraits: Partial<Record<View, [string, number, number]>> = {
+  Market: ["market", 0.2, 0.26],
+  Bank: ["bank", 0.21, 0.31],
+  Court: ["court", 0.2, 0.28],
+  Warehouse: ["warehouse", 0.13, 0.32],
+  Dragon: ["courier", 0.329, 0.37],
+};
+export function interiors(ui: Interface) {
+  const pictures = new Map<string, HTMLImageElement>();
+  function image(name: string) {
+    let art = pictures.get(name);
+    if (!art) {
+      art = new Image();
+      art.onload = () => ui.redraw();
+      art.src = "./city/" + name + ".webp";
+      pictures.set(name, art);
+    }
+    return art;
+  }
+  for (const [name] of Object.values(portraits)) image(name);
+  return (p: Paint, view: View) => {
+    const { w, h, c } = p;
+    const port = ui.game.port.toLowerCase();
+    const subject =
+      port !== "bombay" && (view === "Court" || view === "Dragon")
+        ? undefined
+        : portraits[view];
+    const [name, fx, fy] = subject ?? [port, 0.35, 0.3];
+    const art = image(name);
+    if (!art.naturalWidth) return;
+    const market = view === "Market";
+    const above = subject && w < (market ? 900 : 850) && h > w;
+    const roomHeight = above
+      ? Math.max(0, market ? Math.min(180, (h - 525) * 0.54) : (h - 466) * 0.84)
+      : h;
+    const height = Math.max(
+      (w * art.naturalHeight) / art.naturalWidth,
+      roomHeight * (above ? 1.22 : 1),
+    );
+    const width = (height * art.naturalWidth) / art.naturalHeight;
+    const x = Math.max(
+      w - width,
+      Math.min(0, w * (above ? 0.4 : 0.2) - fx * width),
+    );
+    const y = Math.max(
+      roomHeight - height,
+      Math.min(0, roomHeight * (above ? 0.43 : 0.32) - fy * height),
+    );
+    c.fillStyle = "#131a27";
+    c.fillRect(0, 0, w, h);
+    c.drawImage(art, x, y, width, height);
+    if (above && y + height < h) {
+      const shade = c.createLinearGradient(0, roomHeight, 0, y + height);
+      shade.addColorStop(0, "#131a2700");
+      shade.addColorStop(1, "#131a27");
+      c.fillStyle = shade;
+      c.fillRect(0, roomHeight, w, h - roomHeight);
+    }
+  };
+}
