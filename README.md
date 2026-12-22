@@ -79,7 +79,7 @@ Finish **The Night School** to unlock **The Lantern Run** on the Goa Jobs board.
 
 Open **Quests** in the Journal to see work in progress in deadline order. Tap a quest for its next stop, cargo needs, decisions and dated payments. **Log** shows your balance, reputation in each city and recent events. Tap a completed, expired or failed quest to review its receipts, decisions and any opened letter. Older quests stay in the Log after newer events fill the first page. The city that supplied the delivery gains twice as much reputation as the destination. Larger rewards bring larger changes.
 
-Use the pause or play icon to stop and resume. Choose **1×**, **2×** or **4×** to set the travel speed and resume immediately. Flights start at 1×. Reloading a flight or flying with reduced motion starts paused.
+Watch your departure city recede and the destination come into view. The dragon on the route line tracks distance. A storm slows progress for the rest of that crossing and moves the arrival date forward one day. Use the pause or play icon to stop and resume. Choose **1×**, **2×** or **4×** to set the travel speed and resume immediately. Flights start at 1×. Reloading a flight or flying with reduced motion starts paused.
 
 Sound starts on the first interaction for new players. Toggle sound or reduce motion in Settings.
 

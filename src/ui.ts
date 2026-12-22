@@ -1,3 +1,4 @@
+import { flightProgress } from "./weather";
 import { Commerce } from "./commerce";
 import { courts } from "./region";
 import { CargoChoice } from "./shortage";
@@ -26,6 +27,7 @@ import {
   forage,
 } from "./game";
 
+const secondsPerDay = 3.2;
 const panels = [
   "Market",
   "Cargo",
@@ -59,6 +61,12 @@ export class Interface extends Control {
   get flightTime() {
     return this.view === "Flight" ? (this.game.still ? 0 : this.elapsed) : null;
   }
+  get progress() {
+    const f = this.game.flight;
+    return f
+      ? flightProgress(f, this.game.still ? 0 : this.daySeconds / secondsPerDay)
+      : 0;
+  }
   private elapsed = 0;
   private paused = false;
   private speed: FlightSpeed = 1;
@@ -74,24 +82,30 @@ export class Interface extends Control {
     this.change();
   }
 
+  get flying() {
+    return (
+      this.view === "Flight" &&
+      !!this.game.flight &&
+      !this.paused &&
+      !grounded(this.game) &&
+      !document.hidden
+    );
+  }
   updateFlight(seconds: number) {
-    if (
-      this.view !== "Flight" ||
-      !this.game.flight ||
-      this.paused ||
-      grounded(this.game) ||
-      document.hidden
-    )
-      return;
+    if (!this.flying) return;
     // Accelerate the game clock while keeping Asha's wingbeats at natural speed.
     this.elapsed += seconds;
+    const previous = this.progress;
     this.daySeconds += seconds * this.speed;
-    if (this.daySeconds >= 3.2) {
-      this.daySeconds -= 3.2;
+    if (this.daySeconds >= secondsPerDay) {
+      this.daySeconds -= secondsPerDay;
       if (!flyDay(this.game)) return;
       this.play("tick");
       this.change();
       if (!this.game.flight) this.open("Harbor");
+    } else if (Math.floor(previous * 100) !== Math.floor(this.progress * 100)) {
+      // Avoid uploading a new full-screen GUI texture every animation frame.
+      this.redraw();
     }
   }
   constructor(
@@ -216,12 +230,19 @@ export class Interface extends Control {
         );
         this.cargoChoice.draw(p);
       } else
-        flightView(p, this.game, this.paused, this.speed, (rate) => {
-          this.paused = rate === null;
-          if (rate) this.speed = rate;
-          this.play("tick");
-          this.redraw();
-        });
+        flightView(
+          p,
+          this.game,
+          this.progress,
+          this.paused,
+          this.speed,
+          (rate) => {
+            this.paused = rate === null;
+            if (rate) this.speed = rate;
+            this.play("tick");
+            this.redraw();
+          },
+        );
     } else if (this.view === "Atlas") {
       atlas(
         p,

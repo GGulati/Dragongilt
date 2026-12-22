@@ -58,6 +58,14 @@ export type Flight = ReturnType<typeof forecast> & {
 export function delayed(f: Flight) {
   return f.stormAt !== null && f.flown >= f.stormAt;
 }
+// A diversion slows the remaining crossing. Never move the marker back
+// or reveal tomorrow's storm in the distance already travelled.
+export function flightProgress(f: Flight, fraction: number) {
+  const done = delayed(f) ? f.stormAt! : 0;
+  const leg = (f.flown + fraction - done) / (duration(f) - done);
+  return (done + leg * (f.days - done)) / f.days;
+}
+
 export function duration(f: Flight) {
   return f.days + Number(delayed(f));
 }

@@ -14,7 +14,7 @@ import {
   trade,
   workAtRoost,
 } from "../src/game";
-import { forecast, duration } from "../src/weather";
+import { forecast, duration, flightProgress } from "../src/weather";
 test("a delayed voyage survives reload, pauses for forage and consumes supplies exactly once", () => {
   let g = begin();
   expect(route(g, "Colombo")).toMatchObject({ days: 4, kg: 140, risk: 50 });
@@ -48,6 +48,24 @@ test("a delayed voyage survives reload, pauses for forage and consumes supplies 
   expect(g.cargo.slice(grain, goats + 1)).toEqual([0, 0]);
   expect(flyDay(g)).toBe(false);
 });
+test("the flight marker stays continuous when a storm adds a day", () => {
+  const g = begin();
+  provision(g, "Colombo", true);
+  depart(g, "Colombo");
+  const f = g.flight!;
+  expect(flightProgress(f, 0)).toBe(0);
+  expect(flightProgress(f, 1)).toBe(0.25);
+  flyDay(g);
+  const before = flightProgress(f, 1);
+  expect(before).toBe(0.5);
+  flyDay(g);
+  expect(flightProgress(f, 0)).toBe(before);
+  expect(flightProgress(f, 1)).toBeCloseTo(2 / 3);
+  flyDay(g);
+  flyDay(g);
+  expect(flightProgress(f, 1)).toBe(1);
+});
+
 test("a reserve covers the diversion", () => {
   const g = begin();
   expect(route(g, "Colombo", true).kg).toBe(210);

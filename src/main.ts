@@ -315,7 +315,8 @@ async function start() {
     if (ui.view !== "Harbor") {
       // A saved flight can resume before the player opens the Atlas.
       if (ui.view === "Flight") flight ??= sky(scene);
-      flight?.(game, ui.flightTime);
+      const rain = flight?.(game, ui.flightTime, ui.progress);
+      sound.shower(ui.flying ? (rain ?? 0) : 0);
       scene.render();
     }
     canvas.dataset.view = ui.view;

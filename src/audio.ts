@@ -9,7 +9,7 @@ export class Sound {
   private intensity = 0;
 
   // Reuse the wind noise above the treetops, opening a separate, higher
-  // band for rain on tiles. Only the city scene requests this layer.
+  // band for city showers and stormy flights.
   shower(amount: number) {
     const ctx = this.ctx;
     if (!ctx || !this.breeze || amount === this.intensity) return;

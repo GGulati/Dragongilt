@@ -9,7 +9,7 @@ import { grounded, type Game } from "./game";
 // Body coordinates use Asha's nose-to-tail length as one world unit.
 const common = `
 precision highp float;
-uniform float t, aspect, storm, landed;
+uniform float t, aspect, storm, landed, moonlight;
 varying vec2 uv;
 float gust(){return storm*(sin(t*6.7)*.35+sin(t*3.8)*.65);}
 float light(){return storm*pow(max(cos((t-1.3)*2.6),0.),14.);}
@@ -27,7 +27,26 @@ void main(){
 const coast =
   common +
   `
-uniform sampler2D art, squall;
+uniform sampler2D art, squall, origin, destination;
+uniform float progress, originAspect, destinationAspect;
+// See the actual port below the rider as she clears or approaches the
+// headland. The harbour recedes through haze behind the passing cloud bank.
+vec3 shoreline(vec3 openSea) {
+ float distanceToPort=min(progress,1.-progress);
+ if(distanceToPort>.24 || landed>.5) return openSea;
+ float approach=step(.5,progress);
+ float ratio=mix(originAspect,destinationAspect,approach);
+ float away=smoothstep(.005,.24,distanceToPort);
+ vec2 crop=min(vec2(1.),vec2(aspect/ratio,ratio/aspect))*mix(.79,.99,away);
+ vec2 center=vec2(.55-.12*progress,.36+.25*away);
+ vec2 q=uv*crop+(1.-crop)*center;
+ vec3 port=approach<.5?texture2D(origin,q).rgb:texture2D(destination,q).rgb;
+ // Diffuse gold at the edge of the low-lying mist.
+ float ridge=.08*sin(uv.x*8.+t*.42)+.035*sin(uv.x*17.-t*.35);
+ float veil=1.-smoothstep(-.32,.32,uv.y+ridge+.45-1.9*away);
+ vec3 color=mix(port*.82,openSea,veil);
+ return mix(color,mix(vec3(1.,.92,.8),vec3(.58,.72,1.),moonlight),.58*4.*veil*(1.-veil));
+}
 void main(){
  vec2 crop=min(vec2(1.),vec2(aspect/1.7778,1.7778/aspect))*.91;
  // Tracking shot, panning from the headland towards the setting sun.
@@ -44,14 +63,14 @@ void main(){
  vec3 sky=mix(texture2D(art,p).rgb,texture2D(squall,p).rgb,storm);
  sky+=sea*smoothstep(1.45,2.,wave)*vec3(.37,.27,.16)*sky.r;
  sky+=light()*vec3(.24,.28,.34)*exp(-length((p-vec2(.49,.24))*4.));
- gl_FragColor=vec4(sky,1.);
+ gl_FragColor=vec4(shoreline(sky),1.);
 }`;
 
 const actor =
   common +
   `
 attribute vec3 position;
-uniform float side;
+uniform float side, progress;
 varying float brightness;
 mat2 rot(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
 
@@ -113,14 +132,16 @@ vec3 body(float beat){
 void main(){
  uv=position.xy;
  float beat=t*3.28+1.68+.23*sin(t*3.28+.5)+.25*sin(t*1.64);
- float bank=.059*sin(.93*t)+gust()*.07;
+ // Bank off the roost, level out over the coast, then turn into harbour.
+ float turn=smoothstep(0.,.21,progress)-smoothstep(.79,1.,progress);
+ float bank=.059*sin(.93*t)+gust()*.07+.14*(1.-turn)*sign(progress-.5);
  vec3 p=side==0.?body(beat):wing(beat,bank);
  p.xy-=vec2(.50,.25);
  p.xz=rot(.061*sin(.89*t))*p.xz;
  p.yz=rot(bank)*p.yz;
  p.xy=rot(.045*sin(beat-.4)+.044*sin(.75*t)-.02)*p.xy;
  float focus=1.-p.z*.28;
- float size=min(aspect*.92,.738)*(.937+.066*cos(1.08*t));
+ float size=min(aspect*.92,.738)*(.937+.066*cos(1.08*t))*(.84+.16*turn);
  vec2 anchor=vec2(.51+.022*sin(.83*t),.45+.013*sin(1.76*t)+.013*sin(beat-.6)+.021*gust());
  vec2 xy=p.xy*size/vec2(aspect,1.)+(anchor-.5)*focus;
  gl_Position=vec4(xy*vec2(2.,-2.),-p.z*.38,focus);
@@ -150,6 +171,7 @@ void main(){
  }
  rgb*=mix(vec3(1.),vec3(.67,.83,1.05),storm);
  rgb+=light()*.34*vec3(.67,.86,1.)*tex.rgb;
+ rgb*=mix(vec3(1.),vec3(.64,.72,.93),moonlight);
  gl_FragColor=vec4(rgb,tex.a);
 }`;
 
@@ -175,7 +197,7 @@ uniform sampler2D art;
 uniform float layer;
 void main(){
  vec4 c=texture2D(art,uv);
- c.rgb*=mix(vec3(1.),vec3(.40,.55,.73),storm);
+ c.rgb*=mix(vec3(1.),vec3(.40,.55,.73),max(storm,moonlight));
  float edge=smoothstep(0.,.065,min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y)));
  c.a*=edge*(layer<2.?.74:.48)*(1.-landed);
  gl_FragColor=c;
@@ -249,8 +271,23 @@ export function sky(scene: Scene) {
       { vertexSource, fragmentSource },
       {
         attributes: ["position"],
-        uniforms: ["aspect", "t", "storm", "landed", "side", "layer"],
-        samplers: !texture ? [] : alpha ? ["art"] : ["art", "squall"],
+        uniforms: [
+          "aspect",
+          "t",
+          "storm",
+          "landed",
+          "side",
+          "layer",
+          "progress",
+          "moonlight",
+          "originAspect",
+          "destinationAspect",
+        ],
+        samplers: !texture
+          ? []
+          : alpha
+            ? ["art"]
+            : ["art", "squall", "origin", "destination"],
         needAlphaBlending: alpha,
       },
     );
@@ -279,7 +316,16 @@ export function sky(scene: Scene) {
     layers.push(mesh);
     return material;
   }
-  surface("Sea", panorama, coast, "coast").setTexture("squall", get("monsoon"));
+  const landscape = surface("Sea", panorama, coast, "coast").setTexture(
+    "squall",
+    get("monsoon"),
+  );
+  function setPort(slot: "origin" | "destination", name: string) {
+    const art = get("city/" + name.toLowerCase());
+    landscape.setTexture(slot, art);
+    const { width, height } = art.getSize();
+    landscape.setFloat(slot + "Aspect", height ? width / height : 1.78);
+  }
   function cloud(i: number) {
     surface("Cloud " + i, clouds, haze, "cloud").setFloat("layer", i);
   }
@@ -301,8 +347,17 @@ export function sky(scene: Scene) {
   let weather = 0,
     last = 0,
     previousStorm = 0;
-  return (g: Game, seconds: number | null) => {
+  return (g: Game, seconds: number | null, progress: number) => {
     const visible = seconds !== null;
+    // Warm both textures during the transition from the chart.
+    const f = g.flight;
+    if (f) {
+      setPort("origin", f.from);
+      setPort("destination", f.to);
+    }
+    const night =
+      f?.from === "Colombo" ? 1 - progress : f?.to === "Colombo" ? progress : 0;
+    const moonlight = Math.max(0, (night - 0.74) / 0.26);
     const down = grounded(g);
     const storm = Number(!!g.flight && g.flight.flown === g.flight.stormAt);
     const dt = seconds === null ? 0 : seconds - last;
@@ -325,8 +380,11 @@ export function sky(scene: Scene) {
         (mesh.material as ShaderMaterial)
           .setFloat("aspect", aspect)
           .setFloat("t", seconds)
+          .setFloat("progress", progress)
+          .setFloat("moonlight", moonlight)
           .setFloat("storm", weather)
           .setFloat("landed", Number(down));
     }
+    return weather;
   };
 }

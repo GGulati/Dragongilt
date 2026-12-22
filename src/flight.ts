@@ -19,9 +19,9 @@ function controls(
   const hot = p.hit(action, x - 24, y - 24, 48, 48, () =>
     change(paused ? speed : null),
   );
-  p.ring(x, y, 23, gold, hot ? "#39404b" : ink);
+  p.ring(x, y, 23, gold, paused ? gold : hot ? "#39404b" : ink);
   const c = p.c;
-  c.fillStyle = gold;
+  c.fillStyle = paused ? ink : gold;
   if (paused) {
     c.beginPath();
     c.moveTo(x - 5, y - 9);
@@ -68,6 +68,7 @@ function controls(
 export function flightView(
   p: Paint,
   g: Game,
+  progress: number,
   paused: boolean,
   speed: FlightSpeed,
   change: (speed: FlightSpeed | null) => void,
@@ -88,21 +89,59 @@ export function flightView(
   c.fillRect(0, 0, w, h);
   c.shadowColor = "#0b0c13";
   c.shadowBlur = 6;
-  p.small(date(g), mid, short ? 18 : 36, 13, gold);
+  const routeSpan = Math.min(330, mid - 14);
+  const ry = short ? 26 : 49;
+  const titleSize = Math.min(short ? 22 : 30, routeSpan * 0.12);
+  const rail = routeSpan - titleSize * 5.12 - 15;
+  const marker = mid + (2 * progress - 1) * rail;
+  for (const dir of [-1, 1]) {
+    const edge = mid + dir * routeSpan;
+    p.text(
+      dir < 0 ? f.from : f.to,
+      edge,
+      ry + 1,
+      titleSize,
+      cream,
+      dir < 0 ? "left" : "right",
+      "Cinzel",
+      0.45,
+      600,
+      routeSpan - rail - 22,
+    );
+    p.diamond(mid + dir * rail, ry, 6, gold);
+  }
+  p.line(mid - rail, ry, mid + rail, ry, "#ffdfa483", 2);
+  p.line(mid - rail, ry, marker, ry, gold, 2);
+  const radius = short ? 12 : 15;
+  p.ring(marker, ry, radius, gold, "#102231");
+  p.icon("dragon", marker, ry, radius * 1.42, cream);
+  const storm = f.flown === f.stormAt;
+  const weather = storm ? "Storm" : f.wind;
+  const info =
+    date(g, false) + "   ·   " + weather + (paused ? "   ·   Paused" : "");
   p.text(
-    f.from + "  →  " + f.to,
+    info,
     mid,
-    short ? 45 : 76,
-    short ? 24 : w < 450 ? 32 : 40,
+    ry + (short ? 27 : 36),
+    short ? 15 : 18,
+    storm ? warning : gold,
+    "center",
+    "Assistant",
+    0,
+    600,
   );
   const span = Math.min(156, mid - 22);
-  if (!short) p.pair("Weather", f.wind, mid - span, mid + span, 113, 17);
   const cy = h - (short ? 33 : 54);
   const sy = cy - (short ? 40 : 53);
   const statusY = sy - (short ? 25 : 37);
   const eta = date({ day: arrival - ashore }, false);
   const status = "Day " + (f.flown + 1) + " of " + days;
   const size = short ? 19 : w < 380 ? 22 : 24;
+  if (!short) {
+    const rule = statusY + 19;
+    p.line(mid - span, rule, mid + span, rule, "#efc87988");
+    p.diamond(mid, rule, 5, gold);
+  }
   p.text(status, mid - span, statusY, size, cream, "left");
   p.text(
     "Arrive " + eta,
@@ -123,7 +162,7 @@ export function flightView(
         ? ["Asha is tired", load(g) + " / " + limit + " kg"]
         : ["Crew unfed", "Morale " + g.morale + "%"]
       : ["Storm delay", "1 extra day"];
-    const y = short ? 82 : statusY - 42;
+    const y = short ? 85 : statusY - 42;
     p.frame(mid - span - 10, y - 17, 2 * span + 20, 34, "#101c2def", "#94674d");
     p.pair(cause, effect, mid - span, mid + span, y, 16, warning, warning);
   }
