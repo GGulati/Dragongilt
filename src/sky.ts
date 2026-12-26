@@ -39,7 +39,9 @@ vec3 shoreline(vec3 openSea) {
  float ratio=mix(originAspect,destinationAspect,approach);
  float away=smoothstep(.005,.24,distanceToPort);
  vec2 crop=min(vec2(1.),vec2(aspect/ratio,ratio/aspect))*mix(.79,.99,away);
- vec2 center=vec2(.55-.12*progress,.36+.25*away);
+ // Track to the right during both takeoff and landing.
+ float track=mix(.38+.18*away,.62-.18*away,approach);
+ vec2 center=vec2(track,.36+.25*away);
  vec2 q=uv*crop+(1.-crop)*center;
  vec3 port=approach<.5?texture2D(origin,q).rgb:texture2D(destination,q).rgb;
  // Diffuse gold at the edge of the low-lying mist.
@@ -50,8 +52,8 @@ vec3 shoreline(vec3 openSea) {
 }
 void main(){
  vec2 crop=min(vec2(1.),vec2(aspect/1.7778,1.7778/aspect))*.91;
- // Tracking shot, panning from the headland towards the setting sun.
- float pan=.317-.135*sin(t*.13-.20)+headwind*.018*sin(t*3.1);
+ // Increasing the sample coordinate carries the coastline to the left.
+ float pan=.21+.34*progress+headwind*.004*sin(t*3.1);
  vec2 center=mix(vec2(pan,.35),vec2(.96,.58),landed);
  vec2 d=(uv-.5)*crop;
  float roll=.009*sin(t*.97)+.023*gust();
@@ -148,10 +150,16 @@ void main(){
  p.xy-=vec2(.50,.25);
  p.xz=rot(.061*sin(.89*t))*p.xz;
  p.yz=rot(bank)*p.yz;
- p.xy=rot(.045*sin(beat-.4)+.044*sin(.75*t)-.02)*p.xy;
+ // Level the muzzle in cruise, pitch up off the roost and settle on approach.
+ float climb=.09*(1.-smoothstep(0.,.21,progress))-.10*smoothstep(.79,1.,progress);
+ p.xy=rot(.105+climb+.045*sin(beat-.4)+.044*sin(.75*t))*p.xy;
+ // The rig runs from nose to tail in +x. Turn the whole posed dragon
+ // towards the destination, keeping skin, eyes and wing roots attached.
+ p.x=-p.x;
  float focus=1.-p.z*.28;
  float size=min(aspect*.92,.738)*(.937+.066*cos(1.08*t))*(.84+.16*turn);
- vec2 anchor=vec2(.51+.022*sin(.83*t),.45+.013*sin(1.76*t)+.013*sin(beat-.6)+.021*gust());
+ float lead=mix(.035,.105,smoothstep(.55,1.5,aspect));
+ vec2 anchor=vec2(.48+lead*(progress-.5)+.014*sin(.83*t),.45+.013*sin(1.76*t)+.013*sin(beat-.6)+.021*gust());
  vec2 xy=p.xy*size/vec2(aspect,1.)+(anchor-.5)*focus;
  gl_Position=vec4(xy*vec2(2.,-2.),-p.z*.38,focus);
 }`;
@@ -194,7 +202,7 @@ void main(){
  float nearLayer=step(2.,layer);
  float width=1.06+nearLayer*.45-.35*mod(layer,2.);
  float phase=fract(.36+layer*.37+t*(.106+.067*layer));
- float x=phase*(aspect+width)-width;
+ float x=aspect-phase*(aspect+width);
  float y=.505+.16*mod(layer,2.)+.066*nearLayer-.105*phase;
  vec2 p=vec2((x+uv.x*width)/aspect,y+uv.y*width/3.);
  gl_Position=vec4(p*vec2(2.,-2.)+vec2(-1.,1.),.8-nearLayer*1.6,1.);
@@ -225,9 +233,9 @@ void main(){
  float depth=fract(sin(id*7.13)*417.31);
  float speed=.64+depth*.84;
  float y=fract(sin(id*2.24)*538.34+t*speed)*1.1-.05;
- float x=fract(sin(id*3.73)*821.59+y*.52/(aspect+.12))*(aspect+.12)-.06;
+ float x=fract(sin(id*3.73)*821.59-y*.52/(aspect+.12))*(aspect+.12)-.06;
  float len=(uv.y-.5)*(.014+.03*depth);
- vec2 point=vec2((x+len*.52+(uv.x-.5)*.003*speed)/aspect,y+len);
+ vec2 point=vec2((x-len*.52+(uv.x-.5)*.003*speed)/aspect,y+len);
  opacity=storm*(.12+.32*depth);
  gl_Position=vec4(point*vec2(2.,-2.)+vec2(-1.,1.),-.85,1.);
 }`;
