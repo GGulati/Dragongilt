@@ -100,6 +100,8 @@ npm run dev
 
 The site uses TypeScript, Babylon.js and Babylon GUI. The city uses illustrated landmarks, HTML controls and a canvas for weather and harbour activity. Rooms and travel controls draw into a single engine texture on demand. In flight, Asha and the rider use a painted relief with separate articulated wing meshes. Flight geometry loads when the Atlas opens or a saved flight resumes. The simulation in `src/game.ts`, `src/weather.ts`, `src/world.ts`, `src/economy.ts` and `src/crew.ts` has no rendering dependencies. Forecasts are deterministic by route and day. The saved flight includes the storm outcome, elapsed days and food cost.
 
+Use the port portraits in `public/` and the tavern paintings as references for new art. Keep the light ink lines, translucent watercolour washes and paper highlights. Leave birds out of the paintings. The gulls and courier dragons move independently in `src/city/life.ts`. When adding a harbour, check the landmark positions in both the wide and tall paintings against `src/city/index.ts`.
+
 Define stories in `src/questData.ts`. The board in `src/jobs.ts` generates postings from the city, day and saved counters. Its rewards account for forecast duration, storm risk, weight, value and potential trading margin. `src/freight.ts` tracks reserved lots and refundable deposits separately from the cost of personal inventory.
 
 A tavern job has one milestone. Stories can link several by ID, starting with the first in the list. Each milestone has an arrival, choice or delivery objective and can specify a deadline, rewards, consequences and a next milestone. Choice options can direct the player to different milestones. A successor quest declares its prerequisites and waits for the player to accept it.

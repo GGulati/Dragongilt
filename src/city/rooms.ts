@@ -11,7 +11,6 @@ const portraits: Record<Port, Rooms> = {
     Bank: ["bank", 0.21, 0.31],
     Court: ["court", 0.2, 0.28],
     Warehouse: ["warehouse", 0.13, 0.32],
-    Dragon: ["courier", 0.38, 0.29],
   },
   Goa: {
     Court: ["goa-court", 0.22, 0.16],
@@ -41,8 +40,9 @@ export function interiors(ui: Interface) {
   return (p: Paint, view: View) => {
     const { w, h, c } = p;
     const port = ui.game.port.toLowerCase();
-    // Keep the local skyline behind Asha in the southern ports.
-    const localDragon = port !== "bombay" && view === "Dragon";
+    // The original port watercolours put Asha on the right. Mirror them
+    // so she faces the conversation and the local skyline stays in view.
+    const dragon = view === "Dragon";
     const subject = portraits[ui.game.port][view];
     const [name, fx, fy] =
       view === "Cargo"
@@ -50,10 +50,10 @@ export function interiors(ui: Interface) {
         : view === "Journal" || view === "Atlas"
           ? ["desk", 0.22, 0.5]
           : (subject ?? [port, 0.35, 0.3]);
-    const art = image(localDragon ? port : "city/" + name);
+    const art = image(dragon ? port : "city/" + name);
     if (!art.naturalWidth) return;
     const market = view === "Market";
-    const above = (subject || localDragon) && w < (market ? 900 : 850) && h > w;
+    const above = (subject || dragon) && w < (market ? 900 : 850) && h > w;
     const roomHeight = above
       ? Math.max(0, market ? Math.min(180, (h - 525) * 0.54) : (h - 466) * 0.84)
       : h;
@@ -64,18 +64,18 @@ export function interiors(ui: Interface) {
     const width = (height * art.naturalWidth) / art.naturalHeight;
     const x = Math.max(
       w - width,
-      Math.min(0, w * (above ? 0.4 : 0.2) - (localDragon ? 0.39 : fx) * width),
+      Math.min(0, w * (above ? 0.4 : 0.2) - (dragon ? 0.39 : fx) * width),
     );
     const y = Math.max(
       roomHeight - height,
       Math.min(
         0,
-        roomHeight * (above ? 0.43 : 0.32) - (localDragon ? 0.24 : fy) * height,
+        roomHeight * (above ? 0.43 : 0.32) - (dragon ? 0.24 : fy) * height,
       ),
     );
     c.fillStyle = "#131a27";
     c.fillRect(0, 0, w, h);
-    if (localDragon) {
+    if (dragon) {
       c.save();
       c.translate(x + width, y);
       c.scale(-1, 1);

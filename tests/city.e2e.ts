@@ -79,8 +79,10 @@ test("painted city, trading rooms and the flight chart beside Asha", async ({
   await settle();
   await page.touchscreen.tap(365, 254); // Ships are scenery.
   await view("Harbor");
+  const portrait = page.waitForResponse("**/Dragongilt/bombay.webp");
   await page.touchscreen.tap(238, 646); // Asha
   await view("Dragon");
+  expect((await portrait).ok()).toBe(true);
   await back();
   await settle();
   await page.touchscreen.tap(83, 768); // the chart
