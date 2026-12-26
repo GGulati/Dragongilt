@@ -230,7 +230,6 @@ export class Interface extends Control {
           },
         );
     } else if (this.view === "Atlas") {
-      this.cityRoom(p, this.view);
       atlas(
         p,
         this.atlasArt,

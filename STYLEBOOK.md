@@ -59,11 +59,11 @@ Pair icons with plain labels for actions. Show the silver rupee coin after amoun
 
 ## Trade Atlas
 
-Imagine the hand-coloured eighteenth-century chart a nobleman might give his son for a first voyage. Put the craftsmanship in the cartouche, compass rose, ships and fine coastal hatching. **Keep the map borderless.** Let the sea and land run to the edge.
+Imagine the hand-coloured eighteenth-century chart a nobleman might give his son for a first voyage. Use quiet hand lettering, pale blue washes, a small ink compass and a few painted ships. Leave open water around the ports. **Keep the map borderless.** Set the title directly on the page, without a crown, dragons or gilded frame. Put the travel details on warm paper with a single teal action.
 
 Paint the title, rivers, city names and landmarks into the illustration. Draw changing information separately. Use a red route, a crimson dragon seal for story quests and a teal journal seal for regular jobs. Distinguish them by shape as well as colour.
 
-Use the same [chart projection](src/chart.ts) for the Atlas and Tavern previews. Keep harbour pins, printed names and touch targets aligned on tall, square and wide screens, including after the route panel opens.
+Use the same [chart projection](src/chart.ts) for the Atlas and Tavern previews. Keep harbour pins, printed names and touch targets aligned on [tall](public/atlas-tall.webp), [square](public/atlas-square.webp) and [wide](public/atlas-wide.webp) screens, including after the route panel opens.
 
 ## Voice and information
 

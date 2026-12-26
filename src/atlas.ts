@@ -1,6 +1,6 @@
-import { openChart, type AtlasArt } from "./chart";
+import { openChart, paper, type AtlasArt } from "./chart";
 import { questMarkers } from "./quests";
-import { Paint, cream, gold } from "./paint";
+import { Paint, cream } from "./paint";
 import {
   ports,
   date,
@@ -12,11 +12,10 @@ import {
   type Game,
   type Port,
 } from "./game";
-const navy = "#142e45",
-  claret = "#85291e",
-  brass = "#996128",
-  parchment = "#fff1cc",
-  pine = "#185340";
+const navy = "#223f49",
+  claret = "#963f32",
+  sepia = "#715038",
+  pine = "#195b56";
 const markers = [
   { kind: "story", icon: "dragon", color: "#822740", label: "Story quest" },
   { kind: "job", icon: "journal", color: "#105553", label: "Active job" },
@@ -46,8 +45,8 @@ export function atlas(
       : 84;
   const bar = selected ? plan : legend;
   const mid = w / 2;
-  c.fillStyle = "#130b0870";
-  c.fillRect(0, 0, w, h);
+  c.fillStyle = paper;
+  c.fillRect(0, h - bar, w, bar);
   drawMap(p, art, g.port, selected, {
     game: g,
     choose,
@@ -57,14 +56,9 @@ export function atlas(
   const closeX = w - 28,
     closeY = 30;
   const hot = p.hit("Back", w - 56, 0, 56, 58, close);
-  p.ring(closeX, closeY, 17, gold, hot ? claret : navy);
-  p.icon("close", closeX, closeY, 20, cream);
+  p.ring(closeX, closeY, 18, "transparent", hot ? navy : "#fffaf0dc");
+  p.icon("close", closeX, closeY, 22, hot ? cream : navy);
   const panelTop = h - bar;
-  const shade = c.createLinearGradient(0, panelTop, 0, h);
-  shade.addColorStop(0, "#150d0bb0");
-  shade.addColorStop(1, "#140906ec");
-  c.fillStyle = shade;
-  c.fillRect(0, panelTop, w, bar);
   if (!selected) {
     const prompt = panelTop + (short ? 16 : bar * 0.29);
     p.text(
@@ -72,7 +66,7 @@ export function atlas(
       mid,
       prompt,
       short ? 21 : narrow ? 25 : 28,
-      cream,
+      navy,
       "center",
       "EB Garamond",
       0,
@@ -81,28 +75,16 @@ export function atlas(
     const when = g.port + "   ·   " + date(g);
     const oneLine = w >= 550;
     const base = panelTop + (short ? 43 : bar * 0.74);
-    if (oneLine) p.text(when, mid - 37, base, 16, gold, "right");
-    else p.text(when, mid, panelTop + bar * 0.54, 15, gold);
+    if (oneLine) p.text(when, mid - 37, base, 16, sepia, "right");
+    else p.text(when, mid, panelTop + bar * 0.54, 15, sepia);
     markers.forEach(({ icon, color, label }, i) => {
       const x = mid + (oneLine ? 0 : -106) + i * 120,
         y = oneLine ? base : panelTop + bar * 0.8;
       badge(p, x, y, icon, color);
-      p.text(label, x + 17, y, 16, cream, "left");
+      p.text(label, x + 17, y, 16, navy, "left");
     });
     return;
   }
-  const panel = Math.min(792, w - 24);
-  const edge = mid - panel / 2;
-  p.frame(edge, panelTop + 3, panel, bar - 8, parchment, brass, 7);
-  p.frame(
-    edge + 4,
-    panelTop + 7,
-    panel - 8,
-    bar - 16,
-    "transparent",
-    "#ad77408c",
-    4,
-  );
   const trip = route(g, selected);
   const { days, cost, space, crew, dragon, kg, wind } = trip;
   const left = narrow ? 25 : Math.max(26, w / 2 - 365);
@@ -149,7 +131,7 @@ export function atlas(
   for (const [j, i] of [grain, goats].entries()) {
     const px = left + j * col + j * 10,
       ok = g.cargo[i] >= days;
-    p.icon(i === grain ? "Grain" : "Goats", px + 9, sy, 18, brass);
+    p.icon(i === grain ? "Grain" : "Goats", px + 9, sy, 18, sepia);
     p.text(
       i === grain ? "Grain" : "Goats",
       px + 22,
@@ -200,11 +182,21 @@ export function atlas(
     act = () => buy(selected);
   }
   const hotAction = p.hit(label, bx, by, bw, 44, act);
-  p.frame(bx, by, bw, 44, hotAction ? claret : navy, brass, 7);
-  p.frame(bx + 4, by + 4, bw - 8, 36, "transparent", gold, 4);
-  if (!price) p.small(label, bx + bw / 2, by + 22, 15, cream);
+  const fill = hotAction ? navy : pine;
+  p.frame(bx, by, bw, 44, fill, fill, 6);
+  if (!price) p.text(label, bx + bw / 2, by + 22, 19, cream);
   if (price)
-    p.pair(label, price, bx + 14, bx + bw - 14, by + 22, 16, cream, gold, 0.65);
+    p.pair(
+      label,
+      price,
+      bx + 14,
+      bx + bw - 14,
+      by + 22,
+      16,
+      cream,
+      cream,
+      0.65,
+    );
 }
 
 // Both views use the port locations printed on the selected plate.
@@ -295,15 +287,15 @@ export function drawMap(
         if (!current) picker.choose(port);
       });
     const r = picker ? (compact ? 5 : 7) : 4;
-    c.save();
-    c.shadowColor = "#47240b99";
-    c.shadowBlur = 4;
-    c.shadowOffsetY = 2;
-    if (on || hot) p.ring(x, y, r + 4, claret, "#ffeec0a8");
-    p.ring(x, y, r + 1, "#512f12", gold);
-    c.restore();
-    p.ring(x, y, r - 1, "#ae772e", current ? claret : on || hot ? navy : cream);
-    p.diamond(x, y, r * 0.75, current || on || hot ? gold : claret);
+    if (on || hot) p.ring(x, y, r + 4, claret, "#fff8efba");
+    p.ring(x, y, r + 1, paper, paper);
+    p.ring(
+      x,
+      y,
+      r - 1,
+      current ? claret : navy,
+      current ? claret : on || hot ? navy : paper,
+    );
     if (!picker) continue;
     const days = route(picker.game, port).days;
     const text = current
@@ -314,8 +306,8 @@ export function drawMap(
       c.translate(nameX, below);
       c.scale(current ? size * 3.6 : size * 2.4, size * 0.94);
       const wash = c.createRadialGradient(0, 0, 0.5, 0, 0, 1);
-      wash.addColorStop(0, "#ffefcffa");
-      wash.addColorStop(1, "#ffe9af00");
+      wash.addColorStop(0, paper + "ed");
+      wash.addColorStop(1, paper + "00");
       c.fillStyle = wash;
       c.fillRect(-1, -1, 2, 2);
       c.restore();
@@ -347,6 +339,6 @@ function badge(
   icon: (typeof markers)[number]["icon"],
   color: string,
 ) {
-  p.ring(x, y, 11, gold, color);
-  p.icon(icon, x, y, 16, icon === "dragon" ? gold : "#bdf1e1");
+  p.ring(x, y, 11, paper, color);
+  p.icon(icon, x, y, 16, cream);
 }

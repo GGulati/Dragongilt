@@ -1047,7 +1047,7 @@ for (const [width, height, name, x, y, destination] of [
   [768, 1024, "square", 371, 683, "Colombo"],
   [1366, 768, "wide", 685, 265, "Goa"],
 ] as const) {
-  test(`engraved port names select the right destination on the ${name} Atlas plate`, async ({
+  test(`painted port names select the right destination on the ${name} Atlas plate`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height });
