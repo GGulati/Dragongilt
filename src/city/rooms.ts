@@ -47,7 +47,7 @@ export function interiors(ui: Interface) {
     const [name, fx, fy] =
       view === "Cargo"
         ? ["hold", 0.22, 0.54]
-        : view === "Journal"
+        : view === "Journal" || view === "Atlas"
           ? ["desk", 0.22, 0.5]
           : (subject ?? [port, 0.35, 0.3]);
     const art = image(localDragon ? port : "city/" + name);

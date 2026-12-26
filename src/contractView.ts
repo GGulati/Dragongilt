@@ -1,3 +1,4 @@
+import type { AtlasArt } from "./chart";
 import { drawSeal, type Stamp } from "./seal";
 import { drawMap } from "./atlas";
 import {
@@ -489,7 +490,7 @@ function documentView(
 function chart(
   p: Paint,
   g: Game,
-  wash: HTMLImageElement,
+  atlasArt: AtlasArt,
   a: Commission,
   top: number,
   back: () => void,
@@ -515,7 +516,7 @@ function chart(
   const mapH = mh - (split ? 55 : 19);
   c.rect(0, 0, mw, mapH);
   c.clip();
-  drawMap(new Paint(c, mw, mapH, ""), wash, g.port, a.to, 24, 22);
+  drawMap(new Paint(c, mw, mapH, ""), atlasArt, g.port, a.to);
   c.restore();
   if (split) p.line(mw, top, mw, h, gold);
   else p.line(0, y, w, y, gold);
@@ -709,7 +710,7 @@ export function contractView(
   p: Paint,
   g: Game,
   art: HTMLImageElement,
-  wash: HTMLImageElement,
+  atlasArt: AtlasArt,
   offer: Offer,
   back: () => void,
   inspect: (t: Topic) => void,
@@ -718,7 +719,7 @@ export function contractView(
   const { c, w, h } = p,
     top = h < 600 ? 54 : 70;
   const a = commission(g, offer.job);
-  if (offer.topic === "route") chart(p, g, wash, a, top, back);
+  if (offer.topic === "route") chart(p, g, atlasArt, a, top, back);
   else {
     if (art.naturalWidth) {
       const scale = Math.max(w / art.naturalWidth, h / art.naturalHeight);
@@ -736,7 +737,7 @@ export function contractView(
     else
       documentView(
         p,
-        wash,
+        atlasArt.image("wash"),
         a,
         top,
         inspect,

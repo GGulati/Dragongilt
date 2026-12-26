@@ -1,6 +1,6 @@
-import { geography, ornament, type Engravings } from "./chart";
+import { openChart, type AtlasArt } from "./chart";
 import { questMarkers } from "./quests";
-import { Paint, cream, gold, ink } from "./paint";
+import { Paint, cream, gold } from "./paint";
 import {
   ports,
   date,
@@ -21,15 +21,9 @@ const markers = [
   { kind: "story", icon: "dragon", color: "#822740", label: "Story quest" },
   { kind: "job", icon: "journal", color: "#105553", label: "Active job" },
 ] as const;
-const coords = {
-  Bombay: [72.88, 19.08],
-  Goa: [73.82, 15.49],
-  Colombo: [79.86, 6.93],
-};
 export function atlas(
   p: Paint,
-  wash: HTMLImageElement,
-  art: Engravings,
+  art: AtlasArt,
   g: Game,
   selected: Port | null,
   choose: (port: Port) => void,
@@ -39,80 +33,76 @@ export function atlas(
   work: (port: Port) => void,
   market: () => void,
 ) {
-  const { w, h } = p;
+  const { w, h, c } = p;
   const short = h < 510,
-    narrow = w < 580,
-    bar = selected
-      ? narrow
-        ? short
-          ? 166
-          : 188
-        : 132
-      : narrow
-        ? 148
-        : short
-          ? 89
-          : 120,
-    top = short ? 56 : 82;
-  drawMap(p, wash, g.port, selected, top, bar, { game: g, choose, art });
+    narrow = w < 580;
+  const plan = narrow ? (short ? 166 : 188) : 132;
+  const legend = short
+    ? w < 550
+      ? 82
+      : 62
+    : narrow
+      ? Math.min(133, h * 0.16)
+      : 84;
+  const bar = selected ? plan : legend;
   const mid = w / 2;
-  const closeX = w - 36,
-    closeY = short ? 34 : 38;
-  const hot = p.hit("Back", w - 62, 6, 58, Math.max(56, top - 6), close);
-  p.ring(closeX, closeY, 18, navy, gold);
-  p.ring(closeX, closeY, 15, gold, hot ? claret : navy);
+  c.fillStyle = "#130b0870";
+  c.fillRect(0, 0, w, h);
+  drawMap(p, art, g.port, selected, {
+    game: g,
+    choose,
+    height: h - bar,
+    pageHeight: h - (plan + legend) / 2,
+  });
+  const closeX = w - 28,
+    closeY = 30;
+  const hot = p.hit("Back", w - 56, 0, 56, 58, close);
+  p.ring(closeX, closeY, 17, gold, hot ? claret : navy);
   p.icon("close", closeX, closeY, 20, cream);
+  const panelTop = h - bar;
+  const shade = c.createLinearGradient(0, panelTop, 0, h);
+  shade.addColorStop(0, "#150d0bb0");
+  shade.addColorStop(1, "#140906ec");
+  c.fillStyle = shade;
+  c.fillRect(0, panelTop, w, bar);
   if (!selected) {
-    const prompt = h - bar / 2 - (short ? 9 : 4);
-    const width = Math.min(w - 52, 382);
-    const c = p.c;
-    c.save();
-    c.translate(mid, prompt + 7);
-    c.scale(width * 0.65, short ? 46 : 76);
-    const glow = c.createRadialGradient(0, 0, 0.22, 0, 0, 1);
-    glow.addColorStop(0, "#fff1cfe6");
-    glow.addColorStop(1, "#fff1cf00");
-    c.fillStyle = glow;
-    c.fillRect(-1, -1, 2, 2);
-    c.restore();
+    const prompt = panelTop + (short ? 16 : bar * 0.29);
     p.text(
       "Choose a destination",
       mid,
       prompt,
-      short ? 22 : narrow ? 26 : 30,
-      navy,
+      short ? 21 : narrow ? 25 : 28,
+      cream,
       "center",
       "EB Garamond",
       0,
       "italic",
-      width - 4,
     );
-    const span = Math.min(width / 2 - 9, 148);
-    if (!short)
-      for (const dir of [-1, 1]) {
-        p.line(
-          mid + dir * 6,
-          prompt - 25,
-          mid + dir * span,
-          prompt - 25,
-          brass,
-        );
-        p.diamond(mid + dir * span, prompt - 25, 4, brass);
-      }
-    if (!short) p.diamond(mid, prompt - 25, 7, brass);
+    const when = g.port + "   ·   " + date(g);
+    const oneLine = w >= 550;
+    const base = panelTop + (short ? 43 : bar * 0.74);
+    if (oneLine) p.text(when, mid - 37, base, 16, gold, "right");
+    else p.text(when, mid, panelTop + bar * 0.54, 15, gold);
     markers.forEach(({ icon, color, label }, i) => {
-      const x = mid - 106 + i * 124,
-        y = prompt + (short ? 23 : 31);
+      const x = mid + (oneLine ? 0 : -106) + i * 120,
+        y = oneLine ? base : panelTop + bar * 0.8;
       badge(p, x, y, icon, color);
-      p.text(label, x + 16, y, 16, navy, "left", "EB Garamond", 0, 500);
+      p.text(label, x + 17, y, 16, cream, "left");
     });
     return;
   }
   const panel = Math.min(792, w - 24);
   const edge = mid - panel / 2;
-  p.frame(edge, h - bar, panel, bar - 5, navy, brass, 9);
-  p.frame(edge + 3, h - bar + 3, panel - 6, bar - 11, parchment, gold, 7);
-  p.diamond(mid, h - bar + 2, 8, brass);
+  p.frame(edge, panelTop + 3, panel, bar - 8, parchment, brass, 7);
+  p.frame(
+    edge + 4,
+    panelTop + 7,
+    panel - 8,
+    bar - 16,
+    "transparent",
+    "#ad77408c",
+    4,
+  );
   const trip = route(g, selected);
   const { days, cost, space, crew, dragon, kg, wind } = trip;
   const left = narrow ? 25 : Math.max(26, w / 2 - 365);
@@ -217,174 +207,138 @@ export function atlas(
     p.pair(label, price, bx + 14, bx + bw - 14, by + 22, 16, cream, gold, 0.65);
 }
 
-// Contract previews share the Atlas projection and coastline. Only the
-// navigable Atlas supplies a destination picker and registers port hits.
+// Both views use the port locations printed on the selected plate.
+// The contract preview is read-only and has no destination hit targets.
 export function drawMap(
   p: Paint,
-  wash: HTMLImageElement,
+  art: AtlasArt,
   from: Port,
   selected: Port | null,
-  top = 0,
-  bar = 0,
-  picker?: { game: Game; choose: (port: Port) => void; art: Engravings },
+  picker?: {
+    game: Game;
+    choose: (port: Port) => void;
+    height: number;
+    pageHeight: number;
+  },
 ) {
-  const choose = picker?.choose;
-  const { c, w, h } = p;
-  const s = Math.min((h - bar - top) / 16.5, w / 15);
-  const x = (lng: number) => w * 0.49 + (lng - 76) * s,
-    y = (lat: number) => top + (h - bar - top) * 0.5 + (13 - lat) * s;
-  const pos = (port: Port) => [x(coords[port][0]), y(coords[port][1])] as const;
-  c.save();
-  geography(p, wash, { x, y, s });
-  if (picker)
-    ornament(
-      p,
-      { x, y, s },
-      picker.art,
-      from + "   ·   " + date(picker.game),
-      bar,
-    );
+  const chart = openChart(p, art, picker?.height ?? p.h, picker?.pageHeight);
+  const { c } = p;
   if (selected) {
-    const [a, b] = pos(from),
-      [d, e] = pos(selected);
+    const a = chart.port(from),
+      b = chart.port(selected);
+    const bend = Math.min(Math.abs(b.y - a.y) * 0.35, chart.scale * 91);
+    const mx = (a.x + b.x) / 2,
+      my = (a.y + b.y) / 2;
+    c.save();
     c.beginPath();
-    c.moveTo(a, b);
-    const bend = s * (choose ? 1.6 : Math.abs(b - e) > s * 6 ? 6 : 2.7);
-    c.quadraticCurveTo((a + d) / 2 - bend, (b + e) / 2, d, e);
-    c.strokeStyle = "#fff5c9df";
-    c.lineWidth = 6;
+    c.moveTo(a.x, a.y);
+    c.quadraticCurveTo(mx - bend, my, b.x, b.y);
+    c.lineCap = "round";
+    c.strokeStyle = "#fff1cbcf";
+    c.lineWidth = 4.5;
     c.stroke();
     c.strokeStyle = claret;
-    c.lineWidth = 3;
-    c.setLineDash([6, 6]);
+    c.lineWidth = 2.8;
+    c.setLineDash([3, 6]);
     c.stroke();
     c.setLineDash([]);
-    if (!choose || s > 18) {
-      c.save();
-      c.translate((a + d - bend) / 2, (b + e) / 2);
-      c.rotate(Math.atan2(e - b, d - a));
-      const marker = new Path2D("M10 0L-8 7L-4 0L-8 -7Z");
+    if (Math.abs(a.y - b.y) > 54) {
+      c.translate(mx - bend / 2, my);
+      c.rotate(Math.atan2(b.y - a.y, b.x - a.x));
+      const arrow = new Path2D("M9 0L-7 6L-4 0L-7 -6Z");
       c.fillStyle = claret;
       c.strokeStyle = cream;
-      c.lineWidth = 1;
-      c.fill(marker);
-      c.stroke(marker);
-      c.restore();
+      c.lineWidth = 1.4;
+      c.fill(arrow);
+      c.stroke(arrow);
     }
+    c.restore();
   }
+  // Divide the space between the northern harbours on short landscape pages.
+  const split = (chart.port("Bombay").nameY + chart.port("Goa").nameY) / 2;
   for (const port of ports) {
-    const [px, py] = pos(port);
+    const { x, y, nameX, nameY } = chart.port(port);
     const current = port === from,
       on = port === selected;
-    const left = port === "Colombo";
-    if (!picker) {
-      const xx = left ? px - 66 : px + 66;
-      if (!current && !on) {
-        p.ring(px, py, 4, "#664527", cream);
-        if (h > 270) p.text(port, xx, py + 1, 17, navy);
-        continue;
-      }
-      p.ring(px, py, 10, cream, current ? "#832d26" : gold);
-      p.diamond(px, py, 7, on ? ink : cream);
-      p.frame(xx - 49, py - 15, 98, 30, on ? "#872f1e" : "#083439", gold, 4);
-      p.text(port, xx, py + 1, 18);
-      continue;
-    }
-    const quests = questMarkers(picker.game, port);
-    const badges = markers.filter(({ kind }) => quests[kind]);
-    // A gilded stud sits on the true bearing of each port. Put its silk
-    // ribbon on the side with room, away from the neighbouring harbour.
-    const compact = s < 17;
-    const r = compact ? 10 : Math.min(15, s * 0.53);
-    const height = compact ? 31 : 47;
-    const width = (compact ? 91 : 113) + badges.length * 25;
-    // Separate the northern labels on shallow screens without moving
-    // the studs or routes away from the actual port positions.
-    const gap = (coords.Bombay[1] - coords.Goa[1]) * s;
-    const shift = Math.max(0, (44 - gap) / 2);
-    const ribbonY = py + (left ? 0 : port === "Bombay" ? -shift : shift);
-    const start = left ? px - width : px;
-    const hot = p.hit(
-      port,
-      Math.min(start, px - r) - 5,
-      ribbonY - Math.max(22, height / 2),
-      width + r + 10,
-      Math.max(44, height),
-      () => {
-        if (!current) picker.choose(port);
-      },
+    if (!picker && !on && !current) continue;
+    const compact = chart.scale < 0.52;
+    const size = Math.max(13, Math.min(18, chart.scale * 18));
+    const below = nameY + Math.max(16, chart.scale * 20);
+    const half = Math.max(40, chart.scale * 54);
+    const left = Math.min(x - 19, nameX - half);
+    const quests = picker && questMarkers(picker.game, port);
+    const seals = markers.filter((m) => quests?.[m.kind]);
+    const sealX =
+      nameX +
+      (compact
+        ? -11.5 * (seals.length - 1)
+        : (current ? size * 2.65 : size * 1.55) + 13);
+    const right = Math.max(
+      x + 38,
+      nameX + half,
+      seals.length ? sealX + (seals.length - 1) * 23 + 12 : 0,
     );
-    const dark = current || on || hot;
-    const fill = current ? claret : dark ? navy : parchment;
-    const border = dark ? gold : brass;
-    c.save();
-    c.shadowColor = "#47210674";
-    c.shadowBlur = 5;
-    c.shadowOffsetY = 3;
-    p.frame(start, ribbonY - height / 2, width, height, fill, "#51341f", 6);
-    c.restore();
-    p.frame(
-      start + 3,
-      ribbonY - height / 2 + 3,
-      width - 6,
-      height - 6,
-      "transparent",
-      border,
-      4,
-    );
-    const label = start + (width - badges.length * 25) / 2 + (left ? -7 : 7);
-    p.text(
-      port,
-      label,
-      ribbonY - (compact ? -1 : 7),
-      compact ? 17 : 22,
-      dark ? cream : navy,
-      "center",
-      "EB Garamond",
-      0,
-      500,
-    );
-    if (!compact) {
-      const days = route(picker.game, port).days;
-      p.text(
-        current ? "You are here" : days + (days === 1 ? " day" : " days"),
-        label,
-        ribbonY + 11,
-        13,
-        dark ? gold : claret,
-        "center",
-        "Assistant",
-        0,
-        600,
-      );
-    }
-    badges.forEach(({ icon, color }, i) =>
-      badge(
-        p,
-        start + width - (left ? r + 14 : 18) - (badges.length - i - 1) * 25,
-        ribbonY,
-        icon,
-        color,
+    const top = Math.max(
+      port === "Goa" ? split : 0,
+      Math.min(
+        y - Math.max(20, chart.scale * 46),
+        nameY - Math.max(20, chart.scale * 29),
       ),
     );
-    const metal = c.createLinearGradient(px - r, py - r, px + r, py + r);
-    ["#5d351b", "#ffe19a", "#a96328", "#fff2ae", "#713c17"].forEach((v, i) =>
-      metal.addColorStop(i / 4, v),
+    const bottom = Math.min(
+      port === "Bombay" ? split : p.h,
+      Math.max(y + 27, below + Math.max(22, chart.scale * 30)),
     );
-    if (on || hot) p.ring(px, py, r + 4, claret);
-    p.ring(px, py, r + 1, "#453021", brass);
-    c.fillStyle = metal;
-    c.fill();
-    p.ring(
-      px,
-      py,
-      r * 0.71,
-      "#60391a",
-      current ? claret : on ? navy : "#fff4c9",
-    );
-    p.diamond(px, py, r * 0.62, current || on ? gold : claret);
+    const hot =
+      picker &&
+      p.hit(port, left, top, right - left, bottom - top, () => {
+        if (!current) picker.choose(port);
+      });
+    const r = picker ? (compact ? 5 : 7) : 4;
+    c.save();
+    c.shadowColor = "#47240b99";
+    c.shadowBlur = 4;
+    c.shadowOffsetY = 2;
+    if (on || hot) p.ring(x, y, r + 4, claret, "#ffeec0a8");
+    p.ring(x, y, r + 1, "#512f12", gold);
+    c.restore();
+    p.ring(x, y, r - 1, "#ae772e", current ? claret : on || hot ? navy : cream);
+    p.diamond(x, y, r * 0.75, current || on || hot ? gold : claret);
+    if (!picker) continue;
+    const days = route(picker.game, port).days;
+    const text = current
+      ? "You are here"
+      : days + (days === 1 ? " day" : " days");
+    if (!compact) {
+      c.save();
+      c.translate(nameX, below);
+      c.scale(current ? size * 3.6 : size * 2.4, size * 0.94);
+      const wash = c.createRadialGradient(0, 0, 0.5, 0, 0, 1);
+      wash.addColorStop(0, "#ffefcffa");
+      wash.addColorStop(1, "#ffe9af00");
+      c.fillStyle = wash;
+      c.fillRect(-1, -1, 2, 2);
+      c.restore();
+      c.save();
+      c.shadowColor = "#fff1ca";
+      c.shadowBlur = 3;
+      p.text(
+        text,
+        nameX,
+        below,
+        size,
+        hot || on ? navy : claret,
+        "center",
+        "EB Garamond",
+        0,
+        "italic",
+      );
+      c.restore();
+    }
+    seals.forEach(({ icon, color }, i) => {
+      badge(p, sealX + i * 23, below, icon, color);
+    });
   }
-  c.restore();
 }
 function badge(
   p: Paint,

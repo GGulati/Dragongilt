@@ -14,6 +14,7 @@ import type { Cue } from "./audio";
 import { Control } from "@babylonjs/gui/2D/controls/control";
 import { GoodsArt, Paint, gold, cream, type Hit } from "./paint";
 import { atlas } from "./atlas";
+import { AtlasArt } from "./chart";
 import {
   type Game,
   type Port,
@@ -55,8 +56,7 @@ export class Interface extends Control {
   private commerce = new Commerce();
   private dragonTalk = new DragonTalk();
   private journal = new Journal();
-  private atlasArt = new Image();
-  private engravings = { title: new Image(), figures: new Image() };
+  private atlasArt = new AtlasArt(() => this.redraw());
   get flightTime() {
     return this.view === "Flight" ? (this.game.still ? 0 : this.elapsed) : null;
   }
@@ -187,20 +187,8 @@ export class Interface extends Control {
     }
     this.market.reset();
     this.hover = "";
-    if (view === "Atlas") {
-      this.destination = null;
-      for (const [name, image] of Object.entries(this.engravings)) {
-        if (image.src) continue;
-        image.onload = () => this.redraw();
-        image.src = "./atlas-" + name + ".webp";
-      }
-    }
-    if (view === "Atlas" || view === "Tavern") {
-      if (!this.atlasArt.src) {
-        this.atlasArt.onload = () => this.redraw();
-        this.atlasArt.src = "./wash.webp";
-      }
-    }
+    if (view === "Atlas") this.destination = null;
+    if (view === "Tavern") this.atlasArt.image("wash");
     if (view !== "Harbor" && view !== "Flight") this.play("open");
     this.navigate(view);
   }
@@ -242,10 +230,10 @@ export class Interface extends Control {
           },
         );
     } else if (this.view === "Atlas") {
+      this.cityRoom(p, this.view);
       atlas(
         p,
         this.atlasArt,
-        this.engravings,
         this.game,
         this.destination,
         (d) => {

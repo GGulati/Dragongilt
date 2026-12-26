@@ -1,3 +1,4 @@
+import type { AtlasArt } from "./chart";
 import { keeperTalk, hostLabel, type Topic } from "./conversation";
 import { fieldNews } from "./region";
 import { type Game, date, goods, weight, money } from "./game";
@@ -330,7 +331,7 @@ export function tavern(
   p: Paint,
   g: Game,
   art: HTMLImageElement,
-  wash: HTMLImageElement,
+  atlasArt: AtlasArt,
   state: State,
   commit: (cue?: Cue) => void,
   close: () => void,
@@ -341,7 +342,7 @@ export function tavern(
       p,
       g,
       art,
-      wash,
+      atlasArt,
       offer,
       () => {
         backFromOffer(state);

@@ -548,8 +548,9 @@ test("a letter and Vara's branching story fill the board and persist offline", a
       "vara",
       "lantern",
       "wash",
-      "atlas-figures",
-      "atlas-title",
+      "atlas-tall",
+      "atlas-square",
+      "atlas-wide",
     ]) {
       img.src = "./" + art + ".webp";
       await img.decode();
@@ -1040,3 +1041,33 @@ test("Asha advises on a route and the keeper can show terms without signing", as
   await seen("No quests in progress");
   await expect(canvas).toHaveAttribute("data-balance", "1400");
 });
+
+for (const [width, height, name, x, y, destination] of [
+  [390, 844, "tall", 189, 309, "Goa"],
+  [768, 1024, "square", 371, 683, "Colombo"],
+  [1366, 768, "wide", 685, 265, "Goa"],
+] as const) {
+  test(`engraved port names select the right destination on the ${name} Atlas plate`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await trackJournal(page);
+    await page.goto("/Dragongilt/");
+    const canvas = page.locator("canvas[data-city]");
+    await expect(canvas).toHaveAttribute("data-view", "Harbor");
+    const plate = page.waitForResponse("**/atlas-" + name + ".webp");
+    await page.keyboard.press("a");
+    expect((await plate).ok()).toBe(true);
+    await page.waitForFunction(() =>
+      window.painted.has("Choose a destination"),
+    );
+    await page.touchscreen.tap(x, y);
+    await page.waitForFunction(
+      (place) => window.painted.has("Bombay  →  " + place),
+      destination,
+    );
+    await expect(canvas).toHaveAttribute("data-balance", "1400");
+    await page.keyboard.press("Escape");
+    await expect(canvas).toHaveAttribute("data-view", "Harbor");
+  });
+}
